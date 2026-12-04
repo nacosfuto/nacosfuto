@@ -5,6 +5,7 @@ import { initLenis, destroyLenis, scrollToTarget, getLenisInstance } from '../le
 import { refreshScrollTrigger } from '../gsap.js';
 import { PORTAL_PROFILES } from '../presets.js';
 import { useReducedMotion } from '../useReducedMotion.js';
+import { FloatingScrollbar } from './FloatingScrollbar.jsx';
 
 const ScrollContext = createContext({
   scrollTo: scrollToTarget,
@@ -113,6 +114,7 @@ export function NacosAnimationProvider({ children, portal = 'website', enableSmo
 
   return (
     <MotionConfig reducedMotion="user">
+      <FloatingScrollbar />
       {inRouter ? (
         <RouterAwareScrollManager portal={portal} enableSmoothScroll={enableSmoothScroll}>
           {children}

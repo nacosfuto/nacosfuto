@@ -11,3 +11,4 @@ export { Stagger, StaggerItem } from './components/Stagger.jsx';
 export { TextReveal } from './components/TextReveal.jsx';
 export { PageTransition } from './components/PageTransition.jsx';
 export { ModalTransition } from './components/ModalTransition.jsx';
+export { FloatingScrollbar } from './components/FloatingScrollbar.jsx';
