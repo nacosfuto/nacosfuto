@@ -30,6 +30,18 @@ const Navbar = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [location.pathname]);
 
+  useEffect(() => {
+    setMobileNavOpen(false);
+    document.body.style.overflow = 'auto';
+  }, [location.pathname]);
+
+  useEffect(() => {
+    document.body.style.overflow = mobileNavOpen ? 'hidden' : 'auto';
+    return () => {
+      document.body.style.overflow = 'auto';
+    };
+  }, [mobileNavOpen]);
+
   const isHeroTransparent = hasTransparentHero && !isScrolled;
 
   const toggleDesktopResources = () => {
@@ -94,16 +106,16 @@ const Navbar = () => {
             {mobileNavOpen ? <FiX size={24} /> : <FiMenu size={24} />}
           </button>
         </div>
-
-        <MobileNav
-          isOpen={mobileNavOpen}
-          closeMenu={closeAllMenus}
-          toggleResourcesOverlay={toggleMobileResources}
-          isResourcesOpen={mobileResourcesOpen}
-          toggleDarkMode={toggleTheme}
-          darkMode={theme === 'dark'}
-        />
       </header>
+
+      <MobileNav
+        isOpen={mobileNavOpen}
+        closeMenu={closeAllMenus}
+        toggleResourcesOverlay={toggleMobileResources}
+        isResourcesOpen={mobileResourcesOpen}
+        toggleDarkMode={toggleTheme}
+        darkMode={theme === 'dark'}
+      />
 
       <ResourcesOverlay
         isOpen={desktopResourcesOpen}

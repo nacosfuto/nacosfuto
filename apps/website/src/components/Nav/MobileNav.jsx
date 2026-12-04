@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { FiChevronDown, FiChevronRight, FiX } from "react-icons/fi";
 import { accordionVariants, MOTION_EASINGS } from "@nacos/animations";
@@ -65,7 +66,7 @@ const MobileNav = ({ isOpen, closeMenu, toggleDarkMode, darkMode, isNacosExec })
     setOpenCategory(openCategory === category ? null : category);
   };
 
-  return (
+  const content = (
     <AnimatePresence>
       {isOpen && (
         <motion.div
@@ -74,7 +75,7 @@ const MobileNav = ({ isOpen, closeMenu, toggleDarkMode, darkMode, isNacosExec })
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: "100%" }}
           transition={{ duration: 0.26, ease: MOTION_EASINGS.framer }}
-          className={`md:hidden fixed inset-0 z-50 flex flex-col ${
+          className={`md:hidden fixed inset-0 z-[60] flex flex-col ${
             darkMode ? "bg-[#041801] text-white" : "bg-white text-black"
           } transition-colors duration-200`}
         >
@@ -245,6 +246,9 @@ const MobileNav = ({ isOpen, closeMenu, toggleDarkMode, darkMode, isNacosExec })
       )}
     </AnimatePresence>
   );
+
+  if (typeof document === "undefined") return null;
+  return createPortal(content, document.body);
 };
 
 export default MobileNav;
