@@ -127,6 +127,12 @@ export function scrollToTarget(target = 0, opts = {}) {
       offset: opts.offset ?? 0,
       duration: opts.duration ?? 0.9
     });
+    if (opts.immediate && target === 0) {
+      if (typeof activeLenis.resize === 'function') {
+        activeLenis.resize();
+      }
+      window.scrollTo(0, 0);
+    }
     return;
   }
 
