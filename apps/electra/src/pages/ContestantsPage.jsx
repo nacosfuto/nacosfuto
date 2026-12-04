@@ -74,10 +74,6 @@ export default function ContestantsPage({ onOpenBallot, onOpenManifesto }) {
       
       {/* Page Header */}
       <div className="mb-8 space-y-2">
-        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-[var(--radius-control)] text-xs font-bold bg-green-50 text-[#138601] border border-green-200 uppercase tracking-wider">
-          <Vote className="w-3.5 h-3.5 text-[#138601]" />
-          <span>Certified Candidates</span>
-        </div>
         <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 font-display">
           Election Candidates
         </h1>

@@ -143,10 +143,6 @@ export default function ElectraHome({
         {activeElection ? (
           <div className="mb-8 p-5 sm:p-6 rounded-[var(--radius-card)] bg-white border border-slate-200 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-[var(--radius-control)] text-[11px] font-bold uppercase tracking-wider bg-green-50 text-[#138601] border border-green-200">
-                <span className="w-2 h-2 rounded-full bg-[#138601] animate-pulse"></span>
-                <span>Active Election</span>
-              </div>
               <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 font-display">
                 {activeElection?.title}
               </h1>
@@ -166,9 +162,6 @@ export default function ElectraHome({
           </div>
         ) : (
           <div className="mb-8 p-6 rounded-[var(--radius-card)] bg-white border border-slate-200 shadow-2xs text-center space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[var(--radius-control)] text-xs font-bold uppercase tracking-wider bg-slate-100 text-slate-700 border border-slate-300">
-              <span>Voting Closed</span>
-            </div>
             <h1 className="text-lg sm:text-xl font-bold text-slate-900 font-display">
               No active election currently
             </h1>

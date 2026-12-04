@@ -115,11 +115,6 @@ export default function GuidelinesPage() {
       
       {/* ── Top Header ── */}
       <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 mb-8 shadow-xs space-y-4">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-control)] text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-          <VerifiedCheckmark className="w-3.5 h-3.5 shrink-0" />
-          <span>Official NACOS ISEC Guide</span>
-        </div>
-
         <div className="space-y-2">
           <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 font-display tracking-tight">
             How to Vote on ELECTRA

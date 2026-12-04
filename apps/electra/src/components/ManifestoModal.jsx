@@ -136,7 +136,7 @@ export default function ManifestoModal({ contestant, isOpen, onClose, onSelectVo
               />
             </div>
             <div className="min-w-0">
-              <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold uppercase tracking-wider bg-green-50 text-[#138601] border border-green-200 mb-0.5">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#138601] mb-0.5">
                 <Award className="w-3 h-3" />
                 <span>{contestant.runningPost || 'Contested Office'}</span>
               </div>

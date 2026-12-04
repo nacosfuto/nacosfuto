@@ -165,11 +165,6 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
           </div>
 
           <div className="space-y-3">
-            <div>
-              <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-[#138601] bg-green-50 px-3.5 py-1.5 rounded-[var(--radius-control)] border border-green-200 shadow-2xs">
-                Voter Accreditation Confirmed
-              </span>
-            </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-display">
               You are officially accredited!
             </h1>
