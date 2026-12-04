@@ -1,10 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import NavLink from "./NavLink";
 import { FiChevronDown } from "react-icons/fi";
-import { BsSun, BsMoon } from "react-icons/bs";
 import ScrollToTopLink from "../ScrollToTopLink";
 import { useTheme } from "../../context/ThemeContext";
-import SearchBar from "../SearchBar";
 import { getAppUrls } from "@nacos/config/urls";
 
 // Custom Dropdown Component
@@ -148,7 +146,7 @@ const MoreDropdown = ({ theme, isHeroTransparent = false }) => {
 };
 
 const DesktopNav = ({ isHeroTransparent = false }) => {
-  const { theme, toggleTheme } = useTheme();
+  const { theme } = useTheme();
   const urls = getAppUrls();
   const { upskillHub } = urls;
 
@@ -187,8 +185,8 @@ const DesktopNav = ({ isHeroTransparent = false }) => {
         isHeroTransparent ? "text-white" : theme === "light" ? "text-black" : "text-white"
       }`}
     >
-      {/* Navigation Links Group */}
-      <div className="flex items-center gap-4 lg:gap-6">
+      {/* Centered Navigation Links Group */}
+      <div className="flex items-center justify-center gap-5 lg:gap-7 mx-auto">
         <NavLink
           to="/"
           isHeroTransparent={isHeroTransparent}
@@ -224,44 +222,20 @@ const DesktopNav = ({ isHeroTransparent = false }) => {
         <MoreDropdown theme={theme} isHeroTransparent={isHeroTransparent} />
       </div>
 
-      {/* Utilities & Actions Group */}
-      <div className="flex items-center gap-2.5 lg:gap-3">
-        <button
-          onClick={toggleTheme}
-          className={`w-10 h-10 flex items-center justify-center rounded-[var(--radius-control)] text-lg transition-all duration-300 active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#138601]/50 ${
+      {/* Right Action CTA */}
+      <div className="flex items-center flex-shrink-0">
+        <a 
+          href={import.meta.env.VITE_PORTAL_URL || (typeof window !== 'undefined' && window.location.hostname === 'localhost' ? "http://localhost:5174/login" : "/portal")}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={
             isHeroTransparent
-              ? "bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-xs"
-              : theme === "light"
-              ? "bg-transparent text-black hover:text-[#138601] hover:bg-black/5 border border-transparent hover:border-gray-200"
-              : "bg-transparent text-yellow-400 hover:text-yellow-300 hover:bg-white/10 border border-transparent hover:border-[#138601]/30"
-          }`}
-          aria-label="Toggle dark mode"
+              ? "btn-primary h-10 min-h-[40px] inline-flex items-center justify-center bg-[#138601] hover:bg-[#0f6c01] text-white border border-[#138601] px-5 rounded-[var(--radius-button)] font-semibold text-xs tracking-wider transition-all duration-300 active:scale-[0.99] whitespace-nowrap uppercase shadow-[var(--shadow-xs)]"
+              : "h-10 min-h-[40px] inline-flex items-center justify-center border border-[#138601] text-[#138601] dark:text-[#4bd043] dark:border-[#4bd043] hover:bg-[#138601] hover:text-white dark:hover:bg-[#138601] dark:hover:text-white px-5 rounded-[var(--radius-button)] font-semibold text-xs tracking-wider transition-all duration-300 active:scale-[0.99] whitespace-nowrap uppercase shadow-[var(--shadow-xs)]"
+          }
         >
-          {theme === "dark" ? (
-            <BsSun className={isHeroTransparent ? "text-yellow-300" : "text-yellow-400"} />
-          ) : (
-            <BsMoon className={isHeroTransparent ? "text-white" : "text-black"} />
-          )}
-        </button>
-
-        <div className="w-[180px] lg:w-[220px] flex items-center">
-          <SearchBar isHeroTransparent={isHeroTransparent} />
-        </div>
-
-        <div className="flex items-center">
-          <a 
-            href={import.meta.env.VITE_PORTAL_URL || (typeof window !== 'undefined' && window.location.hostname === 'localhost' ? "http://localhost:5174/login" : "/portal")}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={
-              isHeroTransparent
-                ? "btn-primary h-10 min-h-[40px] inline-flex items-center justify-center bg-[#138601] hover:bg-[#0f6c01] text-white border border-[#138601] px-5 rounded-[var(--radius-button)] font-medium text-xs tracking-wider transition-all duration-300 active:scale-[0.99] whitespace-nowrap uppercase shadow-[var(--shadow-xs)]"
-                : "h-10 min-h-[40px] inline-flex items-center justify-center border border-[#138601] text-[#138601] dark:text-[#4bd043] dark:border-[#4bd043] hover:bg-[#138601] hover:text-white dark:hover:bg-[#138601] dark:hover:text-white px-5 rounded-[var(--radius-button)] font-medium text-xs tracking-wider transition-all duration-300 active:scale-[0.99] whitespace-nowrap uppercase shadow-[var(--shadow-xs)]"
-            }
-          >
-            <span>Portal</span>
-          </a>
-        </div>
+          <span>Portal</span>
+        </a>
       </div>
     </nav>
   );

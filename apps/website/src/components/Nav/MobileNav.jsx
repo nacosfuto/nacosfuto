@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { FiChevronDown, FiChevronRight, FiX } from "react-icons/fi";
 import { accordionVariants, MOTION_EASINGS } from "@nacos/animations";
-import { BsSun, BsMoon } from "react-icons/bs";
 import { useLocation } from "react-router-dom";
 import ScrollToTopLink from "../ScrollToTopLink";
 import logoLight from "../../assets/full-logo-light.png";
@@ -64,10 +63,6 @@ const MobileNav = ({ isOpen, closeMenu, toggleDarkMode, darkMode, isNacosExec })
 
   const handleCategoryClick = (category) => {
     setOpenCategory(openCategory === category ? null : category);
-  };
-
-  const handleThemeToggle = () => {
-    toggleDarkMode();
   };
 
   return (
@@ -244,26 +239,6 @@ const MobileNav = ({ isOpen, closeMenu, toggleDarkMode, darkMode, isNacosExec })
               Upskill Hub
             </a>
           </div>
-          <button
-            onClick={handleThemeToggle}
-            className={`w-full flex items-center justify-center py-3 px-4 transition-colors font-semibold rounded ${
-              darkMode 
-                ? "bg-[#083002] text-yellow-300 border border-[#138601]/30 hover:bg-[#0d4603]" 
-                : "bg-[#f8f9fa] text-[#083002] border border-gray-200 hover:bg-gray-100"
-            }`}
-          >
-            {darkMode ? (
-              <>
-                <BsSun className="mr-3 text-yellow-300" />
-                Light Mode
-              </>
-            ) : (
-              <>
-                <BsMoon className="mr-3 text-[#083002]" />
-                Dark Mode
-              </>
-            )}
-          </button>
         </div>
       </div>
     </motion.div>

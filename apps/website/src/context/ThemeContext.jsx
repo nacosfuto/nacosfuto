@@ -3,10 +3,8 @@ import { createContext, useContext, useEffect, useState } from 'react';
 const ThemeContext = createContext();
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => {
-    const storedTheme = typeof window !== 'undefined' ? localStorage.getItem('theme') : null;
-    return (storedTheme === 'dark' || storedTheme === 'light') ? storedTheme : 'light';
-  });
+  // Keep dark-mode implementation intact while defaulting UI to light mode for now
+  const [theme, setTheme] = useState('light');
 
   useEffect(() => {
     const isDark = theme === 'system' 

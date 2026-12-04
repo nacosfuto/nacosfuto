@@ -255,6 +255,7 @@ body {
   color: #000000; /* Crisp pure black text for all default light-mode content */
   font-family: var(--font-sans);
   font-size: 1rem; /* 16px standard steady base font size */
+  font-weight: 500;
   line-height: 1.6;
   letter-spacing: -0.011em;
   transition: background-color 0.3s ease, color 0.3s ease;
@@ -272,14 +273,14 @@ h2, .h2 {
   font-family: var(--font-heading);
   letter-spacing: -0.025em;
   line-height: 1.2;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 h3, h4, h5, h6, .font-heading, .font-display {
   font-family: var(--font-heading);
   letter-spacing: -0.02em;
   line-height: 1.3;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 p {

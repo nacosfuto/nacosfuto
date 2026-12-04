@@ -60,8 +60,8 @@ const Navbar = () => {
         }`}
       >
         <AnnouncementTicker />
-        <div className="flex items-center justify-between md:justify-start h-16 site-container w-full">
-          <div className="flex items-center flex-shrink-0 mr-8">
+        <div className="flex items-center justify-between h-16 site-container w-full">
+          <div className="flex items-center flex-shrink-0">
             <ScrollToTopLink to="/" className="flex items-center">
               <img
                 src={isHeroTransparent || theme === 'dark' ? logoDark : logoLight}
@@ -70,7 +70,7 @@ const Navbar = () => {
               />
             </ScrollToTopLink>
           </div>
-          <div className="flex-1 hidden md:flex justify-center items-center gap-8">
+          <div className="flex-1 hidden md:flex items-center">
             <DesktopNav
               toggleResources={toggleDesktopResources}
               toggleDarkMode={toggleTheme}

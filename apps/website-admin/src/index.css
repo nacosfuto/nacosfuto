@@ -48,12 +48,19 @@ body {
   background-color: #05130b;
   color: #f3f4f6;
   font-family: var(--font-sans);
+  font-weight: 500;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-h1, h2, h3, h4, h5, h6, .font-heading, .font-display {
+h1, h2 {
   font-family: var(--font-heading);
+  font-weight: 800;
+}
+
+h3, h4, h5, h6, .font-heading, .font-display {
+  font-family: var(--font-heading);
+  font-weight: 700;
 }
 
 :root {
