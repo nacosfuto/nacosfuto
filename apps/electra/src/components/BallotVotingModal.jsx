@@ -119,13 +119,13 @@ export default function BallotVotingModal({
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="relative w-full max-w-2xl bg-white border border-slate-200 rounded-[5px] shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col"
+            className="relative w-full max-w-2xl bg-white border border-slate-200 rounded-[var(--radius-card)] shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col"
           >
         
         {/* Modal Sticky Header */}
         <div className="relative p-5 sm:p-6 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-[5px] bg-[#138601] text-white flex items-center justify-center font-bold shadow-xs">
+            <div className="w-9 h-9 rounded-[var(--radius-button)] bg-[#138601] text-white flex items-center justify-center font-bold shadow-xs">
               <Vote className="w-5 h-5 stroke-[2.2]" />
             </div>
             <div>
@@ -141,7 +141,7 @@ export default function BallotVotingModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-[5px] bg-slate-200 hover:bg-slate-300 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+            className="p-1.5 rounded-[var(--radius-button)] bg-slate-200 hover:bg-slate-300 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -167,7 +167,7 @@ export default function BallotVotingModal({
               </div>
 
               {/* Receipt Box */}
-              <div className="p-4 rounded-[5px] bg-slate-50 border border-slate-200 max-w-lg mx-auto text-left space-y-2.5 font-mono text-xs">
+              <div className="p-4 rounded-[var(--radius-card)] bg-slate-50 border border-slate-200 max-w-lg mx-auto text-left space-y-2.5 font-mono text-xs">
                 <div className="flex justify-between items-center text-slate-600 pb-2 border-b border-slate-200">
                   <span>Ballot Reference</span>
                   <span className="text-slate-900 font-bold">{castSuccessReceipt.ballotId}</span>
@@ -192,7 +192,7 @@ export default function BallotVotingModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-6 py-2.5 rounded-[5px] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] cursor-pointer shadow-xs"
+                  className="px-6 py-2.5 rounded-[var(--radius-button)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] cursor-pointer shadow-xs"
                 >
                   Return to Election Hub
                 </button>
@@ -202,7 +202,7 @@ export default function BallotVotingModal({
             <>
               {/* Not Connected Banner */}
               {!voter && (
-                <div className="p-3.5 rounded-[5px] bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
+                <div className="p-3.5 rounded-[var(--radius-button)] bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-amber-800 text-xs">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>You must connect your accredited NACOS account to cast your ballot.</span>
@@ -219,7 +219,7 @@ export default function BallotVotingModal({
 
               {/* Error Message */}
               {errorMessage && (
-                <div className="p-3 rounded-[5px] bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                <div className="p-3 rounded-[var(--radius-button)] bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{errorMessage}</span>
                 </div>
@@ -235,7 +235,7 @@ export default function BallotVotingModal({
                       key={post.id}
                       type="button"
                       onClick={() => setSelectedOffice(post.id)}
-                      className={`px-3 py-1.5 rounded-[5px] text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-[var(--radius-control)] text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${
                         isCurrent
                           ? 'bg-[#138601] text-white shadow-xs'
                           : hasSelection
@@ -273,7 +273,7 @@ export default function BallotVotingModal({
                           <div
                             key={cnd.id}
                             onClick={() => handleSelectCandidate(currentPost.id, cnd.id)}
-                            className={`p-3.5 rounded-[5px] border transition-all cursor-pointer flex items-center gap-3 ${
+                            className={`p-3.5 rounded-[var(--radius-button)] border transition-all cursor-pointer flex items-center gap-3 ${
                               isChosen
                                 ? 'border-[#138601] shadow-xs bg-green-50/60 ring-1 ring-[#138601]'
                                 : 'bg-slate-50 border-slate-200 hover:border-slate-300'
@@ -314,7 +314,7 @@ export default function BallotVotingModal({
               })()}
 
               {/* Chosen Summary */}
-              <div className="p-3.5 rounded-[5px] bg-slate-50 border border-slate-200 space-y-2">
+              <div className="p-3.5 rounded-[var(--radius-button)] bg-slate-50 border border-slate-200 space-y-2">
                 <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
                   Ballot Summary: {Object.keys(selectedCandidates).length} of {posts.length} Contests Filled
                 </span>
@@ -348,7 +348,7 @@ export default function BallotVotingModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-[5px] text-xs font-semibold text-slate-700 bg-slate-200 hover:bg-slate-300 transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-[var(--radius-button)] text-xs font-semibold text-slate-700 bg-slate-200 hover:bg-slate-300 transition-colors cursor-pointer"
             >
               Cancel
             </button>
@@ -357,7 +357,7 @@ export default function BallotVotingModal({
               type="button"
               disabled={isSubmitting || Object.keys(selectedCandidates).length === 0}
               onClick={handleSubmitBallot}
-              className="inline-flex items-center gap-2 px-6 py-2 rounded-[5px] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all cursor-pointer shadow-xs disabled:opacity-40"
+              className="inline-flex items-center gap-2 px-6 py-2 rounded-[var(--radius-button)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all cursor-pointer shadow-xs disabled:opacity-40"
             >
               {isSubmitting ? (
                 <span>Submitting Ballot...</span>

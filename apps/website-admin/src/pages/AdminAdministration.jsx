@@ -386,7 +386,7 @@ const AdminAdministration = () => {
                     <span className="text-[10px] font-mono font-bold text-gray-400">
                       #{person.order_index ?? '-'}
                     </span>
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold ${
                       person.is_active !== false
                         ? 'bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-400'
                         : 'bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400'

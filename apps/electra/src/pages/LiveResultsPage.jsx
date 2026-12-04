@@ -242,7 +242,7 @@ export default function LiveResultsPage() {
       {/* Results by Contested Position */}
       <div className="space-y-6">
         {!activeElection ? (
-          <div className="py-16 text-center rounded-[5px] bg-white border border-slate-200 p-8 shadow-2xs">
+          <div className="py-16 text-center rounded-[var(--radius-card)] bg-white border border-slate-200 p-8 shadow-2xs">
             <BarChart3 className="w-10 h-10 text-slate-400 mx-auto mb-2" />
             <h3 className="text-base font-bold text-slate-900 mb-1">No Active Election Session</h3>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
@@ -250,7 +250,7 @@ export default function LiveResultsPage() {
             </p>
           </div>
         ) : resultsByPost.length === 0 ? (
-          <div className="py-16 text-center rounded-[5px] bg-white border border-slate-200 p-8 shadow-2xs">
+          <div className="py-16 text-center rounded-[var(--radius-card)] bg-white border border-slate-200 p-8 shadow-2xs">
             <BarChart3 className="w-10 h-10 text-slate-400 mx-auto mb-2" />
             <h3 className="text-base font-bold text-slate-900 mb-1">No results recorded yet</h3>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
@@ -261,7 +261,7 @@ export default function LiveResultsPage() {
           resultsByPost.map(({ post, totalVotes, candidates }) => (
           <div
             key={post.id}
-            className="p-5 sm:p-6 rounded-[5px] bg-white border border-slate-200 shadow-2xs space-y-5"
+            className="p-5 sm:p-6 rounded-[var(--radius-card)] bg-white border border-slate-200 shadow-2xs space-y-5"
           >
             {/* Position Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
@@ -292,7 +292,7 @@ export default function LiveResultsPage() {
                 return (
                   <div 
                     key={cnd.id} 
-                    className={`p-2 rounded-[5px] transition-all duration-500 space-y-1.5 ${
+                    className={`p-2 rounded-[var(--radius-button)] transition-all duration-500 space-y-1.5 ${
                       isRecentlyUpdated ? 'bg-emerald-50/80 ring-1 ring-emerald-400' : ''
                     }`}
                   >

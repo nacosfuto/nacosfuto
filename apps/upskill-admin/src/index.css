@@ -5,6 +5,45 @@
   --font-heading: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --color-upskill-blue: #0056D2;
   --color-upskill-dark: #07101e;
+
+  /* ─── Architectural Radius & Shadow Tokens ─── */
+  --radius-control: 0.5rem;    /* 8px */
+  --radius-button: 0.5625rem;  /* 9px */
+  --radius-card: 1.125rem;     /* 18px */
+  --radius-feature: 1.25rem;   /* 20px */
+  --radius-section: 1.5rem;    /* 24px */
+
+  --radius-sm: 0.5rem;
+  --radius: 0.5625rem;
+  --radius-md: 0.5625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.5rem;
+  --radius-full: 9999px;
+
+  --shadow-xs: 0 1px 2px 0 rgb(14 17 22 / 0.04);
+  --shadow-sm: 0 2px 12px 0 rgb(14 17 22 / 0.06);
+  --shadow-md: 0 8px 28px -6px rgb(14 17 22 / 0.10), 0 2px 6px -2px rgb(14 17 22 / 0.04);
+}
+
+:root {
+  --radius-control: 0.5rem;
+  --radius-button: 0.5625rem;
+  --radius-card: 1.125rem;
+  --radius-feature: 1.25rem;
+  --radius-section: 1.5rem;
+
+  --shadow-xs: 0 1px 2px 0 rgb(14 17 22 / 0.04);
+  --shadow-sm: 0 2px 12px 0 rgb(14 17 22 / 0.06);
+  --shadow-md: 0 8px 28px -6px rgb(14 17 22 / 0.10), 0 2px 6px -2px rgb(14 17 22 / 0.04);
+}
+
+[data-theme="dark"],
+.dark {
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.25);
+  --shadow-sm: 0 2px 12px 0 rgb(0 0 0 / 0.35);
+  --shadow-md: 0 8px 28px -6px rgb(0 0 0 / 0.45), 0 2px 6px -2px rgb(0 0 0 / 0.25);
 }
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, .dark, .dark *));

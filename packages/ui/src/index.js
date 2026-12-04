@@ -9,21 +9,22 @@ export const Button = ({
   disabled = false,
   ...props
 }) => {
-  const base = "inline-flex items-center justify-center font-semibold rounded-xl transition-all focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
+  const base = "inline-flex items-center justify-center font-medium tracking-[-0.005em] transition-all duration-300 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
   
   const variants = {
-    primary: "text-white bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-600 hover:to-emerald-500 shadow-glow-subtle",
+    primary: "text-white bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-600 hover:to-emerald-500 shadow-[var(--shadow-xs)]",
     secondary: "text-gray-300 bg-white/5 hover:bg-white/10 hover:text-white border border-white/10",
-    gold: "text-black bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-200 shadow-md",
+    gold: "text-black bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-200 shadow-[var(--shadow-xs)]",
     danger: "text-red-400 bg-red-950/40 hover:bg-red-900/60 border border-red-800/50",
     outline: "text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/10",
     ghost: "text-gray-400 hover:text-white hover:bg-white/5"
   };
 
   const sizes = {
-    sm: "px-3 py-1.5 text-xs",
-    md: "px-4 py-2.5 text-sm",
-    lg: "px-6 py-3.5 text-base"
+    sm: "min-h-[36px] px-4 py-1.5 text-xs rounded-[var(--radius-control)]",
+    md: "min-h-[44px] px-6 py-2.5 text-sm rounded-[var(--radius-button)]",
+    lg: "min-h-[48px] px-7 py-3 text-base rounded-[var(--radius-button)]",
+    icon: "w-10 h-10 p-0 rounded-[var(--radius-control)]"
   };
 
   return (
@@ -61,7 +62,7 @@ export const Input = ({
           {label}
         </label>
       )}
-      <div className="relative rounded-xl shadow-sm">
+      <div className="relative rounded-[var(--radius-button)] shadow-[var(--shadow-xs)]">
         {Icon && (
           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-500">
             <Icon className="h-4 w-4" />
@@ -69,12 +70,12 @@ export const Input = ({
         )}
         <input
           id={inputId}
-          className={`w-full rounded-xl bg-black/40 border text-sm text-gray-100 placeholder-gray-500 focus:outline-none transition-colors ${
+          className={`w-full h-11 rounded-[var(--radius-button)] bg-black/40 border text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus-visible:ring-2 transition-colors ${
             Icon ? 'pl-10 pr-3.5' : 'px-3.5'
-          } py-2.5 ${
+          } ${
             error 
-              ? 'border-red-500/50 focus:border-red-500 focus:ring-1 focus:ring-red-500/30' 
-              : 'border-white/10 focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/30'
+              ? 'border-red-500/50 focus:border-red-500 focus-visible:ring-red-500/30' 
+              : 'border-white/10 focus:border-emerald-500/50 focus-visible:ring-emerald-500/30'
           } ${className}`}
           {...props}
         />
@@ -99,7 +100,7 @@ export const Modal = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
       <div 
-        className={`relative w-full ${maxWidth} bg-[#041d13] border border-emerald-500/20 rounded-2xl shadow-2xl p-6 overflow-hidden ${className}`}
+        className={`relative w-full ${maxWidth} bg-[#041d13] border border-emerald-500/20 rounded-[var(--radius-feature)] shadow-[var(--shadow-md)] p-7 sm:p-8 overflow-hidden ${className}`}
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-start justify-between pb-4 border-b border-white/10">
@@ -127,7 +128,7 @@ export const Modal = ({
 
 export const Table = ({ children, className = '' }) => {
   return (
-    <div className={`overflow-x-auto rounded-2xl border border-emerald-500/10 bg-black/20 ${className}`}>
+    <div className={`overflow-x-auto rounded-[var(--radius-card)] border border-emerald-500/10 bg-black/20 shadow-[var(--shadow-xs)] ${className}`}>
       <table className="w-full text-left text-sm text-gray-300">
         {children}
       </table>
@@ -146,7 +147,7 @@ export const Badge = ({ children, variant = 'emerald', className = '' }) => {
   };
 
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${variants[variant] || variants.emerald} ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[var(--radius-control)] text-xs font-semibold border ${variants[variant] || variants.emerald} ${className}`}>
       {children}
     </span>
   );
@@ -154,7 +155,7 @@ export const Badge = ({ children, variant = 'emerald', className = '' }) => {
 
 export const Card = ({ children, className = '', hover = true }) => {
   return (
-    <div className={`rounded-3xl p-6 bg-[#041d13] border border-emerald-500/20 ${hover ? 'transition-all hover:border-emerald-500/40 hover:-translate-y-1 shadow-lg' : ''} ${className}`}>
+    <div className={`rounded-[var(--radius-card)] p-6 sm:p-7 bg-[#041d13] border border-emerald-500/20 shadow-[var(--shadow-xs)] ${hover ? 'transition-all duration-300 hover:border-emerald-500/40 hover:shadow-[var(--shadow-md)]' : ''} ${className}`}>
       {children}
     </div>
   );

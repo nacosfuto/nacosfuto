@@ -481,7 +481,7 @@ const Profile = () => {
             </p>
           </div>
           {isEditing && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 text-xs font-semibold text-amber-800 dark:text-amber-300 self-start sm:self-auto shadow-xs">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-control)] bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 text-xs font-semibold text-amber-800 dark:text-amber-300 self-start sm:self-auto shadow-xs">
               <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
               <span>Editing Active</span>
             </div>

@@ -44,6 +44,25 @@ module.exports = {
           card: '#083002',
           border: 'rgba(19, 134, 1, 0.2)',
         }
+      },
+      borderRadius: {
+        control: 'var(--radius-control)',
+        button: 'var(--radius-button)',
+        card: 'var(--radius-card)',
+        feature: 'var(--radius-feature)',
+        section: 'var(--radius-section)',
+        sm: '0.5rem',
+        DEFAULT: '0.5625rem',
+        md: '0.5625rem',
+        lg: '0.75rem',
+        xl: '1.125rem',
+        '2xl': '1.25rem',
+        '3xl': '1.5rem',
+      },
+      boxShadow: {
+        xs: 'var(--shadow-xs)',
+        sm: 'var(--shadow-sm)',
+        md: 'var(--shadow-md)',
       }
     },
   },

@@ -115,7 +115,7 @@ export default function GuidelinesPage() {
       
       {/* ── Top Header ── */}
       <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 mb-8 shadow-xs space-y-4">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-control)] text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
           <VerifiedCheckmark className="w-3.5 h-3.5 shrink-0" />
           <span>Official NACOS ISEC Guide</span>
         </div>
@@ -133,20 +133,20 @@ export default function GuidelinesPage() {
         <div className="pt-2 flex flex-wrap items-center gap-3">
           <Link
             to="/accreditation"
-            className="px-5 py-2.5 rounded-[5px] text-xs font-bold bg-[#138601] hover:bg-[#0f6c01] text-white transition-all shadow-xs inline-flex items-center gap-2 cursor-pointer"
+            className="px-5 py-2.5 rounded-[var(--radius-button)] text-xs font-bold bg-[#138601] hover:bg-[#0f6c01] text-white transition-all shadow-xs inline-flex items-center gap-2 cursor-pointer"
           >
             <span>Start Accreditation</span>
             <ArrowRight className="w-4 h-4 stroke-[2.2]" />
           </Link>
           <Link
             to="/vote"
-            className="px-5 py-2.5 rounded-[5px] text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors inline-flex items-center gap-2 cursor-pointer"
+            className="px-5 py-2.5 rounded-[var(--radius-button)] text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors inline-flex items-center gap-2 cursor-pointer"
           >
             <span>Go to Ballot</span>
           </Link>
           <Link
             to="/results"
-            className="px-5 py-2.5 rounded-[5px] text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors inline-flex items-center gap-2 cursor-pointer"
+            className="px-5 py-2.5 rounded-[var(--radius-button)] text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors inline-flex items-center gap-2 cursor-pointer"
           >
             <span>Live Results</span>
           </Link>
@@ -235,7 +235,7 @@ export default function GuidelinesPage() {
 
       {/* ── Section 4: Commission Certification & Motto Banner ── */}
       <div className="p-6 sm:p-8 rounded-2xl bg-slate-900 text-white text-center space-y-3 shadow-sm">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-emerald-400 border border-white/10">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[var(--radius-control)] text-xs font-bold bg-white/10 text-emerald-400 border border-white/10">
           <VerifiedCheckmark className="w-3.5 h-3.5 shrink-0" />
           <span>Official NACOS ISEC Accreditation</span>
         </div>
@@ -252,13 +252,13 @@ export default function GuidelinesPage() {
         <div className="pt-3 flex justify-center gap-3">
           <Link
             to="/accreditation"
-            className="px-6 py-2.5 rounded-[5px] text-xs font-bold bg-[#138601] hover:bg-[#0f6c01] text-white transition-colors cursor-pointer"
+            className="px-6 py-2.5 rounded-[var(--radius-button)] text-xs font-bold bg-[#138601] hover:bg-[#0f6c01] text-white transition-colors cursor-pointer"
           >
             Accredit Now
           </Link>
           <Link
             to="/vote"
-            className="px-6 py-2.5 rounded-[5px] text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors cursor-pointer"
+            className="px-6 py-2.5 rounded-[var(--radius-button)] text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors cursor-pointer"
           >
             Proceed to Vote
           </Link>

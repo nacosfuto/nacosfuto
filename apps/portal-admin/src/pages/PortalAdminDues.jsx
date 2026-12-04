@@ -1027,12 +1027,12 @@ export default function PortalAdminDues() {
                       {/* Status Badge */}
                       <td className="py-3.5 px-4">
                         {row.hasPaid ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-control)] text-[11px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
                             <BadgeCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                             <span>Cleared</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-control)] text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                             <Clock className="w-3 h-3" />
                             <span>Pending</span>
                           </span>
@@ -1362,7 +1362,7 @@ export default function PortalAdminDues() {
               <p className="text-xs text-gray-500 font-semibold">
                 Federal University of Technology, Owerri (FUTO)
               </p>
-              <div className="inline-block mt-1 px-3 py-0.5 rounded-full bg-emerald-100 text-[#138601] text-[11px] font-bold tracking-wider uppercase">
+              <div className="inline-block mt-1 px-3 py-0.5 rounded-[var(--radius-control)] bg-emerald-100 text-[#138601] text-[11px] font-bold tracking-wider uppercase">
                 Official Departmental Dues Receipt
               </div>
             </div>

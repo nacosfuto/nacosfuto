@@ -146,7 +146,7 @@ const AdminHub = () => {
       {/* ─── Hero Section (Light Mode) ─── */}
       <section className="bg-white border-b border-gray-200 py-10 px-4 sm:px-8">
         <div className="max-w-4xl mx-auto text-center space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-50 border border-green-200 text-[#138601] text-xs font-semibold">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[var(--radius-control)] bg-green-50 border border-green-200 text-[#138601] text-xs font-semibold">
             <ShieldCheck className="w-4 h-4 text-[#138601]" />
             <span>Executive Command Center</span>
           </div>
@@ -188,7 +188,7 @@ const AdminHub = () => {
                       <div className={`w-12 h-12 rounded-lg border ${card.iconBg} flex items-center justify-center shadow-xs`}>
                         <Icon className="w-6 h-6" />
                       </div>
-                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${card.badgeColor}`}>
+                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-[var(--radius-control)] border ${card.badgeColor}`}>
                         {card.badge}
                       </span>
                     </div>

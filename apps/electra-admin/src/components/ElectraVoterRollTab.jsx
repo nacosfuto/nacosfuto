@@ -345,7 +345,7 @@ export default function ElectraVoterRollTab({
             type="button"
             onClick={() => loadRosterData(true)}
             disabled={isRefreshing}
-            className="px-3 py-1.5 rounded-[5px] text-xs font-bold bg-white dark:bg-[#083002] hover:bg-gray-50 dark:hover:bg-white/5 border border-gray-200 dark:border-[#138601]/30 text-gray-700 dark:text-gray-200 shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="px-3 py-1.5 rounded-[var(--radius-control)] text-xs font-bold bg-white dark:bg-[#083002] hover:bg-gray-50 dark:hover:bg-white/5 border border-gray-200 dark:border-[#138601]/30 text-gray-700 dark:text-gray-200 shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             title="Refresh Roster"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-[#138601] ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -355,7 +355,7 @@ export default function ElectraVoterRollTab({
           <button
             type="button"
             onClick={() => setIsImportModalOpen(true)}
-            className="px-3.5 py-1.5 rounded-[5px] text-xs font-bold bg-white dark:bg-[#083002] hover:bg-gray-50 dark:hover:bg-white/5 border border-gray-300 dark:border-[#138601]/40 text-gray-800 dark:text-gray-100 shadow-xs flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-1.5 rounded-[var(--radius-control)] text-xs font-bold bg-white dark:bg-[#083002] hover:bg-gray-50 dark:hover:bg-white/5 border border-gray-300 dark:border-[#138601]/40 text-gray-800 dark:text-gray-100 shadow-xs flex items-center gap-1.5 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5 text-[#138601]" />
             <span>Import CSV</span>
@@ -364,7 +364,7 @@ export default function ElectraVoterRollTab({
           <button
             type="button"
             onClick={() => setIsAddModalOpen(true)}
-            className="px-3.5 py-1.5 rounded-[5px] text-xs font-bold bg-[#138601] hover:bg-[#0f6c01] text-white shadow-xs flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-1.5 rounded-[var(--radius-control)] text-xs font-bold bg-[#138601] hover:bg-[#0f6c01] text-white shadow-xs flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Student</span>
@@ -374,7 +374,7 @@ export default function ElectraVoterRollTab({
 
       {/* Roster Stat Counters */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className={`p-4 rounded-[5px] border ${isDark ? 'bg-[#083002]/60 border-[#138601]/25' : 'bg-white border-gray-200 shadow-xs'}`}>
+        <div className={`p-4 rounded-[var(--radius-card)] border ${isDark ? 'bg-[#083002]/60 border-[#138601]/25' : 'bg-white border-gray-200 shadow-xs'}`}>
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase text-gray-400">Total Electors</span>
             <Users className="w-4 h-4 text-[#138601]" />
@@ -383,7 +383,7 @@ export default function ElectraVoterRollTab({
           <div className="text-[10px] text-gray-500 mt-0.5">Enrolled CS Students</div>
         </div>
 
-        <div className={`p-4 rounded-[5px] border ${isDark ? 'bg-[#083002]/60 border-[#138601]/25' : 'bg-white border-gray-200 shadow-xs'}`}>
+        <div className={`p-4 rounded-[var(--radius-card)] border ${isDark ? 'bg-[#083002]/60 border-[#138601]/25' : 'bg-white border-gray-200 shadow-xs'}`}>
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase text-gray-400">Accredited</span>
             <ShieldCheck className="w-4 h-4 text-emerald-500" />
@@ -392,7 +392,7 @@ export default function ElectraVoterRollTab({
           <div className="text-[10px] text-gray-500 mt-0.5">Identity Verified</div>
         </div>
 
-        <div className={`p-4 rounded-[5px] border ${isDark ? 'bg-[#083002]/60 border-[#138601]/25' : 'bg-white border-gray-200 shadow-xs'}`}>
+        <div className={`p-4 rounded-[var(--radius-card)] border ${isDark ? 'bg-[#083002]/60 border-[#138601]/25' : 'bg-white border-gray-200 shadow-xs'}`}>
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase text-gray-400">Ballots Cast</span>
             <Vote className="w-4 h-4 text-[#4bd043]" />
@@ -401,7 +401,7 @@ export default function ElectraVoterRollTab({
           <div className="text-[10px] text-gray-500 mt-0.5">Voted in Election</div>
         </div>
 
-        <div className={`p-4 rounded-[5px] border ${isDark ? 'bg-[#083002]/60 border-[#138601]/25' : 'bg-white border-gray-200 shadow-xs'}`}>
+        <div className={`p-4 rounded-[var(--radius-card)] border ${isDark ? 'bg-[#083002]/60 border-[#138601]/25' : 'bg-white border-gray-200 shadow-xs'}`}>
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase text-gray-400">Pending</span>
             <Clock className="w-4 h-4 text-amber-500" />
@@ -412,7 +412,7 @@ export default function ElectraVoterRollTab({
       </div>
 
       {/* Filter and Search Bar */}
-      <div className={`p-4 rounded-[5px] border flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 ${
+      <div className={`p-4 rounded-[var(--radius-card)] border flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 ${
         isDark ? 'bg-[#083002]/40 border-[#138601]/20' : 'bg-white border-gray-200 shadow-xs'
       }`}>
         <div className="relative flex-1">
@@ -422,7 +422,7 @@ export default function ElectraVoterRollTab({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by registration number, name, or email..."
-            className="w-full pl-10 pr-3.5 py-1.5 text-xs rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#138601]"
+            className="w-full pl-10 pr-3.5 py-1.5 text-xs rounded-[var(--radius-control)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#138601]"
           />
         </div>
 
@@ -430,7 +430,7 @@ export default function ElectraVoterRollTab({
           <select
             value={levelFilter}
             onChange={(e) => setLevelFilter(e.target.value)}
-            className="px-3 py-1.5 text-xs font-semibold rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-[#138601] cursor-pointer"
+            className="px-3 py-1.5 text-xs font-semibold rounded-[var(--radius-control)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-[#138601] cursor-pointer"
           >
             <option value="all">All Academic Levels</option>
             <option value="100">100 Level</option>
@@ -443,7 +443,7 @@ export default function ElectraVoterRollTab({
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-1.5 text-xs font-semibold rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-[#138601] cursor-pointer"
+            className="px-3 py-1.5 text-xs font-semibold rounded-[var(--radius-control)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-[#138601] cursor-pointer"
           >
             <option value="all">All Accreditation Statuses</option>
             <option value="pending">Pending Accreditation</option>
@@ -468,7 +468,7 @@ export default function ElectraVoterRollTab({
       </div>
 
       {/* Roster Table */}
-      <div className={`rounded-[5px] border overflow-hidden shadow-xs ${
+      <div className={`rounded-[var(--radius-card)] border overflow-hidden shadow-xs ${
         isDark ? 'bg-[#083002]/60 border-[#138601]/25' : 'bg-white border-gray-200'
       }`}>
         <div className="overflow-x-auto">
@@ -600,7 +600,7 @@ export default function ElectraVoterRollTab({
                   placeholder="e.g. 20241400001"
                   value={addForm.registration_number}
                   onChange={(e) => setAddForm({ ...addForm, registration_number: e.target.value })}
-                  className="w-full px-3 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                  className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
                 />
               </div>
 
@@ -615,7 +615,7 @@ export default function ElectraVoterRollTab({
                     placeholder="Chukwudi"
                     value={addForm.first_name}
                     onChange={(e) => setAddForm({ ...addForm, first_name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                    className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
                   />
                 </div>
                 <div>
@@ -627,7 +627,7 @@ export default function ElectraVoterRollTab({
                     placeholder="Emeka"
                     value={addForm.middle_name}
                     onChange={(e) => setAddForm({ ...addForm, middle_name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                    className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
                   />
                 </div>
                 <div>
@@ -640,7 +640,7 @@ export default function ElectraVoterRollTab({
                     placeholder="Okafor"
                     value={addForm.last_name}
                     onChange={(e) => setAddForm({ ...addForm, last_name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                    className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
                   />
                 </div>
               </div>
@@ -653,7 +653,7 @@ export default function ElectraVoterRollTab({
                   <select
                     value={addForm.level}
                     onChange={(e) => setAddForm({ ...addForm, level: e.target.value })}
-                    className="w-full px-3 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601] cursor-pointer"
+                    className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601] cursor-pointer"
                   >
                     <option value="100 Level">100 Level</option>
                     <option value="200 Level">200 Level</option>
@@ -672,7 +672,7 @@ export default function ElectraVoterRollTab({
                     placeholder="student@futo.edu.ng"
                     value={addForm.email}
                     onChange={(e) => setAddForm({ ...addForm, email: e.target.value })}
-                    className="w-full px-3 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                    className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
                   />
                 </div>
               </div>
@@ -686,7 +686,7 @@ export default function ElectraVoterRollTab({
                   placeholder="08012345678"
                   value={addForm.phone_number}
                   onChange={(e) => setAddForm({ ...addForm, phone_number: e.target.value })}
-                  className="w-full px-3 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                  className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
                 />
               </div>
 
@@ -698,14 +698,14 @@ export default function ElectraVoterRollTab({
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 rounded-[5px] font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 cursor-pointer"
+                  className="px-4 py-2 rounded-[var(--radius-button)] font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isAddingStudent}
-                  className="px-5 py-2 rounded-[5px] font-bold bg-[#138601] hover:bg-[#0f6c01] text-white shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 rounded-[var(--radius-button)] font-bold bg-[#138601] hover:bg-[#0f6c01] text-white shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {isAddingStudent ? (
                     <>
@@ -764,7 +764,7 @@ export default function ElectraVoterRollTab({
                 <button
                   type="button"
                   onClick={handleDownloadTemplate}
-                  className="px-3 py-1.5 rounded-[5px] text-[11px] font-bold bg-white dark:bg-[#041801] text-gray-700 dark:text-gray-200 hover:bg-gray-50 border border-gray-300 dark:border-white/10 shadow-2xs shrink-0 flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 rounded-[var(--radius-control)] text-[11px] font-bold bg-white dark:bg-[#041801] text-gray-700 dark:text-gray-200 hover:bg-gray-50 border border-gray-300 dark:border-white/10 shadow-2xs shrink-0 flex items-center gap-1 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5 text-[#138601]" />
                   <span>Download Sample Template</span>
@@ -984,7 +984,7 @@ export default function ElectraVoterRollTab({
                 <button
                   type="button"
                   onClick={() => setIsImportModalOpen(false)}
-                  className="px-4 py-2 rounded-[5px] font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 cursor-pointer"
+                  className="px-4 py-2 rounded-[var(--radius-button)] font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -993,7 +993,7 @@ export default function ElectraVoterRollTab({
                     type="button"
                     onClick={handleCommitCsvImport}
                     disabled={isImporting}
-                    className="px-5 py-2 rounded-[5px] font-bold bg-[#138601] hover:bg-[#0f6c01] text-white shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="px-5 py-2 rounded-[var(--radius-button)] font-bold bg-[#138601] hover:bg-[#0f6c01] text-white shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     {isImporting ? (
                       <>

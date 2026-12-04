@@ -311,7 +311,7 @@ const Courses = () => {
                                   {rec.level}
                                 </span>
                                 {rec.isCurrent && (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 dark:bg-green-950/60 text-[#138601] dark:text-[#4bd043] border border-green-300 dark:border-green-800/40">
+                                  <span className="px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold bg-green-100 dark:bg-green-950/60 text-[#138601] dark:text-[#4bd043] border border-green-300 dark:border-green-800/40">
                                     Current
                                   </span>
                                 )}

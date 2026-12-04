@@ -430,7 +430,7 @@ export const AdminHeroCarousel = () => {
                           {slide.title || 'Untitled Slide'}
                         </h4>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                          className={`px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold uppercase tracking-wider ${
                             slide.is_published
                               ? 'bg-green-100 text-green-800 dark:bg-green-950/80 dark:text-green-300 border border-green-300 dark:border-green-800'
                               : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400 border border-gray-300 dark:border-gray-700'

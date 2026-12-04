@@ -287,7 +287,7 @@ const InstructorProfilePage = () => {
           <div>
             <h2 className="text-xl sm:text-2xl font-black text-gray-900 flex items-center gap-2.5">
               <span>Courses Published by {instructor.name}</span>
-              <span className="text-xs font-bold text-[#0056D2] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
+              <span className="text-xs font-bold text-[#0056D2] bg-blue-50 px-2.5 py-0.5 rounded-[var(--radius-control)] border border-blue-200">
                 {publishedCourses.length}
               </span>
             </h2>

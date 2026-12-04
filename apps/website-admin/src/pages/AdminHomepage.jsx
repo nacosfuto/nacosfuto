@@ -229,12 +229,12 @@ const AdminHomepage = () => {
                     <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
                       <span>Top Announcement Ticker Banner</span>
                       {formData.announcement_active ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800/60">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[var(--radius-control)] text-[10px] font-black uppercase bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800/60">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                           Live on Site
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[var(--radius-control)] text-[10px] font-black uppercase bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">
                           <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
                           Disabled (Off)
                         </span>
@@ -409,7 +409,7 @@ const AdminHomepage = () => {
                                     {formData.announcement_text || 'Enter announcement message above...'}
                                   </span>
                                   {formData.announcement_link && (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white text-[#138601] text-[10px] font-bold shadow-xs">
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--radius-control)] bg-white text-[#138601] text-[10px] font-bold shadow-xs">
                                       <span>{formData.announcement_link_text || 'Learn More'}</span>
                                       <ArrowRight className="w-2.5 h-2.5" />
                                     </span>

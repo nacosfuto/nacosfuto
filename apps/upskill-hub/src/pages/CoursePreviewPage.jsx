@@ -739,7 +739,7 @@ const CoursePreviewPage = () => {
             </div>
 
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-[var(--radius-control)]">
                 <Lock className="w-3.5 h-3.5 text-amber-600" />
                 <span>Enrollment Required</span>
               </div>

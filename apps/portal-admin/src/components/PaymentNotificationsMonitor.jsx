@@ -374,17 +374,17 @@ export default function PaymentNotificationsMonitor() {
                       {/* Delivery Status */}
                       <td className="py-3.5 px-4">
                         {isSent ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--radius-control)] text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                             <CheckCircle2 className="w-3 h-3 text-emerald-500" />
                             <span>Sent</span>
                           </span>
                         ) : isFailed ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/30" title={log.error_message || 'Delivery error'}>
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--radius-control)] text-[11px] font-bold bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/30" title={log.error_message || 'Delivery error'}>
                             <AlertTriangle className="w-3 h-3 text-red-500" />
                             <span>Failed</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--radius-control)] text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                             <Clock className="w-3 h-3 text-amber-500" />
                             <span>Queued</span>
                           </span>

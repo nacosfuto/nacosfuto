@@ -10,15 +10,25 @@
   --color-green-800: #0d5602;
   --color-green-900: #083002;
 
-  /* ─── Universal 5px Border Radius System ─── */
-  --radius: 5px;
-  --radius-sm: 5px;
-  --radius-md: 5px;
-  --radius-lg: 5px;
-  --radius-xl: 5px;
-  --radius-2xl: 5px;
-  --radius-3xl: 5px;
+  /* ─── Architectural Radius & Shadow Tokens ─── */
+  --radius-control: 0.5rem;    /* 8px */
+  --radius-button: 0.5625rem;  /* 9px */
+  --radius-card: 1.125rem;     /* 18px */
+  --radius-feature: 1.25rem;   /* 20px */
+  --radius-section: 1.5rem;    /* 24px */
+
+  --radius-sm: 0.5rem;
+  --radius: 0.5625rem;
+  --radius-md: 0.5625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.5rem;
   --radius-full: 9999px;
+
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.22);
+  --shadow-sm: 0 2px 12px 0 rgb(0 0 0 / 0.32);
+  --shadow-md: 0 8px 28px -6px rgb(0 0 0 / 0.45), 0 2px 6px -2px rgb(0 0 0 / 0.25);
 }
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, .dark, .dark *));
@@ -53,14 +63,16 @@ h1, h2, h3, h4, h5, h6, .font-heading, .font-display {
   --gutter-tablet: 20px;        /* Tablet gutter standard (20px) */
   --gutter-desktop: 24px;       /* Desktop gutter standard (24px) */
 
-  /* Override Tailwind v4 border-radius tokens to 5px universally */
-  --rounded-sm: 5px;
-  --rounded:    5px;
-  --rounded-md: 5px;
-  --rounded-lg: 5px;
-  --rounded-xl: 5px;
-  --rounded-2xl: 5px;
-  --rounded-3xl: 5px;
+  /* Central Architectural Radius & Shadow Tokens */
+  --radius-control: 0.5rem;     /* 8px */
+  --radius-button: 0.5625rem;   /* 9px */
+  --radius-card: 1.125rem;      /* 18px */
+  --radius-feature: 1.25rem;    /* 20px */
+  --radius-section: 1.5rem;     /* 24px */
+
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.22);
+  --shadow-sm: 0 2px 12px 0 rgb(0 0 0 / 0.32);
+  --shadow-md: 0 8px 28px -6px rgb(0 0 0 / 0.45), 0 2px 6px -2px rgb(0 0 0 / 0.25);
 }
 
 .padding-global,
@@ -114,27 +126,7 @@ h1, h2, h3, h4, h5, h6, .font-heading, .font-display {
 }
 
 
-/* ─── Universal 5px Radius — enforced on all Tailwind rounded-* classes ─── */
-/* rounded-full (9999px) is intentionally excluded to preserve pills & avatars */
-.rounded-sm  { border-radius: 5px !important; }
-.rounded     { border-radius: 5px !important; }
-.rounded-md  { border-radius: 5px !important; }
-.rounded-lg  { border-radius: 5px !important; }
-.rounded-xl  { border-radius: 5px !important; }
-.rounded-2xl { border-radius: 5px !important; }
-.rounded-3xl { border-radius: 5px !important; }
-.rounded-t   { border-top-left-radius: 5px !important; border-top-right-radius: 5px !important; }
-.rounded-t-sm, .rounded-t-md, .rounded-t-lg, .rounded-t-xl, .rounded-t-2xl, .rounded-t-3xl
-             { border-top-left-radius: 5px !important; border-top-right-radius: 5px !important; }
-.rounded-b   { border-bottom-left-radius: 5px !important; border-bottom-right-radius: 5px !important; }
-.rounded-b-sm, .rounded-b-md, .rounded-b-lg, .rounded-b-xl, .rounded-b-2xl, .rounded-b-3xl
-             { border-bottom-left-radius: 5px !important; border-bottom-right-radius: 5px !important; }
-.rounded-l   { border-top-left-radius: 5px !important; border-bottom-left-radius: 5px !important; }
-.rounded-l-sm, .rounded-l-md, .rounded-l-lg, .rounded-l-xl, .rounded-l-2xl, .rounded-l-3xl
-             { border-top-left-radius: 5px !important; border-bottom-left-radius: 5px !important; }
-.rounded-r   { border-top-right-radius: 5px !important; border-bottom-right-radius: 5px !important; }
-.rounded-r-sm, .rounded-r-md, .rounded-r-lg, .rounded-r-xl, .rounded-r-2xl, .rounded-r-3xl
-             { border-top-right-radius: 5px !important; border-bottom-right-radius: 5px !important; }
+/* Architectural tokens applied via @theme and :root above */
 
 /* Sleek independent sidebar scrollbar matching portal */
 .sidebar-scroll {

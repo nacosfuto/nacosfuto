@@ -280,7 +280,7 @@ const ForgotPassword = () => {
         </div>
 
         <div className="relative z-10 max-w-lg space-y-2 mt-auto pt-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-emerald-300 text-xs font-semibold uppercase tracking-wider mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[var(--radius-control)] bg-white/10 backdrop-blur-md text-emerald-300 text-xs font-semibold uppercase tracking-wider mb-2">
             <KeyRound className="w-3.5 h-3.5" />
             <span>Account Security & Recovery</span>
           </div>

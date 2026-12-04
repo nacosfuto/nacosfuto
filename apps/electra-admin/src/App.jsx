@@ -796,7 +796,7 @@ export default function App() {
                     <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-[#138601] rounded-r-full" />
                   )}
                   {/* Tooltip */}
-                  <span className="absolute left-14 bg-gray-900 dark:bg-black text-white text-xs px-2.5 py-1 rounded-[5px] whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 shadow-md">
+                  <span className="absolute left-14 bg-gray-900 dark:bg-black text-white text-xs px-2.5 py-1 rounded-[var(--radius-control)] whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 shadow-md">
                     {tab.label}
                   </span>
                 </button>
@@ -816,7 +816,7 @@ export default function App() {
             title="Open Live Voter Portal"
           >
             <Vote className="w-5 h-5 transition-transform group-hover:scale-110" />
-            <span className="absolute left-14 bg-gray-900 dark:bg-black text-white text-xs px-2.5 py-1 rounded-[5px] whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 shadow-md">
+            <span className="absolute left-14 bg-gray-900 dark:bg-black text-white text-xs px-2.5 py-1 rounded-[var(--radius-control)] whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 shadow-md">
               Voter Portal
             </span>
           </a>
@@ -833,7 +833,7 @@ export default function App() {
             ) : (
               <Moon className="w-5 h-5 text-slate-700" />
             )}
-            <span className="absolute left-14 bg-gray-900 dark:bg-black text-white text-xs px-2.5 py-1 rounded-[5px] whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 shadow-md">
+            <span className="absolute left-14 bg-gray-900 dark:bg-black text-white text-xs px-2.5 py-1 rounded-[var(--radius-control)] whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 shadow-md">
               {isDark ? 'Light Mode' : 'Dark Mode'}
             </span>
           </button>
@@ -859,7 +859,7 @@ export default function App() {
       >
         <div className="flex flex-col h-full overflow-y-auto">
           {/* Active Election Badge in Drawer */}
-          <div className="px-4 py-3 mx-3 my-3 rounded-[5px] bg-gray-50 dark:bg-[#041801]/60 border border-gray-200 dark:border-[#138601]/25 space-y-1">
+          <div className="px-4 py-3 mx-3 my-3 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801]/60 border border-gray-200 dark:border-[#138601]/25 space-y-1">
             <span className="text-[10px] font-bold text-gray-400 dark:text-green-200/60 uppercase tracking-wider block">
               Active Session
             </span>
@@ -887,7 +887,7 @@ export default function App() {
                     setActiveTab(tab.id);
                     setSidebarOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-[5px] text-xs font-bold transition-all cursor-pointer ${
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-[var(--radius-button)] text-xs font-bold transition-all cursor-pointer ${
                     isActive
                       ? 'bg-[#138601] text-white shadow-xs'
                       : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/5'
@@ -918,7 +918,7 @@ export default function App() {
               href={urls.electra}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:text-[#138601] dark:hover:text-[#4bd043] rounded-[5px] hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
+              className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:text-[#138601] dark:hover:text-[#4bd043] rounded-[var(--radius-button)] hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
             >
               <span>Live Voter Ballot Platform</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -927,7 +927,7 @@ export default function App() {
               href={urls.portal}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:text-[#138601] dark:hover:text-[#4bd043] rounded-[5px] hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
+              className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:text-[#138601] dark:hover:text-[#4bd043] rounded-[var(--radius-button)] hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
             >
               <span>Student Portal</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -936,7 +936,7 @@ export default function App() {
               href={urls.portalAdmin}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:text-[#138601] dark:hover:text-[#4bd043] rounded-[5px] hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
+              className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:text-[#138601] dark:hover:text-[#4bd043] rounded-[var(--radius-button)] hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
             >
               <span>Portal Admin Console</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -991,7 +991,7 @@ export default function App() {
               <select
                 value={selectedElectionId}
                 onChange={(e) => setSelectedElectionId(e.target.value)}
-                className="appearance-none pl-3 pr-8 py-1.5 rounded-[5px] text-xs font-bold text-gray-800 dark:text-gray-200 bg-gray-100 dark:bg-[#041801] hover:bg-gray-200 dark:hover:bg-white/5 border border-gray-300 dark:border-[#138601]/40 focus:outline-none focus:ring-1 focus:ring-[#138601] cursor-pointer"
+                className="appearance-none pl-3 pr-8 py-1.5 rounded-[var(--radius-control)] text-xs font-bold text-gray-800 dark:text-gray-200 bg-gray-100 dark:bg-[#041801] hover:bg-gray-200 dark:hover:bg-white/5 border border-gray-300 dark:border-[#138601]/40 focus:outline-none focus:ring-1 focus:ring-[#138601] cursor-pointer"
                 title="Select Academic Session to Manage"
               >
                 {allElections.length === 0 && (
@@ -1011,7 +1011,7 @@ export default function App() {
               href={urls.electra}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-xs font-bold bg-[#138601] hover:bg-[#0f6c01] text-white transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-control)] text-xs font-bold bg-[#138601] hover:bg-[#0f6c01] text-white transition-colors shadow-xs"
             >
               <Vote className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Voter Platform</span>
@@ -1021,7 +1021,7 @@ export default function App() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="w-9 h-9 flex items-center justify-center rounded-[5px] text-base transition-colors cursor-pointer bg-transparent border border-gray-200 dark:border-white/10 hover:bg-gray-100 dark:hover:bg-white/10 text-gray-700 dark:text-gray-200"
+              className="w-9 h-9 flex items-center justify-center rounded-[var(--radius-button)] text-base transition-colors cursor-pointer bg-transparent border border-gray-200 dark:border-white/10 hover:bg-gray-100 dark:hover:bg-white/10 text-gray-700 dark:text-gray-200"
               aria-label="Toggle theme"
             >
               {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
@@ -1039,7 +1039,7 @@ export default function App() {
                     logoutPortalAdmin();
                     setAdminSession(null);
                   }}
-                  className="px-2.5 py-1 rounded-[5px] text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded-[var(--radius-control)] text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
                   title="Sign Out of Commission Console"
                 >
                   Sign Out
@@ -1054,7 +1054,7 @@ export default function App() {
       {/* ─── TOAST NOTIFICATION ─── */}
       {statusMessage.text && (
         <div className="fixed top-20 right-6 z-50 animate-in fade-in slide-in-from-top-2">
-          <div className={`px-4 py-3 rounded-[5px] text-xs font-bold shadow-xl flex items-center gap-2 ${
+          <div className={`px-4 py-3 rounded-[var(--radius-button)] text-xs font-bold shadow-xl flex items-center gap-2 ${
             statusMessage.type === 'error'
               ? 'bg-rose-50 border border-rose-300 text-rose-700 dark:bg-rose-950/80 dark:border-rose-800 dark:text-rose-300'
               : 'bg-emerald-50 border border-emerald-300 text-emerald-800 dark:bg-emerald-950/80 dark:border-emerald-800 dark:text-emerald-300'
@@ -1078,7 +1078,7 @@ export default function App() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-3.5 py-2 rounded-[5px] text-xs font-bold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shadow-xs ${
+                className={`px-3.5 py-2 rounded-[var(--radius-button)] text-xs font-bold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shadow-xs ${
                   isSel
                     ? 'bg-[#138601] text-white shadow-[#138601]/20'
                     : 'bg-white dark:bg-[#083002]/60 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/5 border border-gray-200 dark:border-[#138601]/25'
@@ -1105,7 +1105,7 @@ export default function App() {
           <div className="space-y-6">
             
             {/* Top Election State Control Card */}
-            <div className={`p-6 sm:p-7 rounded-[5px] border transition-all ${
+            <div className={`p-6 sm:p-7 rounded-[var(--radius-card)] border transition-all ${
               isDark 
                 ? 'bg-[#083002]/60 backdrop-blur border-[#138601]/30 text-white' 
                 : 'bg-white border-gray-200 text-gray-900 shadow-xs'
@@ -1139,7 +1139,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleStatusChange('active')}
-                    className={`px-3.5 py-1.5 rounded-[5px] text-xs font-bold transition-all cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-[var(--radius-control)] text-xs font-bold transition-all cursor-pointer ${
                       currentElection?.status === 'active'
                         ? 'bg-emerald-600 text-white shadow-xs'
                         : 'bg-gray-50 dark:bg-black/20 text-gray-700 dark:text-gray-300 hover:bg-gray-100 border border-gray-200 dark:border-white/10'
@@ -1150,7 +1150,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleStatusChange('paused')}
-                    className={`px-3.5 py-1.5 rounded-[5px] text-xs font-bold transition-all cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-[var(--radius-control)] text-xs font-bold transition-all cursor-pointer ${
                       currentElection?.status === 'paused'
                         ? 'bg-amber-600 text-white shadow-xs'
                         : 'bg-gray-50 dark:bg-black/20 text-gray-700 dark:text-gray-300 hover:bg-gray-100 border border-gray-200 dark:border-white/10'
@@ -1161,7 +1161,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleStatusChange('concluded')}
-                    className={`px-3.5 py-1.5 rounded-[5px] text-xs font-bold transition-all cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-[var(--radius-control)] text-xs font-bold transition-all cursor-pointer ${
                       currentElection?.status === 'concluded'
                         ? 'bg-slate-800 text-white shadow-xs'
                         : 'bg-gray-50 dark:bg-black/20 text-gray-700 dark:text-gray-300 hover:bg-gray-100 border border-gray-200 dark:border-white/10'
@@ -1172,7 +1172,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleStatusChange('published')}
-                    className={`px-3.5 py-1.5 rounded-[5px] text-xs font-bold transition-all cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-[var(--radius-control)] text-xs font-bold transition-all cursor-pointer ${
                       currentElection?.status === 'published'
                         ? 'bg-blue-600 text-white shadow-xs'
                         : 'bg-gray-50 dark:bg-black/20 text-gray-700 dark:text-gray-300 hover:bg-gray-100 border border-gray-200 dark:border-white/10'
@@ -1187,7 +1187,7 @@ export default function App() {
 
             {/* Historical Archive Notice if viewing non-active election */}
             {!isViewingActive && currentElection && (
-              <div className="p-3.5 rounded-[5px] bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/40 text-blue-800 dark:text-blue-300 text-xs flex items-center justify-between">
+              <div className="p-3.5 rounded-[var(--radius-button)] bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/40 text-blue-800 dark:text-blue-300 text-xs flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
                   <span>
@@ -1238,7 +1238,7 @@ export default function App() {
                 return (
                   <div
                     key={idx}
-                    className={`p-5 rounded-[5px] border transition-all hover:-translate-y-0.5 hover:border-[#138601] shadow-xs ${
+                    className={`p-5 rounded-[var(--radius-card)] border transition-all hover:-translate-y-0.5 hover:border-[#138601] shadow-xs ${
                       isDark
                         ? 'bg-[#083002]/60 border-[#138601]/25 text-white'
                         : 'bg-white border-gray-200 text-gray-900'
@@ -1248,7 +1248,7 @@ export default function App() {
                       <span className="text-[11px] font-bold text-gray-500 dark:text-green-200/70 uppercase tracking-wider">
                         {kpi.title}
                       </span>
-                      <div className="p-2 rounded-[5px] bg-gray-100 dark:bg-[#041801] border border-gray-200 dark:border-[#138601]/30 text-[#138601] dark:text-[#4bd043]">
+                      <div className="p-2 rounded-[var(--radius-button)] bg-gray-100 dark:bg-[#041801] border border-gray-200 dark:border-[#138601]/30 text-[#138601] dark:text-[#4bd043]">
                         <Icon className="w-4 h-4" />
                       </div>
                     </div>
@@ -1266,7 +1266,7 @@ export default function App() {
             </div>
 
             {/* Leading Candidates Summary Cards */}
-            <div className={`p-6 rounded-[5px] border space-y-4 ${
+            <div className={`p-6 rounded-[var(--radius-card)] border space-y-4 ${
               isDark 
                 ? 'bg-[#083002]/40 border-[#138601]/25 text-white' 
                 : 'bg-white border-gray-200 text-gray-900 shadow-xs'
@@ -1290,7 +1290,7 @@ export default function App() {
                 {results.resultsByPost.map(({ post, leadingCandidate }) => (
                   <div 
                     key={post.id} 
-                    className="p-4 rounded-[5px] bg-gray-50 dark:bg-[#041801]/60 border border-gray-200 dark:border-[#138601]/20 space-y-2"
+                    className="p-4 rounded-[var(--radius-card)] bg-gray-50 dark:bg-[#041801]/60 border border-gray-200 dark:border-[#138601]/20 space-y-2"
                   >
                     <span className="text-[10px] font-bold uppercase text-[#138601] dark:text-[#4bd043] tracking-wider block">
                       {post.title}
@@ -1338,7 +1338,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleOpenCreateElection}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[5px] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[var(--radius-button)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all cursor-pointer shadow-xs"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
                 <span>Create New Academic Election</span>
@@ -1354,7 +1354,7 @@ export default function App() {
                 return (
                   <div
                     key={el.id}
-                    className={`rounded-[5px] border p-6 transition-all flex flex-col justify-between shadow-xs ${
+                    className={`rounded-[var(--radius-card)] border p-6 transition-all flex flex-col justify-between shadow-xs ${
                       isActive 
                         ? 'border-[#138601] ring-1 ring-[#138601]' 
                         : isSelected
@@ -1444,7 +1444,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleOpenAddModal}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[5px] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[var(--radius-button)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all cursor-pointer shadow-xs"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
                 <span>Certify Candidate</span>
@@ -1452,7 +1452,7 @@ export default function App() {
             </div>
 
             {contestants.length === 0 ? (
-              <div className="p-12 text-center border-2 border-dashed border-gray-300 dark:border-white/10 rounded-[5px] space-y-3">
+              <div className="p-12 text-center border-2 border-dashed border-gray-300 dark:border-white/10 rounded-[var(--radius-button)] space-y-3">
                 <div className="w-12 h-12 rounded-full bg-green-50 dark:bg-green-950/40 text-[#138601] dark:text-[#4bd043] mx-auto flex items-center justify-center">
                   <UserCheck className="w-6 h-6" />
                 </div>
@@ -1466,7 +1466,7 @@ export default function App() {
                 {contestants.map((cnd) => (
                   <div
                     key={cnd.id}
-                    className={`p-5 rounded-[5px] border flex flex-col justify-between shadow-xs transition-all ${
+                    className={`p-5 rounded-[var(--radius-card)] border flex flex-col justify-between shadow-xs transition-all ${
                       isDark ? 'bg-[#083002]/60 border-[#138601]/25 text-white' : 'bg-white border-gray-200 text-gray-900'
                     }`}
                   >
@@ -1490,7 +1490,7 @@ export default function App() {
                         "{cnd.slogan || 'Official manifesto on file'}"
                       </p>
 
-                      <div className="p-3 rounded-[5px] bg-gray-50 dark:bg-[#041801]/60 border border-gray-200 dark:border-white/5 text-xs space-y-1.5">
+                      <div className="p-3 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801]/60 border border-gray-200 dark:border-white/5 text-xs space-y-1.5">
                         <div className="flex justify-between text-gray-500 dark:text-gray-400">
                           <span>Total Ballots Cast:</span>
                           <span className="font-bold text-[#138601] dark:text-[#4bd043] font-mono">{cnd.votesCount || 0}</span>
@@ -1554,7 +1554,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleOpenAddPost}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[5px] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[var(--radius-button)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all cursor-pointer shadow-xs"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
                 <span>Add New Position</span>
@@ -1562,7 +1562,7 @@ export default function App() {
             </div>
 
             {posts.length === 0 ? (
-              <div className="p-10 text-center border-2 border-dashed border-gray-300 dark:border-white/10 rounded-[5px] space-y-4">
+              <div className="p-10 text-center border-2 border-dashed border-gray-300 dark:border-white/10 rounded-[var(--radius-card)] space-y-4">
                 <div className="w-12 h-12 rounded-full bg-green-50 dark:bg-green-950/40 text-[#138601] dark:text-[#4bd043] mx-auto flex items-center justify-center">
                   <Layers className="w-6 h-6" />
                 </div>
@@ -1576,7 +1576,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleInitializeStandardOffices}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[5px] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] cursor-pointer shadow-xs"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[var(--radius-button)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] cursor-pointer shadow-xs"
                   >
                     <Check className="w-4 h-4" />
                     <span>Initialize Standard Executive Offices</span>
@@ -1584,7 +1584,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleOpenAddPost}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[5px] text-xs font-bold text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-white/10 hover:bg-gray-200 cursor-pointer"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[var(--radius-button)] text-xs font-bold text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-white/10 hover:bg-gray-200 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Add Custom Position</span>
@@ -1596,7 +1596,7 @@ export default function App() {
                 {posts.map(post => (
                   <div 
                     key={post.id} 
-                    className={`p-5 rounded-[5px] border flex flex-col justify-between space-y-3 shadow-xs ${
+                    className={`p-5 rounded-[var(--radius-card)] border flex flex-col justify-between space-y-3 shadow-xs ${
                       isDark ? 'bg-[#083002]/60 border-[#138601]/25 text-white' : 'bg-white border-gray-200 text-gray-900'
                     }`}
                   >
@@ -1656,7 +1656,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={reloadData}
-                className="px-3.5 py-1.5 rounded-[5px] text-xs font-bold bg-white dark:bg-[#083002] text-gray-700 dark:text-gray-200 hover:bg-gray-50 border border-gray-200 dark:border-[#138601]/30 shadow-xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                className="px-3.5 py-1.5 rounded-[var(--radius-control)] text-xs font-bold bg-white dark:bg-[#083002] text-gray-700 dark:text-gray-200 hover:bg-gray-50 border border-gray-200 dark:border-[#138601]/30 shadow-xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
               >
                 <RefreshCw className="w-3.5 h-3.5 text-[#138601]" />
                 <span>Refresh Tallies</span>
@@ -1667,7 +1667,7 @@ export default function App() {
               {results.resultsByPost.map(({ post, totalVotes, candidates }) => (
                 <div 
                   key={post.id} 
-                  className={`p-6 rounded-[5px] border space-y-4 shadow-xs ${
+                  className={`p-6 rounded-[var(--radius-card)] border space-y-4 shadow-xs ${
                     isDark ? 'bg-[#083002]/60 border-[#138601]/25 text-white' : 'bg-white border-gray-200 text-gray-900'
                   }`}
                 >
@@ -1736,7 +1736,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleOpenAddNewsModal}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[5px] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all cursor-pointer shadow-xs self-start sm:self-auto"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[var(--radius-button)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all cursor-pointer shadow-xs self-start sm:self-auto"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
                 <span>Publish New Release</span>
@@ -1747,7 +1747,7 @@ export default function App() {
               {newsList.map((item) => (
                 <div 
                   key={item.id} 
-                  className={`p-5 rounded-[5px] border flex flex-col justify-between space-y-4 shadow-xs ${
+                  className={`p-5 rounded-[var(--radius-card)] border flex flex-col justify-between space-y-4 shadow-xs ${
                     isDark ? 'bg-[#083002]/60 border-[#138601]/25 text-white' : 'bg-white border-gray-200 text-gray-900'
                   }`}
                 >
@@ -1819,7 +1819,7 @@ export default function App() {
          ======================================================== */}
       {isElectionModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
-          <div className={`relative w-full max-w-lg border rounded-[5px] p-6 sm:p-8 shadow-2xl my-auto max-h-[92vh] overflow-y-auto ${
+          <div className={`relative w-full max-w-lg border rounded-[var(--radius-card)] p-6 sm:p-8 shadow-2xl my-auto max-h-[92vh] overflow-y-auto ${
             isDark ? 'bg-[#083002] border-[#138601]/40 text-white' : 'bg-white border-gray-200 text-gray-900'
           }`}>
             
@@ -1847,7 +1847,7 @@ export default function App() {
                   value={electionForm.title}
                   onChange={(e) => setElectionForm({ ...electionForm, title: e.target.value })}
                   placeholder="e.g. NACOS FUTO 2027/2028 General Elections"
-                  className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                  className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
                 />
               </div>
 
@@ -1862,7 +1862,7 @@ export default function App() {
                     value={electionForm.session}
                     onChange={(e) => setElectionForm({ ...electionForm, session: e.target.value })}
                     placeholder="e.g. 2027/2028"
-                    className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                    className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-[#138601]"
                   />
                 </div>
 
@@ -1876,7 +1876,7 @@ export default function App() {
                     value={electionForm.year}
                     onChange={(e) => setElectionForm({ ...electionForm, year: e.target.value })}
                     placeholder="2027"
-                    className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                    className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-[#138601]"
                   />
                 </div>
               </div>
@@ -1890,7 +1890,7 @@ export default function App() {
                     type="datetime-local"
                     value={electionForm.startDate}
                     onChange={(e) => setElectionForm({ ...electionForm, startDate: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-xs focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                    className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-xs focus:outline-none focus:ring-1 focus:ring-[#138601]"
                   />
                 </div>
 
@@ -1902,7 +1902,7 @@ export default function App() {
                     type="datetime-local"
                     value={electionForm.endDate}
                     onChange={(e) => setElectionForm({ ...electionForm, endDate: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-xs focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                    className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-xs focus:outline-none focus:ring-1 focus:ring-[#138601]"
                   />
                 </div>
               </div>
@@ -1916,11 +1916,11 @@ export default function App() {
                   value={electionForm.description}
                   onChange={(e) => setElectionForm({ ...electionForm, description: e.target.value })}
                   placeholder="Official commission notes for this session..."
-                  className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                  className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
                 />
               </div>
 
-              <div className="p-3.5 rounded-[5px] bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800/40">
+              <div className="p-3.5 rounded-[var(--radius-button)] bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800/40">
                 <label className="flex items-center gap-2.5 cursor-pointer">
                   <input
                     type="checkbox"
@@ -1943,13 +1943,13 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setIsElectionModalOpen(false)}
-                  className="px-4 py-2 rounded-[5px] text-xs font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-white/10 hover:bg-gray-200"
+                  className="px-4 py-2 rounded-[var(--radius-button)] text-xs font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-white/10 hover:bg-gray-200"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-[5px] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] shadow-xs cursor-pointer"
+                  className="px-5 py-2 rounded-[var(--radius-button)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] shadow-xs cursor-pointer"
                 >
                   {editingElection ? 'Save Changes' : 'Create Election'}
                 </button>
@@ -1964,7 +1964,7 @@ export default function App() {
          ======================================================== */}
       {isCandidateModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
-          <div className={`relative w-full max-w-2xl border rounded-[5px] p-4 sm:p-6 md:p-8 shadow-2xl my-auto max-h-[92vh] overflow-y-auto ${
+          <div className={`relative w-full max-w-2xl border rounded-[var(--radius-card)] p-4 sm:p-6 md:p-8 shadow-2xl my-auto max-h-[92vh] overflow-y-auto ${
             isDark ? 'bg-[#083002] border-[#138601]/40 text-white' : 'bg-white border-gray-200 text-gray-900'
           }`}>
             
@@ -2003,7 +2003,7 @@ export default function App() {
                     value={candidateForm.name}
                     onChange={(e) => setCandidateForm({ ...candidateForm, name: e.target.value })}
                     placeholder="e.g. Chukwuebuka Okafor"
-                    className="w-full min-h-[44px] px-3.5 py-2.5 sm:py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-base sm:text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 sm:py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-base sm:text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
                   />
                 </div>
 
@@ -2034,7 +2034,7 @@ export default function App() {
                           runningPost: selPost ? selPost.title : ''
                         });
                       }}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 sm:py-2 pr-10 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-base sm:text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#138601] cursor-pointer appearance-none touch-manipulation shadow-2xs"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 sm:py-2 pr-10 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-base sm:text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#138601] cursor-pointer appearance-none touch-manipulation shadow-2xs"
                     >
                       {!candidateForm.postId && (
                         <option value="" disabled>-- Tap to Select Executive Office --</option>
@@ -2079,7 +2079,7 @@ export default function App() {
                     value={candidateForm.matricNumber}
                     onChange={(e) => setCandidateForm({ ...candidateForm, matricNumber: e.target.value })}
                     placeholder="e.g. 20241400001"
-                    className="w-full min-h-[44px] px-3.5 py-2.5 sm:py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-base sm:text-sm font-mono text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 sm:py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-base sm:text-sm font-mono text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
                   />
                 </div>
 
@@ -2095,7 +2095,7 @@ export default function App() {
                       id="candidate-level-select"
                       value={candidateForm.level}
                       onChange={(e) => setCandidateForm({ ...candidateForm, level: e.target.value })}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 sm:py-2 pr-10 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-base sm:text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#138601] cursor-pointer appearance-none touch-manipulation shadow-2xs"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 sm:py-2 pr-10 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-base sm:text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#138601] cursor-pointer appearance-none touch-manipulation shadow-2xs"
                     >
                       <option value="100 Level" className="py-2 text-gray-900 dark:text-white dark:bg-[#083002]">100 Level</option>
                       <option value="200 Level" className="py-2 text-gray-900 dark:text-white dark:bg-[#083002]">200 Level</option>
@@ -2124,7 +2124,7 @@ export default function App() {
                   value={candidateForm.slogan}
                   onChange={(e) => setCandidateForm({ ...candidateForm, slogan: e.target.value })}
                   placeholder="e.g. Technology That Empowers, Leadership That Listens"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 sm:py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-base sm:text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 sm:py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-base sm:text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
                 />
               </div>
 
@@ -2183,7 +2183,7 @@ export default function App() {
                     value={candidateForm.photoUrl}
                     onChange={(e) => setCandidateForm({ ...candidateForm, photoUrl: e.target.value })}
                     placeholder="https://res.cloudinary.com/... or https://f005.backblazeb2.com/..."
-                    className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-xs focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                    className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-xs focus:outline-none focus:ring-1 focus:ring-[#138601]"
                   />
                 </div>
               </div>
@@ -2204,7 +2204,7 @@ export default function App() {
                       value={candidateForm.candidateStatement}
                       onChange={(e) => setCandidateForm({ ...candidateForm, candidateStatement: e.target.value })}
                       placeholder="I, [Name], hereby declare my candidacy for... [Full manifesto declaration]"
-                      className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                      className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
                     />
                   </div>
 
@@ -2214,7 +2214,7 @@ export default function App() {
                       Official Manifesto Document (Backblaze B2 Bucket)
                     </label>
 
-                    <div className="p-4 rounded-[5px] border-2 border-dashed border-gray-300 dark:border-white/15 bg-gray-50 dark:bg-[#041801] hover:border-[#138601] transition-colors text-center">
+                    <div className="p-4 rounded-[var(--radius-card)] border-2 border-dashed border-gray-300 dark:border-white/15 bg-gray-50 dark:bg-[#041801] hover:border-[#138601] transition-colors text-center">
                       <input
                         type="file"
                         id="manifesto-b2-file-upload"
@@ -2309,7 +2309,7 @@ export default function App() {
                         value={candidateForm.statementPdfUrl}
                         onChange={(e) => setCandidateForm({ ...candidateForm, statementPdfUrl: e.target.value })}
                         placeholder="https://f005.backblazeb2.com/file/... or /api/download?key=..."
-                        className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-xs focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                        className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-xs focus:outline-none focus:ring-1 focus:ring-[#138601]"
                       />
                     </div>
                   </div>
@@ -2332,7 +2332,7 @@ export default function App() {
                       value={candidateForm.manifestoHeadline}
                       onChange={(e) => setCandidateForm({ ...candidateForm, manifestoHeadline: e.target.value })}
                       placeholder="e.g. The Catalyst Agenda: 4 Pillars for Modern Computing"
-                      className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                      className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
                     />
                   </div>
 
@@ -2345,7 +2345,7 @@ export default function App() {
                       value={candidateForm.manifestoSummary}
                       onChange={(e) => setCandidateForm({ ...candidateForm, manifestoSummary: e.target.value })}
                       placeholder="Brief overview of key policies..."
-                      className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                      className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
                     />
                   </div>
                 </div>
@@ -2355,13 +2355,13 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setIsCandidateModalOpen(false)}
-                  className="min-h-[44px] px-4 py-2.5 rounded-[5px] text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-white/10 hover:bg-gray-200 cursor-pointer"
+                  className="min-h-[44px] px-4 py-2.5 rounded-[var(--radius-button)] text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-white/10 hover:bg-gray-200 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[44px] px-5 py-2.5 rounded-[5px] text-xs sm:text-sm font-bold text-white bg-[#138601] hover:bg-[#0f6c01] shadow-xs cursor-pointer"
+                  className="min-h-[44px] px-5 py-2.5 rounded-[var(--radius-button)] text-xs sm:text-sm font-bold text-white bg-[#138601] hover:bg-[#0f6c01] shadow-xs cursor-pointer"
                 >
                   {editingCandidate ? 'Save Changes' : 'Certify Candidate'}
                 </button>
@@ -2378,7 +2378,7 @@ export default function App() {
          ======================================================== */}
       {isPostModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
-          <div className={`relative w-full max-w-lg border rounded-[5px] p-6 sm:p-8 shadow-2xl my-auto max-h-[92vh] overflow-y-auto ${
+          <div className={`relative w-full max-w-lg border rounded-[var(--radius-card)] p-6 sm:p-8 shadow-2xl my-auto max-h-[92vh] overflow-y-auto ${
             isDark ? 'bg-[#083002] border-[#138601]/40 text-white' : 'bg-white border-gray-200 text-gray-900'
           }`}>
             <div className="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-white/10 mb-6">
@@ -2405,7 +2405,7 @@ export default function App() {
                   value={postForm.title}
                   onChange={(e) => setPostForm({ ...postForm, title: e.target.value })}
                   placeholder="e.g. Director of Cybersecurity"
-                  className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                  className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
                 />
               </div>
 
@@ -2420,7 +2420,7 @@ export default function App() {
                     value={postForm.code}
                     onChange={(e) => setPostForm({ ...postForm, code: e.target.value.toUpperCase() })}
                     placeholder="e.g. D-CYBER"
-                    className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                    className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-[#138601]"
                   />
                 </div>
 
@@ -2434,7 +2434,7 @@ export default function App() {
                     min="1"
                     value={postForm.order}
                     onChange={(e) => setPostForm({ ...postForm, order: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                    className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-[#138601]"
                   />
                 </div>
               </div>
@@ -2448,7 +2448,7 @@ export default function App() {
                   value={postForm.eligibilityLevel}
                   onChange={(e) => setPostForm({ ...postForm, eligibilityLevel: e.target.value })}
                   placeholder="e.g. 200L - 400L"
-                  className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                  className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
                 />
               </div>
 
@@ -2462,7 +2462,7 @@ export default function App() {
                   value={postForm.description}
                   onChange={(e) => setPostForm({ ...postForm, description: e.target.value })}
                   placeholder="Brief overview of duties and leadership responsibilities..."
-                  className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                  className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
                 />
               </div>
 
@@ -2470,13 +2470,13 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setIsPostModalOpen(false)}
-                  className="px-4 py-2 rounded-[5px] text-xs font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-white/10 hover:bg-gray-200 cursor-pointer"
+                  className="px-4 py-2 rounded-[var(--radius-button)] text-xs font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-white/10 hover:bg-gray-200 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-[5px] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] shadow-xs cursor-pointer"
+                  className="px-5 py-2 rounded-[var(--radius-button)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] shadow-xs cursor-pointer"
                 >
                   {editingPost ? 'Save Changes' : 'Create Position'}
                 </button>
@@ -2491,7 +2491,7 @@ export default function App() {
          ======================================================== */}
       {isNewsModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
-          <div className={`relative w-full max-w-lg border rounded-[5px] p-6 sm:p-8 shadow-2xl my-auto max-h-[92vh] overflow-y-auto ${
+          <div className={`relative w-full max-w-lg border rounded-[var(--radius-card)] p-6 sm:p-8 shadow-2xl my-auto max-h-[92vh] overflow-y-auto ${
             isDark ? 'bg-[#083002] border-[#138601]/40 text-white' : 'bg-white border-gray-200 text-gray-900'
           }`}>
             
@@ -2522,7 +2522,7 @@ export default function App() {
                   value={newsForm.title}
                   onChange={(e) => setNewsForm({ ...newsForm, title: e.target.value })}
                   placeholder="e.g. In-Person Accreditation & Polling Guidelines"
-                  className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                  className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
                 />
               </div>
 
@@ -2534,7 +2534,7 @@ export default function App() {
                   <select
                     value={newsForm.category}
                     onChange={(e) => setNewsForm({ ...newsForm, category: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                    className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
                   >
                     <option value="Electoral Notice">Electoral Notice</option>
                     <option value="Polling Station">Polling Station</option>
@@ -2552,7 +2552,7 @@ export default function App() {
                     value={newsForm.tag}
                     onChange={(e) => setNewsForm({ ...newsForm, tag: e.target.value })}
                     placeholder="e.g. Official, Critical, Alert"
-                    className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                    className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
                   />
                 </div>
               </div>
@@ -2567,7 +2567,7 @@ export default function App() {
                     required
                     value={newsForm.date}
                     onChange={(e) => setNewsForm({ ...newsForm, date: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                    className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
                   />
                 </div>
 
@@ -2580,7 +2580,7 @@ export default function App() {
                     value={newsForm.author}
                     onChange={(e) => setNewsForm({ ...newsForm, author: e.target.value })}
                     placeholder="e.g. NACOS ISEC Secretariat"
-                    className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                    className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
                   />
                 </div>
               </div>
@@ -2595,7 +2595,7 @@ export default function App() {
                   value={newsForm.summary}
                   onChange={(e) => setNewsForm({ ...newsForm, summary: e.target.value })}
                   placeholder="Key highlight or one-sentence overview..."
-                  className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                  className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
                 />
               </div>
 
@@ -2609,7 +2609,7 @@ export default function App() {
                   value={newsForm.content}
                   onChange={(e) => setNewsForm({ ...newsForm, content: e.target.value })}
                   placeholder="Detailed release or announcement instructions..."
-                  className="w-full px-3.5 py-2 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
+                  className="w-full px-3.5 py-2 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-[#138601]"
                 />
               </div>
 
@@ -2629,13 +2629,13 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setIsNewsModalOpen(false)}
-                  className="px-4 py-2 rounded-[5px] text-xs font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-white/10 hover:bg-gray-200 cursor-pointer"
+                  className="px-4 py-2 rounded-[var(--radius-button)] text-xs font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-white/10 hover:bg-gray-200 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-[5px] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] shadow-xs cursor-pointer"
+                  className="px-5 py-2 rounded-[var(--radius-button)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] shadow-xs cursor-pointer"
                 >
                   {editingNews ? 'Save Release' : 'Publish Announcement'}
                 </button>

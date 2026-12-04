@@ -1879,7 +1879,7 @@ const IdCard = ({ viewMode = false }) => {
               </div>
 
               <div className="flex items-center gap-2">
-                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-control)] text-xs font-bold ${
                   paymentStatusOutcome === 'SUCCESS'
                     ? 'bg-emerald-100 text-[#0e8040] dark:bg-emerald-950 dark:text-[#4bd043] border border-emerald-200 dark:border-emerald-800'
                     : paymentStatusOutcome === 'FAILED' || paymentStatusOutcome === 'CANCELLED'
@@ -1912,7 +1912,7 @@ const IdCard = ({ viewMode = false }) => {
                   </div>
 
                   <div className="max-w-xl mx-auto space-y-2.5">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-control)] text-xs font-semibold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                       <Clock className="w-3.5 h-3.5" /> Processing / Pending Gateway Confirmation
                     </span>
                     <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white tracking-tight">
@@ -2011,7 +2011,7 @@ const IdCard = ({ viewMode = false }) => {
                   </div>
 
                   <div className="max-w-md mx-auto space-y-2">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-[#0e8040] dark:bg-emerald-950/60 dark:text-[#4bd043]">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-control)] text-xs font-bold bg-emerald-100 text-[#0e8040] dark:bg-emerald-950/60 dark:text-[#4bd043]">
                       <BadgeCheck className="w-3.5 h-3.5" /> Verified &amp; Cleared
                     </span>
                     <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
@@ -2075,7 +2075,7 @@ const IdCard = ({ viewMode = false }) => {
                   </div>
 
                   <div className="max-w-md mx-auto space-y-2">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-control)] text-xs font-bold bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300">
                       <AlertCircle className="w-3.5 h-3.5" /> {paymentStatusOutcome === 'CANCELLED' ? 'Transaction Cancelled' : 'Payment Failed'}
                     </span>
                     <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
@@ -2504,17 +2504,17 @@ const IdCard = ({ viewMode = false }) => {
                       </td>
                       <td className="py-4 px-4">
                         {ob.isPaid ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#0e8040] dark:bg-emerald-950/60 dark:text-[#4bd043]">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold bg-emerald-100 text-[#0e8040] dark:bg-emerald-950/60 dark:text-[#4bd043]">
                             <BadgeCheck className="w-3.5 h-3.5" />
                             PAID
                           </span>
                         ) : isInitialLoading ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 text-gray-500 dark:bg-green-950/40 dark:text-green-300/80">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[var(--radius-control)] text-[10px] font-semibold bg-gray-100 text-gray-500 dark:bg-green-950/40 dark:text-green-300/80">
                             <Loader className="w-3 h-3 animate-spin text-gray-400" />
                             <span>Verifying...</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-700 dark:bg-[#041801] dark:text-gray-300">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold bg-gray-100 text-gray-700 dark:bg-[#041801] dark:text-gray-300">
                             <Clock className="w-3 h-3" />
                             UNPAID
                           </span>

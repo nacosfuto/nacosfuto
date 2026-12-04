@@ -1283,17 +1283,17 @@ const Dues = () => {
                     </td>
                     <td className="py-4 px-4 sm:px-6">
                       {row.isPaid ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-emerald-100 text-[#0e8040] dark:bg-emerald-950/60 dark:text-[#4bd043]">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--radius-control)] text-[10px] sm:text-xs font-bold bg-emerald-100 text-[#0e8040] dark:bg-emerald-950/60 dark:text-[#4bd043]">
                           <BadgeCheck className="w-3.5 h-3.5" />
                           PAID
                         </span>
                       ) : isInitialLoading ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-gray-100 text-gray-500 dark:bg-green-950/40 dark:text-green-300/80">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[var(--radius-control)] text-[10px] sm:text-xs font-semibold bg-gray-100 text-gray-500 dark:bg-green-950/40 dark:text-green-300/80">
                           <Loader className="w-3 h-3 animate-spin text-gray-400" />
                           <span>Verifying...</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-gray-100 text-gray-700 dark:bg-[#041801] dark:text-gray-300">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--radius-control)] text-[10px] sm:text-xs font-bold bg-gray-100 text-gray-700 dark:bg-[#041801] dark:text-gray-300">
                           <Clock className="w-3 h-3" />
                           UNPAID
                         </span>

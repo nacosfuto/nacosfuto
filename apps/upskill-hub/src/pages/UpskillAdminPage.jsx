@@ -738,7 +738,7 @@ export default function UpskillAdminPage() {
         <div className="space-y-6 animate-in fade-in">
           <div className="p-6 rounded-2xl bg-gradient-to-r from-[#0056D2] to-blue-700 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-bold uppercase tracking-wider mb-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[var(--radius-control)] bg-white/15 text-xs font-bold uppercase tracking-wider mb-2">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Upskill Hub Operations Control</span>
               </div>
@@ -797,7 +797,7 @@ export default function UpskillAdminPage() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 mb-1">
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            className={`px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold ${
                               c.level === 'Beginner'
                                 ? 'bg-blue-50 dark:bg-blue-950/60 text-[#0056D2] dark:text-blue-400 border border-blue-200 dark:border-blue-800'
                                 : c.level === 'Intermediate'
@@ -808,7 +808,7 @@ export default function UpskillAdminPage() {
                             {c.level || 'General'}
                           </span>
                           {c.is_live_workshop && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
+                            <span className="px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                               Workshop
                             </span>
@@ -854,7 +854,7 @@ export default function UpskillAdminPage() {
                     <span>Instructor Applications</span>
                   </h3>
                   {pendingAppsCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">
+                    <span className="px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold bg-amber-500 text-white">
                       {pendingAppsCount} Pending
                     </span>
                   )}
@@ -1062,7 +1062,7 @@ export default function UpskillAdminPage() {
                         <td className="py-3.5 px-4">
                           <div className="flex flex-col gap-1 items-start">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              className={`px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold ${
                                 c.level === 'Beginner'
                                   ? 'bg-blue-50 dark:bg-blue-950/60 text-[#0056D2] dark:text-blue-400 border border-blue-200 dark:border-blue-800'
                                   : c.level === 'Intermediate'
@@ -1073,11 +1073,11 @@ export default function UpskillAdminPage() {
                               {c.level || 'General'}
                             </span>
                             {c.is_live_workshop ? (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                              <span className="px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
                                 Live Workshop
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-400 border border-cyan-200 dark:border-cyan-800">
+                              <span className="px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-400 border border-cyan-200 dark:border-cyan-800">
                                 Self-Paced
                               </span>
                             )}
@@ -1344,7 +1344,7 @@ export default function UpskillAdminPage() {
                         className="w-full h-full object-cover"
                       />
                       <div className="absolute top-3 left-3">
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500 text-white flex items-center gap-1 shadow-md">
+                        <span className="px-2.5 py-1 rounded-[var(--radius-control)] text-[10px] font-bold bg-emerald-500 text-white flex items-center gap-1 shadow-md">
                           <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
                           Live Interactive
                         </span>
@@ -1453,7 +1453,7 @@ export default function UpskillAdminPage() {
             <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
               <span>Pending Instructor Applications</span>
               {pendingAppsCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">
+                <span className="px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold bg-amber-500 text-white">
                   {pendingAppsCount} Action Required
                 </span>
               )}
@@ -1478,7 +1478,7 @@ export default function UpskillAdminPage() {
                           <p className="text-xs text-[#0056D2] dark:text-blue-400">{app.specialization || 'Technical Instructor'}</p>
                           <p className="text-[11px] text-gray-500">{app.email}</p>
                         </div>
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                        <span className="px-2.5 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
                           Pending
                         </span>
                       </div>
@@ -1563,7 +1563,7 @@ export default function UpskillAdminPage() {
 
                           <td className="py-3.5 px-4">
                             <span
-                              className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
+                              className={`px-2.5 py-1 rounded-[var(--radius-control)] text-xs font-semibold ${
                                 isVerified
                                   ? 'bg-blue-50 dark:bg-blue-950/60 text-[#0056D2] dark:text-blue-400 border border-blue-200 dark:border-blue-800'
                                   : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
@@ -1654,7 +1654,7 @@ export default function UpskillAdminPage() {
                           </div>
                         </td>
                         <td className="py-3.5 px-4 text-right">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                          <span className="px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
                             Enrolled
                           </span>
                         </td>

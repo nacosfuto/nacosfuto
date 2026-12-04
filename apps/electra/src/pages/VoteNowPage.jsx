@@ -503,7 +503,7 @@ export default function VoteNowPage({
           })}
 
           {/* ── STICKY / BOTTOM BALLOT SUBMISSION DOCK ── */}
-          <div className="sticky bottom-4 z-40 bg-white/95 backdrop-blur-md border border-slate-200 rounded-[5px] p-4 sm:p-6 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="sticky bottom-4 z-40 bg-white/95 backdrop-blur-md border border-slate-200 rounded-[var(--radius-card)] p-4 sm:p-6 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="text-xs text-slate-500 font-semibold uppercase tracking-wider">
                 Ballot Selections Summary

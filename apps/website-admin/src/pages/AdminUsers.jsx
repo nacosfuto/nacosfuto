@@ -498,7 +498,7 @@ const AdminUsers = () => {
                           </div>
                         </td>
                         <td className="py-3.5 px-4">
-                          <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border inline-flex items-center gap-1 ${
+                          <span className={`px-2.5 py-1 rounded-[var(--radius-control)] text-[10px] font-bold border inline-flex items-center gap-1 ${
                             adm.is_active !== false
                               ? 'bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
                               : 'bg-rose-50 text-rose-800 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'

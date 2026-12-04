@@ -159,7 +159,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
   if (voter) {
     return (
       <div className="min-h-[80vh] bg-[#F8FAFC] py-12 sm:py-16 site-container max-w-2xl mx-auto px-4 sm:px-6">
-        <div className="bg-white border border-green-200 rounded-[5px] p-8 sm:p-10 shadow-xs text-center space-y-6">
+        <div className="bg-white border border-green-200 rounded-[var(--radius-card)] p-8 sm:p-10 shadow-xs text-center space-y-6">
           <div className="flex justify-center">
             <VerifiedCheckmark className="w-14 h-14" color="#138601" />
           </div>
@@ -181,14 +181,14 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
           <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
             <Link
               to="/vote"
-              className="px-6 py-3 rounded-[5px] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+              className="px-6 py-3 rounded-[var(--radius-button)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Proceed to Official Ballot</span>
               <ArrowRight className="w-4 h-4 stroke-[2.5]" />
             </Link>
             <Link
               to="/manifestos"
-              className="px-6 py-3 rounded-[5px] text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center justify-center cursor-pointer"
+              className="px-6 py-3 rounded-[var(--radius-button)] text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center justify-center cursor-pointer"
             >
               <span>Read Contestant Manifestos</span>
             </Link>
@@ -384,7 +384,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
     <div className="min-h-[85vh] bg-[#F8FAFC] py-8 sm:py-12 site-container max-w-2xl mx-auto px-4 sm:px-6">
       
       {/* ── Outer Card ── */}
-      <div className="bg-white border border-slate-200 rounded-[5px] p-6 sm:p-10 shadow-xs space-y-6">
+      <div className="bg-white border border-slate-200 rounded-[var(--radius-card)] p-6 sm:p-10 shadow-xs space-y-6">
 
         {/* ── Top Header Banner ── */}
         <div className="space-y-3 border-b border-slate-100 pb-6">
@@ -449,14 +449,14 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
 
         {/* ── Global Alerts ── */}
         {error && (
-          <div className="p-3.5 rounded-[5px] bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2 animate-in fade-in">
+          <div className="p-3.5 rounded-[var(--radius-button)] bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2 animate-in fade-in">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span className="leading-snug font-medium">{error}</span>
           </div>
         )}
 
         {successNotice && !error && (
-          <div className="p-3.5 rounded-[5px] bg-green-50 border border-green-200 text-[#138601] text-xs flex items-start gap-2 animate-in fade-in">
+          <div className="p-3.5 rounded-[var(--radius-button)] bg-green-50 border border-green-200 text-[#138601] text-xs flex items-start gap-2 animate-in fade-in">
             <VerifiedCheckmark className="w-4 h-4 shrink-0 mt-0.5" />
             <span className="leading-snug font-medium">{successNotice}</span>
           </div>
@@ -477,7 +477,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
                   setRegistrationNumber(e.target.value);
                   saveWizardData({ registrationNumber: e.target.value.trim().toUpperCase() });
                 }}
-                className="w-full px-4 py-3 rounded-[5px] bg-slate-50 border border-slate-300 text-slate-900 text-base font-mono placeholder:text-slate-400 focus:outline-none focus:border-[#138601] focus:bg-white transition-colors"
+                className="w-full px-4 py-3 rounded-[var(--radius-button)] bg-slate-50 border border-slate-300 text-slate-900 text-base font-mono placeholder:text-slate-400 focus:outline-none focus:border-[#138601] focus:bg-white transition-colors"
                 required
                 autoFocus
               />
@@ -486,7 +486,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
             <div className="pt-2">
               <button
                 type="submit"
-                className="w-full py-3 rounded-[5px] text-xs sm:text-sm font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all active:scale-[0.99] shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3 rounded-[var(--radius-button)] text-xs sm:text-sm font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all active:scale-[0.99] shadow-xs flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>Continue</span>
                 <ArrowRight className="w-4 h-4 stroke-[2.5]" />
@@ -498,7 +498,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
         {/* ── STEP 2 PAGE: FIRST NAME & LAST NAME ── */}
         {currentStep === 2 && (
           <form onSubmit={handleVerifyIdentity} className="space-y-5">
-            <div className="p-3.5 rounded-[5px] bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">
+            <div className="p-3.5 rounded-[var(--radius-button)] bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">
               <div>
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">Matric Number (Confirmed)</span>
                 <span className="font-mono font-bold text-slate-800 text-sm">
@@ -524,7 +524,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
                   placeholder="e.g. Emmanuel"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
-                  className="w-full px-4 py-3 rounded-[5px] bg-slate-50 border border-slate-300 text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:border-[#138601] focus:bg-white transition-colors"
+                  className="w-full px-4 py-3 rounded-[var(--radius-button)] bg-slate-50 border border-slate-300 text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:border-[#138601] focus:bg-white transition-colors"
                   required
                   autoFocus
                 />
@@ -539,7 +539,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
                   placeholder="e.g. Irechukwu"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
-                  className="w-full px-4 py-3 rounded-[5px] bg-slate-50 border border-slate-300 text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:border-[#138601] focus:bg-white transition-colors"
+                  className="w-full px-4 py-3 rounded-[var(--radius-button)] bg-slate-50 border border-slate-300 text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:border-[#138601] focus:bg-white transition-colors"
                   required
                 />
               </div>
@@ -549,7 +549,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
               <button
                 type="button"
                 onClick={() => navigate('/accreditation/step-1')}
-                className="px-4 py-3 rounded-[5px] text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-3 rounded-[var(--radius-button)] text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5"
               >
                 <ChevronLeft className="w-4 h-4" />
                 <span>Back</span>
@@ -558,7 +558,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
               <button
                 type="submit"
                 disabled={isLoading}
-                className="flex-1 py-3 rounded-[5px] text-xs sm:text-sm font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all active:scale-[0.99] shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="flex-1 py-3 rounded-[var(--radius-button)] text-xs sm:text-sm font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all active:scale-[0.99] shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {isLoading ? (
                   <span>Verifying...</span>
@@ -577,7 +577,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
         {currentStep === 3 && (
           <form onSubmit={handleSendCode} className="space-y-5">
             {(accreditedVoter || wizardData.accreditedVoter) && (
-              <div className="p-4 rounded-[5px] bg-green-50 border border-green-200 text-xs space-y-1.5">
+              <div className="p-4 rounded-[var(--radius-card)] bg-green-50 border border-green-200 text-xs space-y-1.5">
                 <div className="flex items-center gap-2 font-bold text-[#138601] text-sm">
                   <VerifiedCheckmark className="w-4 h-4 shrink-0" />
                   <span>{(accreditedVoter || wizardData.accreditedVoter)?.name}</span>
@@ -597,7 +597,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
                 placeholder="your.email@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-3 rounded-[5px] bg-slate-50 border border-slate-300 text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:border-[#138601] focus:bg-white transition-colors"
+                className="w-full px-4 py-3 rounded-[var(--radius-button)] bg-slate-50 border border-slate-300 text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:border-[#138601] focus:bg-white transition-colors"
                 required
                 autoFocus
               />
@@ -607,7 +607,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
               <button
                 type="button"
                 onClick={() => navigate('/accreditation/step-2')}
-                className="px-4 py-3 rounded-[5px] text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-3 rounded-[var(--radius-button)] text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5"
               >
                 <ChevronLeft className="w-4 h-4" />
                 <span>Back</span>
@@ -616,7 +616,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
               <button
                 type="submit"
                 disabled={isLoading || cooldownSeconds > 0}
-                className="flex-1 py-3 rounded-[5px] text-xs sm:text-sm font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all active:scale-[0.99] shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="flex-1 py-3 rounded-[var(--radius-button)] text-xs sm:text-sm font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all active:scale-[0.99] shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {isLoading ? (
                   <span>Sending Code...</span>
@@ -634,7 +634,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
         {/* ── STEP 4 PAGE: ENTER 6-DIGIT VERIFICATION CODE ── */}
         {currentStep === 4 && (
           <form onSubmit={handleVerifyCode} className="space-y-5">
-            <div className="p-3.5 rounded-[5px] bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">
+            <div className="p-3.5 rounded-[var(--radius-button)] bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">
               <div>
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">Delivery Destination</span>
                 <span className="font-mono font-bold text-slate-800 text-sm">
@@ -660,7 +660,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
                 placeholder="000000"
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                className="w-full px-4 py-3.5 rounded-[5px] bg-slate-50 border border-slate-300 text-slate-900 text-2xl sm:text-3xl font-mono text-center tracking-[10px] font-bold placeholder:text-slate-300 focus:outline-none focus:border-[#138601] focus:bg-white transition-colors"
+                className="w-full px-4 py-3.5 rounded-[var(--radius-button)] bg-slate-50 border border-slate-300 text-slate-900 text-2xl sm:text-3xl font-mono text-center tracking-[10px] font-bold placeholder:text-slate-300 focus:outline-none focus:border-[#138601] focus:bg-white transition-colors"
                 required
                 autoFocus
               />
@@ -673,7 +673,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
               <button
                 type="button"
                 onClick={() => navigate('/accreditation/step-3')}
-                className="px-4 py-3 rounded-[5px] text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-3 rounded-[var(--radius-button)] text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5"
               >
                 <ChevronLeft className="w-4 h-4" />
                 <span>Back</span>
@@ -682,7 +682,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
               <button
                 type="submit"
                 disabled={isLoading || code.length < 6}
-                className="flex-1 py-3 rounded-[5px] text-xs sm:text-sm font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all active:scale-[0.99] shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="flex-1 py-3 rounded-[var(--radius-button)] text-xs sm:text-sm font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all active:scale-[0.99] shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {isLoading ? (
                   <span>Verifying Code...</span>

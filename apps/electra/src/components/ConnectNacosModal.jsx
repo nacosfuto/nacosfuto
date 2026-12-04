@@ -205,13 +205,13 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="relative w-full max-w-md bg-white border border-slate-200 rounded-[5px] p-6 sm:p-8 shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-md bg-white border border-slate-200 rounded-[var(--radius-card)] p-6 sm:p-8 shadow-2xl overflow-hidden">
         
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-5 right-5 p-1.5 rounded-[5px] bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
+          className="absolute top-5 right-5 p-1.5 rounded-[var(--radius-button)] bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -219,7 +219,7 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
         {/* Header Strip with Step Progress */}
         <div className="mb-6">
           <div className="flex items-center gap-2 mb-3">
-            <div className="w-9 h-9 rounded-[5px] bg-green-50 text-[#138601] flex items-center justify-center border border-green-200">
+            <div className="w-9 h-9 rounded-[var(--radius-button)] bg-green-50 text-[#138601] flex items-center justify-center border border-green-200">
               <KeyRound className="w-4 h-4 stroke-[2.2]" />
             </div>
             <div>
@@ -257,14 +257,14 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
 
         {/* Global Alerts */}
         {error && (
-          <div className="mb-4 p-3 rounded-[5px] bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2 animate-in fade-in">
+          <div className="mb-4 p-3 rounded-[var(--radius-button)] bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2 animate-in fade-in">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span className="leading-snug">{error}</span>
           </div>
         )}
 
         {successNotice && !error && (
-          <div className="mb-4 p-3 rounded-[5px] bg-green-50 border border-green-200 text-[#138601] text-xs flex items-start gap-2 animate-in fade-in">
+          <div className="mb-4 p-3 rounded-[var(--radius-button)] bg-green-50 border border-green-200 text-[#138601] text-xs flex items-start gap-2 animate-in fade-in">
             <VerifiedCheckmark className="w-4 h-4 shrink-0 mt-0.5" />
             <span className="leading-snug">{successNotice}</span>
           </div>
@@ -282,7 +282,7 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
                 placeholder="e.g. 20241400001"
                 value={registrationNumber}
                 onChange={(e) => setRegistrationNumber(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-[5px] bg-slate-50 border border-slate-300 text-slate-900 text-sm font-mono placeholder:text-slate-400 focus:outline-none focus:border-[#138601] transition-colors"
+                className="w-full px-3.5 py-2.5 rounded-[var(--radius-button)] bg-slate-50 border border-slate-300 text-slate-900 text-sm font-mono placeholder:text-slate-400 focus:outline-none focus:border-[#138601] transition-colors"
                 required
                 autoFocus
               />
@@ -291,7 +291,7 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
             <div className="pt-2">
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-[5px] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all active:scale-[0.99] shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-2.5 rounded-[var(--radius-button)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all active:scale-[0.99] shadow-xs flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>Continue</span>
                 <ArrowRight className="w-4 h-4 stroke-[2.5]" />
@@ -303,7 +303,7 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
         {/* ── STEP 2: FIRST NAME & LAST NAME ── */}
         {step === 2 && (
           <form onSubmit={handleVerifyIdentity} className="space-y-4">
-            <div className="p-2.5 rounded-[5px] bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">
+            <div className="p-2.5 rounded-[var(--radius-button)] bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">
               <div>
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">Matric Number</span>
                 <span className="font-mono font-bold text-slate-800">{registrationNumber.trim().toUpperCase()}</span>
@@ -327,7 +327,7 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
                   placeholder="e.g. Emmanuel"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-[5px] bg-slate-50 border border-slate-300 text-slate-900 text-xs placeholder:text-slate-400 focus:outline-none focus:border-[#138601] transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-[var(--radius-button)] bg-slate-50 border border-slate-300 text-slate-900 text-xs placeholder:text-slate-400 focus:outline-none focus:border-[#138601] transition-colors"
                   required
                   autoFocus
                 />
@@ -342,7 +342,7 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
                   placeholder="e.g. Irechukwu"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-[5px] bg-slate-50 border border-slate-300 text-slate-900 text-xs placeholder:text-slate-400 focus:outline-none focus:border-[#138601] transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-[var(--radius-button)] bg-slate-50 border border-slate-300 text-slate-900 text-xs placeholder:text-slate-400 focus:outline-none focus:border-[#138601] transition-colors"
                   required
                 />
               </div>
@@ -352,14 +352,14 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="px-3 py-2.5 rounded-[5px] text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer"
+                className="px-3 py-2.5 rounded-[var(--radius-button)] text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
                 type="submit"
                 disabled={isLoading}
-                className="flex-1 py-2.5 rounded-[5px] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all active:scale-[0.99] shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="flex-1 py-2.5 rounded-[var(--radius-button)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all active:scale-[0.99] shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {isLoading ? (
                   <span>Verifying...</span>
@@ -378,7 +378,7 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
         {step === 3 && (
           <form onSubmit={handleSendCode} className="space-y-4">
             {accreditedVoter && (
-              <div className="p-3 rounded-[5px] bg-green-50 border border-green-200 text-xs space-y-1">
+              <div className="p-3 rounded-[var(--radius-button)] bg-green-50 border border-green-200 text-xs space-y-1">
                 <div className="flex items-center gap-1.5 font-bold text-[#138601]">
                   <VerifiedCheckmark className="w-3.5 h-3.5 shrink-0" />
                   <span>{accreditedVoter.name}</span>
@@ -398,7 +398,7 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
                 placeholder="your.email@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-[5px] bg-slate-50 border border-slate-300 text-slate-900 text-xs placeholder:text-slate-400 focus:outline-none focus:border-[#138601] transition-colors"
+                className="w-full px-3.5 py-2.5 rounded-[var(--radius-button)] bg-slate-50 border border-slate-300 text-slate-900 text-xs placeholder:text-slate-400 focus:outline-none focus:border-[#138601] transition-colors"
                 required
                 autoFocus
               />
@@ -408,7 +408,7 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
               <button
                 type="submit"
                 disabled={isLoading || cooldownSeconds > 0}
-                className="w-full py-2.5 rounded-[5px] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all active:scale-[0.99] shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 rounded-[var(--radius-button)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all active:scale-[0.99] shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {isLoading ? (
                   <span>Sending Code...</span>
@@ -436,7 +436,7 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
                 placeholder="000000"
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                className="w-full px-3.5 py-3 rounded-[5px] bg-slate-50 border border-slate-300 text-slate-900 text-2xl font-mono text-center tracking-[8px] font-bold placeholder:text-slate-300 focus:outline-none focus:border-[#138601] transition-colors"
+                className="w-full px-3.5 py-3 rounded-[var(--radius-button)] bg-slate-50 border border-slate-300 text-slate-900 text-2xl font-mono text-center tracking-[8px] font-bold placeholder:text-slate-300 focus:outline-none focus:border-[#138601] transition-colors"
                 required
                 autoFocus
               />
@@ -449,7 +449,7 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
               <button
                 type="submit"
                 disabled={isLoading || code.length < 6}
-                className="w-full py-2.5 rounded-[5px] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all active:scale-[0.99] shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 rounded-[var(--radius-button)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all active:scale-[0.99] shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {isLoading ? (
                   <span>Verifying Code...</span>

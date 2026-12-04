@@ -703,7 +703,7 @@ const Results = () => {
                 <span className="text-[11px] font-bold uppercase tracking-wider text-amber-900 dark:text-amber-300">
                   Unofficial Student-Maintained Academic Record
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-200/70 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
+                <span className="px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-semibold bg-amber-200/70 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
                   Self-Recorded
                 </span>
               </div>
@@ -1377,11 +1377,11 @@ const Results = () => {
                             <td className="py-3.5 px-4 text-center whitespace-nowrap">
                               <div className="inline-flex items-center gap-1.5">
                                 {course.isDirty ? (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                                     Unsaved
                                   </span>
                                 ) : course.isSaved ? (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-green-100 text-green-800 dark:bg-[#138601]/30 dark:text-[#4bd043]">
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-semibold bg-green-100 text-green-800 dark:bg-[#138601]/30 dark:text-[#4bd043]">
                                     <Check className="w-3 h-3" />
                                     <span>Saved</span>
                                   </span>

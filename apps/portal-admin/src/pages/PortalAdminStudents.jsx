@@ -1314,7 +1314,7 @@ const AdminStudents = () => {
             ========================================================================= */}
         {isImportModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
-            <div className="max-w-2xl w-full p-6 sm:p-7 rounded-[5px] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-2xl space-y-5 my-8 max-h-[92vh] flex flex-col">
+            <div className="max-w-2xl w-full p-6 sm:p-7 rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-2xl space-y-5 my-8 max-h-[92vh] flex flex-col">
               
               {/* Modal Header */}
               <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-[#138601]/20 shrink-0">
@@ -1350,7 +1350,7 @@ const AdminStudents = () => {
               <div className="space-y-4 overflow-y-auto pr-1 flex-1">
                 
                 {/* Guidelines & Field Requirements Box */}
-                <div className="p-3.5 rounded-[5px] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-[#138601]/20 space-y-2 text-xs">
+                <div className="p-3.5 rounded-[var(--radius-button)] bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-[#138601]/20 space-y-2 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
                       <HelpCircle className="w-3.5 h-3.5 text-[#138601]" />
@@ -1389,7 +1389,7 @@ const AdminStudents = () => {
                 {/* File Upload Zone */}
                 <div 
                   onClick={() => fileInputRef.current?.click()}
-                  className={`border-2 border-dashed rounded-[5px] p-5 text-center cursor-pointer transition-all ${
+                  className={`border-2 border-dashed rounded-[var(--radius-card)] p-5 text-center cursor-pointer transition-all ${
                     importFileName
                       ? 'border-[#138601] bg-green-50/40 dark:bg-green-950/20'
                       : 'border-gray-300 dark:border-[#138601]/40 hover:border-[#138601] bg-gray-50/50 dark:bg-[#041801]/50'
@@ -1420,7 +1420,7 @@ const AdminStudents = () => {
                   <div className="space-y-4 pt-1">
                     
                     {/* Import Mode Selector & Mapping Toggle */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-[5px] bg-slate-50 dark:bg-[#041801] border border-slate-200 dark:border-[#138601]/20">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-[var(--radius-button)] bg-slate-50 dark:bg-[#041801] border border-slate-200 dark:border-[#138601]/20">
                       <div>
                         <span className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
                           Import Mode:
@@ -1464,7 +1464,7 @@ const AdminStudents = () => {
 
                     {/* Column Mapping Selector (When toggled or when auto-detection is incomplete) */}
                     {(showMappingSettings || importValidation.needsManualMapping) && (
-                      <div className="p-4 rounded-[5px] bg-white dark:bg-[#062402] border border-[#138601]/30 shadow-xs space-y-3 text-xs">
+                      <div className="p-4 rounded-[var(--radius-card)] bg-white dark:bg-[#062402] border border-[#138601]/30 shadow-xs space-y-3 text-xs">
                         <div className="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-white/10">
                           <span className="font-bold text-gray-800 dark:text-white">
                             Detected Column Headers & Target Mapping:
@@ -1707,7 +1707,7 @@ const AdminStudents = () => {
                       setRawCsvText('');
                       setCustomColumnMappings(null);
                     }}
-                    className="px-4 py-2 rounded-[5px] bg-gray-100 dark:bg-white/10 hover:bg-gray-200 text-gray-700 dark:text-gray-300 text-xs font-semibold cursor-pointer"
+                    className="px-4 py-2 rounded-[var(--radius-button)] bg-gray-100 dark:bg-white/10 hover:bg-gray-200 text-gray-700 dark:text-gray-300 text-xs font-semibold cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -1715,7 +1715,7 @@ const AdminStudents = () => {
                     type="button"
                     disabled={isImporting || !parsedImportData.length}
                     onClick={handleExecuteImport}
-                    className="px-5 py-2 rounded-[5px] text-white bg-[#138601] hover:bg-[#0f6c01] text-xs font-bold disabled:opacity-50 inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                    className="px-5 py-2 rounded-[var(--radius-button)] text-white bg-[#138601] hover:bg-[#0f6c01] text-xs font-bold disabled:opacity-50 inline-flex items-center gap-2 cursor-pointer shadow-xs"
                   >
                     {isImporting ? (
                       <>

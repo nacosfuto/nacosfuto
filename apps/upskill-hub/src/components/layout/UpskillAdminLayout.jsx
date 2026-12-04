@@ -323,12 +323,12 @@ export const UpskillAdminLayout = ({
                     </div>
 
                     {item.badge ? (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white animate-pulse">
+                      <span className="px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold bg-amber-500 text-white animate-pulse">
                         {item.badge}
                       </span>
                     ) : item.count !== undefined ? (
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        className={`px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold ${
                           active
                             ? 'bg-white/20 text-white'
                             : isDark

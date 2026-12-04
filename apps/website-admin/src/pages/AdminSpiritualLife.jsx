@@ -318,10 +318,10 @@ const AdminSpiritualLife = () => {
                         <h4 className="text-sm font-bold text-gray-900 dark:text-white">
                           {fel.name}
                         </h4>
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-[#041801] text-gray-700 dark:text-green-200 border border-gray-200 dark:border-[#138601]/30">
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-[var(--radius-control)] bg-gray-100 dark:bg-[#041801] text-gray-700 dark:text-green-200 border border-gray-200 dark:border-[#138601]/30">
                           {fel.category}
                         </span>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-[var(--radius-control)] uppercase tracking-wider ${
                           fel.status === 'approved' ? 'bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-300' :
                           fel.status === 'pending' ? 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300' :
                           'bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300'
