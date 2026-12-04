@@ -38,7 +38,7 @@ const HomeNewsSection = () => {
   }, []);
 
   return (
-    <section className="py-16 lg:py-24 bg-[#f8f9fa] dark:bg-[#061e02] text-black dark:text-white transition-colors duration-300 border-b border-gray-200/80 dark:border-[#138601]/25">
+    <section className="py-16 lg:py-24 bg-white dark:bg-[#041801] text-black dark:text-white transition-colors duration-300 border-b border-gray-200/80 dark:border-[#138601]/20">
       <div className="site-container">
         {/* Section Header */}
         <Reveal y={20} className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">

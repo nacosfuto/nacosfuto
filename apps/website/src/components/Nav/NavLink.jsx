@@ -25,10 +25,10 @@ const NavLink = ({
   let colorClasses = '';
   if (isHeroTransparent) {
     colorClasses = isActive
-      ? 'bg-white/15 backdrop-blur-xs text-white px-3 py-1.5 rounded-[var(--radius-control)] border border-white/15 hover:text-white'
-      : 'text-white/90 hover:text-white px-1 py-1.5';
+      ? 'text-white font-bold hover:text-white'
+      : 'text-white/90 hover:text-white';
   } else if (isActive) {
-    colorClasses = 'bg-[#138601]/10 dark:bg-[#138601]/25 text-[#138601] dark:text-[#4bd043] px-3 py-1.5 rounded-[var(--radius-control)] font-semibold';
+    colorClasses = 'text-[#138601] dark:text-[#4bd043] font-bold';
   } else {
     colorClasses = className ? className : 'text-black dark:text-gray-200 hover:text-[#138601] dark:hover:text-[#4bd043]';
   }

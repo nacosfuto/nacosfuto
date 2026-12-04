@@ -95,7 +95,7 @@ const UpcomingEvents = () => {
   }
 
   return (
-    <section className="py-16 lg:py-24 bg-white dark:bg-[#041801] transition-colors duration-300 border-b border-gray-200/80 dark:border-[#138601]/20">
+    <section className="py-16 lg:py-24 bg-[#f8f9fa] dark:bg-[#061e02] transition-colors duration-300 border-b border-gray-200/80 dark:border-[#138601]/25">
       <div className="site-container">
         <Reveal y={20} className="text-center mb-12 max-w-3xl mx-auto">
           <h2 className="text-3xl sm:text-4xl font-extrabold text-black dark:text-white tracking-tight mb-3">

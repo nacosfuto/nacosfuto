@@ -45,7 +45,7 @@ const Cards = () => {
   ];
 
   return (
-    <section className="relative flex flex-col justify-center items-center min-h-[calc(100dvh-64px)] lg:h-[calc(100vh-64px)] py-16 lg:py-24 bg-[#f8f9fa] dark:bg-[#061e02] border-b border-gray-200/80 dark:border-[#138601]/25 transition-colors duration-300 overflow-hidden">
+    <section className="relative flex flex-col justify-center items-center min-h-[calc(100dvh-64px)] lg:h-[calc(100vh-64px)] py-16 lg:py-24 bg-white dark:bg-[#041801] border-b border-gray-200/80 dark:border-[#138601]/20 transition-colors duration-300 overflow-hidden">
       <div className="site-container w-full flex flex-col justify-center my-auto">
         <Reveal y={20} className="flex flex-col items-center mb-6 sm:mb-8 md:mb-10 text-center">
           <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold text-black dark:text-white tracking-tight mb-2 sm:mb-3">
