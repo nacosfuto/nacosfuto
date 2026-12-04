@@ -203,7 +203,7 @@ const Academics = () => {
             {programs.map((program, index) => (
               <div
                 key={index}
-                className="bg-white dark:bg-[#083002] p-8 rounded shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] border border-[#138601]/20 dark:border-[#138601]/30 border-l-4 border-l-[#138601] transform hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between"
+                className="bg-white dark:bg-[#083002] p-8 rounded-[var(--radius-card)] shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] border border-[#138601]/20 dark:border-[#138601]/30 border-l-4 border-l-[#138601] transform hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
                   <div className="mb-4">{program.icon}</div>
@@ -247,7 +247,7 @@ const Academics = () => {
             {curriculum.map((year, index) => (
               <div
                 key={index}
-                className="bg-white dark:bg-[#083002] p-6 rounded shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] border border-[#138601]/20 dark:border-[#138601]/30 transform hover:-translate-y-1.5 transition-all duration-300"
+                className="bg-white dark:bg-[#083002] p-6 rounded-[var(--radius-card)] shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] border border-[#138601]/20 dark:border-[#138601]/30 transform hover:-translate-y-1.5 transition-all duration-300"
               >
                 <div className="text-[#138601] dark:text-[#4bd043] font-black text-xl mb-1">{year.year}</div>
                 <h3 className="text-xs font-bold text-black dark:text-white mb-3">
@@ -280,7 +280,7 @@ const Academics = () => {
               </h2>
               
               {admissionRequirements.map((program, index) => (
-                <div key={index} className="mb-6 p-5 rounded bg-white dark:bg-[#083002] border border-[#138601]/20 dark:border-[#138601]/30 shadow-sm">
+                <div key={index} className="mb-6 p-5 rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-[#138601]/20 dark:border-[#138601]/30 shadow-sm">
                   <h3 className="text-base font-bold text-black dark:text-white mb-3">
                     {program.program}
                   </h3>
@@ -303,7 +303,7 @@ const Academics = () => {
               >
                 Academic <span className="text-[#138601] dark:text-[#4bd043]">Calendar</span>
               </h2>
-              <div className="bg-white dark:bg-[#083002] p-8 rounded shadow-sm border border-[#138601]/20 dark:border-[#138601]/30">
+              <div className="bg-white dark:bg-[#083002] p-8 rounded-[var(--radius-card)] shadow-sm border border-[#138601]/20 dark:border-[#138601]/30">
                 <div className="flex items-center mb-6">
                   <FaCalendarAlt className="text-[#138601] dark:text-[#4bd043] text-xl mr-3" />
                   <h3 className="text-lg font-bold text-black dark:text-white">

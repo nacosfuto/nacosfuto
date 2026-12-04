@@ -92,7 +92,7 @@ export default function NewsPressPage() {
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-[var(--radius-control)] text-xs font-bold transition-colors cursor-pointer ${
                 selectedCategory === cat
                   ? 'bg-[#138601] text-white shadow-2xs'
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/60'
@@ -111,7 +111,7 @@ export default function NewsPressPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search announcements..."
-            className="w-full pl-9 pr-3 py-1.5 rounded-[4px] text-xs bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#138601]"
+            className="w-full pl-9 pr-3 py-1.5 rounded-[var(--radius-control)] text-xs bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#138601]"
           />
         </div>
       </div>
@@ -134,10 +134,10 @@ export default function NewsPressPage() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-[3px] text-[10px] font-extrabold uppercase bg-[#138601] text-white">
+                      <span className="px-2.5 py-0.5 rounded-[var(--radius-control)] text-[10px] font-extrabold uppercase bg-[#138601] text-white">
                         {item.tag || 'Urgent Notice'}
                       </span>
-                      <span className="px-2 py-0.5 rounded-[3px] text-[10px] font-bold bg-white text-slate-700 border border-green-200">
+                      <span className="px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold bg-white text-slate-700 border border-green-200">
                         {item.category}
                       </span>
                     </div>
@@ -164,7 +164,7 @@ export default function NewsPressPage() {
 
                   {/* Expandable Full Content */}
                   {isExpanded && item.content && (
-                    <div className="pt-3 border-t border-green-200/80 text-xs sm:text-sm text-slate-800 space-y-2 whitespace-pre-line leading-relaxed bg-white/70 p-4 rounded-[4px]">
+                    <div className="pt-3 border-t border-green-200/80 text-xs sm:text-sm text-slate-800 space-y-2 whitespace-pre-line leading-relaxed bg-white/70 p-4 rounded-[var(--radius-card)]">
                       {item.content}
                     </div>
                   )}
@@ -205,7 +205,7 @@ export default function NewsPressPage() {
                 className="p-5 sm:p-6 rounded-[var(--radius-card)] bg-white border border-slate-200 shadow-2xs space-y-3 hover:border-slate-300 transition-colors"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="px-2.5 py-0.5 rounded-[3px] text-[10px] font-bold uppercase bg-slate-100 text-slate-700 border border-slate-200">
+                  <span className="px-2.5 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold uppercase bg-slate-100 text-slate-700 border border-slate-200">
                     {item.category}
                   </span>
 
@@ -230,7 +230,7 @@ export default function NewsPressPage() {
                 </p>
 
                 {isExpanded && item.content && (
-                  <div className="pt-3 border-t border-slate-100 text-xs sm:text-sm text-slate-700 space-y-2 whitespace-pre-line leading-relaxed bg-slate-50 p-4 rounded-[4px]">
+                  <div className="pt-3 border-t border-slate-100 text-xs sm:text-sm text-slate-700 space-y-2 whitespace-pre-line leading-relaxed bg-slate-50 p-4 rounded-[var(--radius-card)]">
                     {item.content}
                   </div>
                 )}

@@ -111,7 +111,7 @@ const Research = () => {
             {researchAreas.map((area, index) => (
               <div
                 key={index}
-                className="bg-white dark:bg-[#083002] p-8 rounded shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] border border-[#138601]/20 dark:border-[#138601]/30 transform hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between"
+                className="bg-white dark:bg-[#083002] p-8 rounded-[var(--radius-card)] shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] border border-[#138601]/20 dark:border-[#138601]/30 transform hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
                   <div className="mb-4">{area.icon}</div>
@@ -144,7 +144,7 @@ const Research = () => {
             {researchStats.map((stat, index) => (
               <div
                 key={index}
-                className="bg-white dark:bg-[#083002] p-6 rounded text-center shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] border border-[#138601]/20 dark:border-[#138601]/30 border-b-4 border-b-[#138601] transform hover:-translate-y-1.5 transition-all duration-300"
+                className="bg-white dark:bg-[#083002] p-6 rounded-[var(--radius-card)] text-center shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] border border-[#138601]/20 dark:border-[#138601]/30 border-b-4 border-b-[#138601] transform hover:-translate-y-1.5 transition-all duration-300"
               >
                 {stat.icon}
                 <h4 className="text-3xl font-extrabold text-[#138601] dark:text-[#4bd043] mt-3 mb-1">
@@ -188,7 +188,7 @@ const Research = () => {
               </ul>
             </div>
 
-            <div className="bg-white dark:bg-[#083002] p-8 rounded shadow-sm border border-[#138601]/20 dark:border-[#138601]/30">
+            <div className="bg-white dark:bg-[#083002] p-8 rounded-[var(--radius-card)] shadow-sm border border-[#138601]/20 dark:border-[#138601]/30">
               <h3 className="text-xl font-bold text-black dark:text-white mb-4">
                 Research Pathways & Opportunities
               </h3>

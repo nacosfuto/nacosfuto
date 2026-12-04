@@ -725,12 +725,12 @@ export default function UpskillAdminDashboard() {
               <Icon className="w-3.5 h-3.5" />
               <span>{tab.label}</span>
               {tab.badge ? (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white animate-pulse">
+                <span className="px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold bg-amber-500 text-white animate-pulse">
                   {tab.badge}
                 </span>
               ) : tab.count !== undefined ? (
                 <span
-                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                  className={`px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold ${
                     isActive ? 'bg-white/20 text-white' : 'bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-300'
                   }`}
                 >

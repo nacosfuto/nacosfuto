@@ -54,7 +54,7 @@ module.exports = {
         sm: '0.5rem',
         DEFAULT: '0.5625rem',
         md: '0.5625rem',
-        lg: '0.75rem',
+        lg: '0.5625rem',
         xl: '1.125rem',
         '2xl': '1.25rem',
         '3xl': '1.5rem',

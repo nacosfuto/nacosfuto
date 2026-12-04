@@ -84,20 +84,20 @@ export default function ElectraNavbar({ voter, onDisconnect }) {
           {!voter ? (
             <Link
               to="/accreditation"
-              className="px-4 py-2 rounded-[4px] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all shadow-xs flex items-center gap-1.5"
+              className="px-4 py-2 rounded-[var(--radius-control)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all shadow-xs flex items-center gap-1.5"
             >
               <span>Accredit to Vote</span>
             </Link>
           ) : (
             <div className="flex items-center gap-2 pl-3 border-l border-slate-200">
-              <div className="flex items-center gap-1.5 bg-green-50 border border-green-200 px-3 py-1.5 rounded-[4px] text-xs font-bold text-[#138601]">
+              <div className="flex items-center gap-1.5 bg-green-50 border border-green-200 px-3 py-1.5 rounded-[var(--radius-control)] text-xs font-bold text-[#138601]">
                 <div className="w-2 h-2 rounded-full bg-[#138601] animate-pulse" />
                 <span className="font-mono">{voter.registrationNumber || voter.matricNumber || 'Accredited'}</span>
               </div>
               <button
                 type="button"
                 onClick={onDisconnect}
-                className="p-1.5 rounded-[4px] text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                className="p-1.5 rounded-[var(--radius-control)] text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
                 title="Disconnect voter session"
               >
                 <CirclePower className="w-4 h-4" />
@@ -109,7 +109,7 @@ export default function ElectraNavbar({ voter, onDisconnect }) {
         {/* Mobile Header Elements */}
         <div className="flex items-center gap-2 lg:hidden">
           {voter && (
-            <span className="text-[11px] font-mono font-bold text-[#138601] bg-green-50 px-2 py-1 rounded-[3px] border border-green-200">
+            <span className="text-[11px] font-mono font-bold text-[#138601] bg-green-50 px-2 py-1 rounded-[var(--radius-control)] border border-green-200">
               {voter.registrationNumber || voter.matricNumber || 'Accredited'}
             </span>
           )}
@@ -117,7 +117,7 @@ export default function ElectraNavbar({ voter, onDisconnect }) {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-[4px] text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="p-2 rounded-[var(--radius-control)] text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
             aria-label="Toggle navigation menu"
             aria-expanded={mobileMenuOpen}
           >
@@ -162,7 +162,7 @@ export default function ElectraNavbar({ voter, onDisconnect }) {
                   key={link.path}
                   to={link.path}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center justify-between px-3 py-2.5 rounded-[4px] text-sm font-semibold uppercase tracking-wide transition-colors ${
+                  className={`flex items-center justify-between px-3 py-2.5 rounded-[var(--radius-button)] text-sm font-semibold uppercase tracking-wide transition-colors ${
                     isActive(link.path)
                       ? 'bg-green-50 text-[#138601]'
                       : 'text-slate-700 hover:bg-slate-50'

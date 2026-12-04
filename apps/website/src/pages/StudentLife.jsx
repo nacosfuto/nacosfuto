@@ -110,7 +110,7 @@ const StudentLife = () => {
             {clubs.map((club, index) => (
               <div
                 key={index}
-                className="bg-white dark:bg-[#083002] p-8 rounded shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] border border-[#138601]/20 dark:border-[#138601]/30 transform hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between"
+                className="bg-white dark:bg-[#083002] p-8 rounded-[var(--radius-card)] shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] border border-[#138601]/20 dark:border-[#138601]/30 transform hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
                   <div className="mb-4">{club.icon}</div>
@@ -143,7 +143,7 @@ const StudentLife = () => {
             {events.map((event, index) => (
               <div
                 key={index}
-                className="bg-white dark:bg-[#083002] p-6 rounded shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] border border-[#138601]/20 dark:border-[#138601]/30 border-t-4 border-t-[#138601] transform hover:-translate-y-1.5 transition-all duration-300"
+                className="bg-white dark:bg-[#083002] p-6 rounded-[var(--radius-card)] shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] border border-[#138601]/20 dark:border-[#138601]/30 border-t-4 border-t-[#138601] transform hover:-translate-y-1.5 transition-all duration-300"
               >
                 <div className="text-[#138601] dark:text-[#4bd043] font-bold text-xl mb-2">
                   {event.month}

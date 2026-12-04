@@ -63,7 +63,7 @@ const AcademicPrograms = () => {
 
                 <div className="grid grid-cols-1 gap-8">
                     {programs.map((prog, index) => (
-                        <div key={index} className={`flex flex-col md:flex-row gap-8 items-start p-8 rounded shadow-sm border transition-all ${theme === 'dark' ? 'bg-[#083002] border-[#138601]/30' : 'bg-white border-gray-200'}`}>
+                        <div key={index} className={`flex flex-col md:flex-row gap-8 items-start p-8 rounded-[var(--radius-card)] shadow-sm border transition-all ${theme === 'dark' ? 'bg-[#083002] border-[#138601]/30' : 'bg-white border-gray-200'}`}>
                             <div className="md:w-1/3 flex-shrink-0">
                                 <div className="inline-block px-4 py-2 rounded-lg bg-blue-100 text-blue-700 font-bold mb-4">
                                     {prog.level}

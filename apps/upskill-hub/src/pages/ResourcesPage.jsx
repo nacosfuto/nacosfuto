@@ -754,7 +754,7 @@ const ResourcesPage = () => {
         {isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="bg-[#f8fdf7] dark:bg-[#07101e] rounded border border-[#0056D2]/20 p-4 sm:p-5 space-y-4 animate-pulse">
+              <div key={i} className="bg-[#f8fdf7] dark:bg-[#07101e] rounded-[var(--radius-card)] border border-[#0056D2]/20 p-4 sm:p-5 space-y-4 animate-pulse">
                 <div className="h-32 bg-gray-200 dark:bg-[#000000] rounded"></div>
                 <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/3"></div>
                 <div className="h-5 bg-gray-200 dark:bg-gray-700 rounded w-4/5"></div>
@@ -900,7 +900,7 @@ const ResourcesPage = () => {
       {/* ─── AUTHENTICATION REQUIRED MODAL (FOR DOWNLOADS) ─── */}
       {isSignInModalOpen && (
         <div className="fixed inset-0 z-[110] bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#07101e] border border-gray-200 dark:border-[#0056D2]/40 rounded w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 p-6 space-y-4">
+          <div className="bg-white dark:bg-[#07101e] border border-gray-200 dark:border-[#0056D2]/40 rounded-[var(--radius-card)] w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded bg-[#0056D2]/15 text-[#0056D2] dark:text-[#1d72fe] flex items-center justify-center">

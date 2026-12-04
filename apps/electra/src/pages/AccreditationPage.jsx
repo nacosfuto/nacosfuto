@@ -166,7 +166,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
 
           <div className="space-y-3">
             <div>
-              <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-[#138601] bg-green-50 px-3.5 py-1.5 rounded-[4px] border border-green-200 shadow-2xs">
+              <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-[#138601] bg-green-50 px-3.5 py-1.5 rounded-[var(--radius-control)] border border-green-200 shadow-2xs">
                 Voter Accreditation Confirmed
               </span>
             </div>
@@ -390,10 +390,10 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
         <div className="space-y-3 border-b border-slate-100 pb-6">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-[4px] bg-green-50 text-[#138601] flex items-center justify-center border border-green-200">
+              <div className="w-8 h-8 rounded-[var(--radius-control)] bg-green-50 text-[#138601] flex items-center justify-center border border-green-200">
                 <KeyRound className="w-4 h-4 stroke-[2.2]" />
               </div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#138601] bg-green-50 px-2.5 py-0.5 rounded-[3px] border border-green-200">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#138601] bg-green-50 px-2.5 py-0.5 rounded-[var(--radius-control)] border border-green-200">
                 Official Electoral Accreditation
               </span>
             </div>

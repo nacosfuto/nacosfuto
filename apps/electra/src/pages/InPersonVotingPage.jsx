@@ -102,7 +102,7 @@ export default function InPersonVotingPage() {
 
         {/* Quick Highlights Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-4 rounded-[4px] bg-slate-50 border border-slate-200/80 space-y-1">
+          <div className="p-4 rounded-[var(--radius-card)] bg-slate-50 border border-slate-200/80 space-y-1">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
               <Clock className="w-4 h-4 text-[#138601]" />
               <span>Voting Hours</span>
@@ -115,7 +115,7 @@ export default function InPersonVotingPage() {
             </p>
           </div>
 
-          <div className="p-4 rounded-[4px] bg-slate-50 border border-slate-200/80 space-y-1">
+          <div className="p-4 rounded-[var(--radius-card)] bg-slate-50 border border-slate-200/80 space-y-1">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
               <Calendar className="w-4 h-4 text-[#138601]" />
               <span>Election Session</span>
@@ -128,7 +128,7 @@ export default function InPersonVotingPage() {
             </p>
           </div>
 
-          <div className="p-4 rounded-[4px] bg-slate-50 border border-slate-200/80 space-y-1">
+          <div className="p-4 rounded-[var(--radius-card)] bg-slate-50 border border-slate-200/80 space-y-1">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
               <ShieldCheck className="w-4 h-4 text-[#138601]" />
               <span>Security & Oversight</span>
@@ -160,7 +160,7 @@ export default function InPersonVotingPage() {
 
           <div className="space-y-3.5">
             {requirements.map((req, idx) => (
-              <div key={idx} className="flex items-start gap-3 p-3 rounded-[4px] bg-slate-50 border border-slate-100">
+              <div key={idx} className="flex items-start gap-3 p-3 rounded-[var(--radius-control)] bg-slate-50 border border-slate-100">
                 <CheckCircle2 className="w-4 h-4 text-[#138601] shrink-0 mt-0.5" />
                 <div>
                   <h4 className="text-xs font-bold text-slate-900">
@@ -190,7 +190,7 @@ export default function InPersonVotingPage() {
           <div className="space-y-3.5">
             {procedures.map((proc) => (
               <div key={proc.step} className="flex items-start gap-3.5">
-                <span className="w-7 h-7 rounded-[4px] bg-green-50 text-[#138601] border border-green-200 font-mono font-bold text-xs flex items-center justify-center shrink-0">
+                <span className="w-7 h-7 rounded-[var(--radius-control)] bg-green-50 text-[#138601] border border-green-200 font-mono font-bold text-xs flex items-center justify-center shrink-0">
                   {proc.step}
                 </span>
                 <div>

@@ -259,7 +259,7 @@ const AdminMedia = () => {
       <div className="space-y-6">
         
         {/* Title Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <Sparkles className="w-5 h-5 text-[#138601] dark:text-[#4bd043]" />
@@ -295,7 +295,7 @@ const AdminMedia = () => {
         {/* =========================================================================
             FOLDER ARCHITECTURE TRACKER & SYNC PANEL
             ========================================================================= */}
-        <div className="p-5 rounded bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-sm space-y-4">
+        <div className="p-5 rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-sm space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100 dark:border-[#138601]/20">
             <div>
               <div className="flex items-center gap-2">
@@ -540,7 +540,7 @@ const AdminMedia = () => {
             ================================================================ */}
         {isUploadModalOpen && (
           <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 rounded max-w-lg w-full p-6 space-y-4 shadow-2xl">
+            <div className="bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 rounded-[var(--radius-card)] max-w-lg w-full p-6 space-y-4 shadow-2xl">
               <div className="flex items-center justify-between border-b border-gray-200 dark:border-[#138601]/20 pb-3">
                 <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
                   <Upload className="w-4 h-4 text-[#138601] dark:text-[#4bd043]" />
@@ -624,7 +624,7 @@ const AdminMedia = () => {
             ================================================================ */}
         {previewMedia && (
           <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 rounded max-w-2xl w-full p-6 space-y-4 shadow-2xl">
+            <div className="bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 rounded-[var(--radius-card)] max-w-2xl w-full p-6 space-y-4 shadow-2xl">
               <div className="flex items-center justify-between border-b border-gray-200 dark:border-[#138601]/20 pb-3">
                 <div>
                   <h3 className="text-base font-bold text-gray-900 dark:text-white">

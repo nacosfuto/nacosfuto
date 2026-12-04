@@ -734,7 +734,7 @@ const AdminStudents = () => {
       <div className="space-y-6">
         
         {/* Header Banner */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-sm">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <Users className="w-6 h-6 text-[#138601] dark:text-[#4bd043]" />
@@ -1319,7 +1319,7 @@ const AdminStudents = () => {
               {/* Modal Header */}
               <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-[#138601]/20 shrink-0">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-[4px] bg-green-50 dark:bg-green-950/40 text-[#138601] flex items-center justify-center border border-green-200 dark:border-green-800/40">
+                  <div className="w-8 h-8 rounded-[var(--radius-control)] bg-green-50 dark:bg-green-950/40 text-[#138601] flex items-center justify-center border border-green-200 dark:border-green-800/40">
                     <FileSpreadsheet className="w-4 h-4" />
                   </div>
                   <div>
@@ -1455,7 +1455,7 @@ const AdminStudents = () => {
                       <button
                         type="button"
                         onClick={() => setShowMappingSettings(!showMappingSettings)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] text-xs font-semibold bg-white dark:bg-[#083002] border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-200 hover:bg-gray-100 cursor-pointer shrink-0 self-start sm:self-auto"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--radius-control)] text-xs font-semibold bg-white dark:bg-[#083002] border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-200 hover:bg-gray-100 cursor-pointer shrink-0 self-start sm:self-auto"
                       >
                         <Settings2 className="w-3.5 h-3.5 text-[#138601]" />
                         <span>{showMappingSettings ? 'Hide Mapping' : 'Adjust Column Mappings'}</span>
@@ -1492,7 +1492,7 @@ const AdminStudents = () => {
                               <select
                                 value={(customColumnMappings && customColumnMappings[f.key]) || (importValidation.mappings && importValidation.mappings[f.key]) || ''}
                                 onChange={(e) => handleMappingChange(f.key, e.target.value)}
-                                className={`w-full px-2.5 py-1.5 rounded-[4px] border text-xs bg-gray-50 dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601] ${
+                                className={`w-full px-2.5 py-1.5 rounded-[var(--radius-control)] border text-xs bg-gray-50 dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601] ${
                                   f.required && !((customColumnMappings && customColumnMappings[f.key]) || (importValidation.mappings && importValidation.mappings[f.key]))
                                     ? 'border-red-400 dark:border-red-600'
                                     : 'border-gray-200 dark:border-white/10'
@@ -1511,22 +1511,22 @@ const AdminStudents = () => {
 
                     {/* Stats Summary Cards */}
                     <div className="grid grid-cols-4 gap-2 text-center text-xs">
-                      <div className="p-2.5 rounded-[4px] bg-slate-50 dark:bg-[#041801] border border-slate-200 dark:border-white/10">
+                      <div className="p-2.5 rounded-[var(--radius-control)] bg-slate-50 dark:bg-[#041801] border border-slate-200 dark:border-white/10">
                         <span className="block text-[10px] text-slate-500 font-semibold uppercase">Total Rows</span>
                         <strong className="text-base text-slate-900 dark:text-white font-bold">{importValidation.summary?.total || 0}</strong>
                       </div>
 
-                      <div className="p-2.5 rounded-[4px] bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800/40">
+                      <div className="p-2.5 rounded-[var(--radius-control)] bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800/40">
                         <span className="block text-[10px] text-green-700 dark:text-green-300 font-semibold uppercase">Valid Ready</span>
                         <strong className="text-base text-green-900 dark:text-green-200 font-bold">{importValidation.summary?.validCount || 0}</strong>
                       </div>
 
-                      <div className="p-2.5 rounded-[4px] bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40">
+                      <div className="p-2.5 rounded-[var(--radius-control)] bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40">
                         <span className="block text-[10px] text-amber-700 dark:text-amber-300 font-semibold uppercase">Duplicates</span>
                         <strong className="text-base text-amber-900 dark:text-amber-200 font-bold">{importValidation.summary?.duplicateCount || 0}</strong>
                       </div>
 
-                      <div className="p-2.5 rounded-[4px] bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40">
+                      <div className="p-2.5 rounded-[var(--radius-control)] bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40">
                         <span className="block text-[10px] text-red-700 dark:text-red-300 font-semibold uppercase">Row Errors</span>
                         <strong className="text-base text-red-900 dark:text-red-200 font-bold">{importValidation.summary?.errorCount || 0}</strong>
                       </div>
@@ -1586,7 +1586,7 @@ const AdminStudents = () => {
 
                     {/* Tab 1: Valid Ready Table Preview */}
                     {importActiveViewTab === 'valid' && (
-                      <div className="border border-gray-200 dark:border-white/10 rounded-[4px] overflow-x-auto max-h-56">
+                      <div className="border border-gray-200 dark:border-white/10 rounded-[var(--radius-control)] overflow-x-auto max-h-56">
                         <table className="w-full text-left text-xs">
                           <thead className="bg-gray-50 dark:bg-black/30 text-[10px] uppercase font-bold text-gray-500 sticky top-0">
                             <tr>
@@ -1609,7 +1609,7 @@ const AdminStudents = () => {
                                   {s.email ? s.email : <span className="text-gray-400 italic">None (Optional)</span>}
                                 </td>
                                 <td className="py-1.5 px-3">
-                                  <span className={`px-1.5 py-0.5 rounded-[2px] text-[10px] font-bold uppercase ${
+                                  <span className={`px-1.5 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold uppercase ${
                                     s.is_existing ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300' : 'bg-green-100 text-green-800 dark:bg-green-950/40 dark:text-green-300'
                                   }`}>
                                     {s.is_existing ? 'Update' : 'New'}
@@ -1738,7 +1738,7 @@ const AdminStudents = () => {
             ========================================================================= */}
         {isAddRosterModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="max-w-md w-full p-6 rounded bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-2xl space-y-4">
+            <div className="max-w-md w-full p-6 rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-2xl space-y-4">
               <h2 className="text-base font-bold text-gray-900 dark:text-white">
                 Add Student to Verified Department Roster
               </h2>
@@ -1923,7 +1923,7 @@ const AdminStudents = () => {
             ========================================================================= */}
         {isEditModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="max-w-md w-full p-6 rounded bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-2xl space-y-4">
+            <div className="max-w-md w-full p-6 rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-2xl space-y-4">
               <h2 className="text-base font-bold text-gray-900 dark:text-white">Edit Student Account</h2>
               <form 
                 onSubmit={async (e) => {
@@ -2014,7 +2014,7 @@ const AdminStudents = () => {
             ========================================================================= */}
         {isResetPasswordModalOpen && selectedStudent && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="max-w-sm w-full p-6 rounded bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-2xl space-y-4">
+            <div className="max-w-sm w-full p-6 rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-2xl space-y-4">
               <h2 className="text-base font-bold text-gray-900 dark:text-white">Reset Account Password</h2>
               <p className="text-xs text-gray-600 dark:text-green-100/80">
                 Enter a temporary password for <strong>{selectedStudent.full_name}</strong> ({selectedStudent.registration_number}).
@@ -2057,7 +2057,7 @@ const AdminStudents = () => {
             ========================================================================= */}
         {selectedStudent && !isResetPasswordModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="max-w-md w-full p-6 rounded bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-2xl space-y-4">
+            <div className="max-w-md w-full p-6 rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-2xl space-y-4">
               <div className="flex items-center justify-between border-b border-gray-100 dark:border-[#138601]/20 pb-3">
                 <h2 className="text-base font-bold text-gray-900 dark:text-white">
                   Student Record: {selectedStudent.full_name}

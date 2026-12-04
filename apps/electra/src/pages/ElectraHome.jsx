@@ -141,9 +141,9 @@ export default function ElectraHome({
         {/* Active Election Status Banner */}
         <FadeIn immediate y={10}>
         {activeElection ? (
-          <div className="mb-8 p-5 sm:p-6 rounded-[4px] bg-white border border-slate-200 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="mb-8 p-5 sm:p-6 rounded-[var(--radius-card)] bg-white border border-slate-200 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-[2px] text-[11px] font-bold uppercase tracking-wider bg-green-50 text-[#138601] border border-green-200">
+              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-[var(--radius-control)] text-[11px] font-bold uppercase tracking-wider bg-green-50 text-[#138601] border border-green-200">
                 <span className="w-2 h-2 rounded-full bg-[#138601] animate-pulse"></span>
                 <span>Active Election</span>
               </div>
@@ -158,15 +158,15 @@ export default function ElectraHome({
               <button
                 type="button"
                 onClick={() => navigate('/vote')}
-                className="px-5 py-2.5 rounded-[4px] text-xs font-bold bg-[#138601] hover:bg-[#0f6c01] text-white shadow-xs transition-colors cursor-pointer"
+                className="px-5 py-2.5 rounded-[var(--radius-button)] text-xs font-bold bg-[#138601] hover:bg-[#0f6c01] text-white shadow-xs transition-colors cursor-pointer"
               >
                 Vote Now
               </button>
             </div>
           </div>
         ) : (
-          <div className="mb-8 p-6 rounded-[4px] bg-white border border-slate-200 shadow-2xs text-center space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[2px] text-xs font-bold uppercase tracking-wider bg-slate-100 text-slate-700 border border-slate-300">
+          <div className="mb-8 p-6 rounded-[var(--radius-card)] bg-white border border-slate-200 shadow-2xs text-center space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[var(--radius-control)] text-xs font-bold uppercase tracking-wider bg-slate-100 text-slate-700 border border-slate-300">
               <span>Voting Closed</span>
             </div>
             <h1 className="text-lg sm:text-xl font-bold text-slate-900 font-display">
@@ -186,11 +186,11 @@ export default function ElectraHome({
             <button
               type="button"
               onClick={card.action}
-              className="w-full h-full relative bg-white border border-slate-200 hover:border-[#138601] rounded-[4px] p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-4 transition-all shadow-xs hover:shadow-md group cursor-pointer"
+              className="w-full h-full relative bg-white border border-slate-200 hover:border-[#138601] rounded-[var(--radius-card)] p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-4 transition-all shadow-xs hover:shadow-md group cursor-pointer"
             >
               {/* Number Tag strictly for Cards 1, 2, and 3 */}
               {card.step && (
-                <div className="absolute top-3 left-3 w-6 h-6 rounded-[3px] bg-[#138601] text-white font-mono font-bold text-xs flex items-center justify-center shadow-2xs">
+                <div className="absolute top-3 left-3 w-6 h-6 rounded-[var(--radius-control)] bg-[#138601] text-white font-mono font-bold text-xs flex items-center justify-center shadow-2xs">
                   {card.step}
                 </div>
               )}

@@ -136,7 +136,7 @@ export default function ManifestoModal({ contestant, isOpen, onClose, onSelectVo
               />
             </div>
             <div className="min-w-0">
-              <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] text-[10px] font-bold uppercase tracking-wider bg-green-50 text-[#138601] border border-green-200 mb-0.5">
+              <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold uppercase tracking-wider bg-green-50 text-[#138601] border border-green-200 mb-0.5">
                 <Award className="w-3 h-3" />
                 <span>{contestant.runningPost || 'Contested Office'}</span>
               </div>
@@ -213,7 +213,7 @@ export default function ManifestoModal({ contestant, isOpen, onClose, onSelectVo
               {/* Toolbar */}
               <div className="p-3 bg-white border border-slate-200 rounded-[var(--radius-button)] flex flex-wrap items-center justify-between gap-3 shadow-2xs">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-7 h-7 rounded-[4px] bg-green-50 text-[#138601] flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 rounded-[var(--radius-control)] bg-green-50 text-[#138601] flex items-center justify-center shrink-0">
                     <FileText className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
@@ -230,7 +230,7 @@ export default function ManifestoModal({ contestant, isOpen, onClose, onSelectVo
                   <button
                     type="button"
                     onClick={handleOpenExternal}
-                    className="px-3 py-1.5 rounded-[4px] bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition-colors"
+                    className="px-3 py-1.5 rounded-[var(--radius-control)] bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition-colors"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>Open Full Screen</span>
@@ -242,7 +242,7 @@ export default function ManifestoModal({ contestant, isOpen, onClose, onSelectVo
                       download={`${contestant.name}_Manifesto.pdf`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3 py-1.5 rounded-[4px] bg-[#138601] hover:bg-[#0f6c01] text-white text-xs font-bold shadow-2xs cursor-pointer flex items-center gap-1.5 transition-colors"
+                      className="px-3 py-1.5 rounded-[var(--radius-control)] bg-[#138601] hover:bg-[#0f6c01] text-white text-xs font-bold shadow-2xs cursor-pointer flex items-center gap-1.5 transition-colors"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>Download</span>
@@ -298,7 +298,7 @@ export default function ManifestoModal({ contestant, isOpen, onClose, onSelectVo
               
               {/* Campaign Slogan */}
               {contestant.slogan && (
-                <div className="p-4 rounded-[4px] bg-green-50/70 border-l-4 border-[#138601] text-xs sm:text-sm text-slate-800 font-medium italic">
+                <div className="p-4 rounded-[var(--radius-card)] bg-green-50/70 border-l-4 border-[#138601] text-xs sm:text-sm text-slate-800 font-medium italic">
                   "{contestant.slogan}"
                 </div>
               )}
@@ -328,7 +328,7 @@ export default function ManifestoModal({ contestant, isOpen, onClose, onSelectVo
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {contestant.manifestoPillars.map((pillar, idx) => (
-                      <div key={idx} className="p-3.5 rounded-[4px] bg-slate-50 border border-slate-200 space-y-1">
+                      <div key={idx} className="p-3.5 rounded-[var(--radius-control)] bg-slate-50 border border-slate-200 space-y-1">
                         <div className="flex items-center gap-2">
                           <span className="w-5 h-5 rounded-full bg-[#138601] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
                             {idx + 1}
@@ -350,7 +350,7 @@ export default function ManifestoModal({ contestant, isOpen, onClose, onSelectVo
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                     Candidate Official Statement
                   </h4>
-                  <div className="p-4 rounded-[4px] bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-wrap font-sans">
+                  <div className="p-4 rounded-[var(--radius-card)] bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-wrap font-sans">
                     {contestant.candidateStatement || contestant.bio}
                   </div>
                 </div>
@@ -358,7 +358,7 @@ export default function ManifestoModal({ contestant, isOpen, onClose, onSelectVo
 
               {/* If no document uploaded, notice */}
               {!hasDocument && (
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-[4px] text-xs text-amber-800 flex items-center gap-2">
+                <div className="p-3 bg-amber-50 border border-amber-200 rounded-[var(--radius-control)] text-xs text-amber-800 flex items-center gap-2">
                   <FileText className="w-4 h-4 text-amber-600 shrink-0" />
                   <span>The candidate's formal PDF document is currently being certified. Their official verified policy statement is displayed above.</span>
                 </div>

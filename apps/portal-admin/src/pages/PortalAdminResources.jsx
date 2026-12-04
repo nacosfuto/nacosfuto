@@ -497,7 +497,7 @@ const PortalAdminResources = () => {
         )}
 
         {/* Top Header Strip with Upload Button */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-xs">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="p-1.5 rounded bg-green-500/10 text-[#138601] dark:text-[#4bd043] border border-[#138601]/20">
@@ -545,7 +545,7 @@ const PortalAdminResources = () => {
 
         {/* Analytics & Metrics Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 space-y-1 shadow-xs">
+          <div className="p-5 rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 space-y-1 shadow-xs">
             <div className="flex items-center justify-between text-gray-500 dark:text-green-200/70">
               <span className="text-xs font-semibold">Total Resources</span>
               <BookOpen className="w-4 h-4 text-[#138601] dark:text-[#4bd043]" />
@@ -556,7 +556,7 @@ const PortalAdminResources = () => {
             </span>
           </div>
 
-          <div className="p-5 rounded bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 space-y-1 shadow-xs">
+          <div className="p-5 rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 space-y-1 shadow-xs">
             <div className="flex items-center justify-between text-gray-500 dark:text-green-200/70">
               <span className="text-xs font-semibold">Total Downloads</span>
               <TrendingUp className="w-4 h-4 text-[#138601] dark:text-[#4bd043]" />
@@ -567,7 +567,7 @@ const PortalAdminResources = () => {
             <span className="text-[10px] text-gray-500 dark:text-green-200/70 font-medium">Atomic concurrency safe</span>
           </div>
 
-          <div className="p-5 rounded bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 space-y-1 shadow-xs">
+          <div className="p-5 rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 space-y-1 shadow-xs">
             <div className="flex items-center justify-between text-gray-500 dark:text-green-200/70">
               <span className="text-xs font-semibold">Backblaze B2 Storage</span>
               <HardDrive className="w-4 h-4 text-[#138601] dark:text-[#4bd043]" />
@@ -578,7 +578,7 @@ const PortalAdminResources = () => {
             <span className="text-[10px] text-green-600 dark:text-green-300 font-medium">nacos-resources bucket</span>
           </div>
 
-          <div className="p-5 rounded bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 space-y-1 shadow-xs">
+          <div className="p-5 rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 space-y-1 shadow-xs">
             <div className="flex items-center justify-between text-gray-500 dark:text-green-200/70">
               <span className="text-xs font-semibold">Delivery Security</span>
               <ShieldCheck className="w-4 h-4 text-[#138601] dark:text-[#4bd043]" />
@@ -1186,7 +1186,7 @@ const PortalAdminResources = () => {
         {/* ─── MODAL 3: DELETE CONFIRMATION ─── */}
         {deleteConfirmResource && (
           <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 rounded w-full max-w-md p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+            <div className="bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 rounded-[var(--radius-card)] w-full max-w-md p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
               <div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-950/40 text-red-600 flex items-center justify-center mx-auto border border-red-200 dark:border-red-900">
                 <ShieldAlert className="w-6 h-6" />
               </div>

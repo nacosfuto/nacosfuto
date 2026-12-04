@@ -34,7 +34,7 @@ const TuitionFees = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                     {fees.map((fee, index) => (
-                        <div key={index} className={`p-8 rounded border transition-all ${theme === 'dark' ? 'bg-[#083002] border-[#138601]/30' : 'bg-white border-gray-200 shadow-sm'}`}>
+                        <div key={index} className={`p-8 rounded-[var(--radius-card)] border transition-all ${theme === 'dark' ? 'bg-[#083002] border-[#138601]/30' : 'bg-white border-gray-200 shadow-sm'}`}>
                             <div className="text-center mb-6">
                                 <span className={`inline-block px-3 py-1 rounded text-xs font-bold uppercase mb-4 ${index === 0 ? 'bg-green-100 text-[#138601]' : 'bg-gray-100 dark:bg-[#041801] text-gray-500'}`}>
                                     {fee.level}

@@ -236,7 +236,7 @@ const AdminIdCards = () => {
       <div className="space-y-6 w-full">
 
         {/* Header with Fee Config Button */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-sm">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <ShieldCheck className="w-6 h-6 text-[#138601] dark:text-[#4bd043]" />
@@ -450,7 +450,7 @@ const AdminIdCards = () => {
             ------------------------------------------------------------------- */}
         {isReviewModalOpen && selectedApp && (
           <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-            <div className="w-full max-w-lg rounded bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 p-6 space-y-5 shadow-2xl">
+            <div className="w-full max-w-lg rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 p-6 space-y-5 shadow-2xl">
 
               <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-[#138601]/20">
                 <div className="flex items-center gap-2">
@@ -713,7 +713,7 @@ const AdminIdCards = () => {
             ------------------------------------------------------------------- */}
         {isFeeModalOpen && (
           <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="w-full max-w-md rounded bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 p-6 space-y-4 shadow-2xl">
+            <div className="w-full max-w-md rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 p-6 space-y-4 shadow-2xl">
               <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-[#138601]/20">
                 <div className="flex items-center gap-2">
                   <DollarSign className="w-5 h-5 text-[#138601] dark:text-[#4bd043]" />

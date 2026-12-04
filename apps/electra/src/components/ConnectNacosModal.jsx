@@ -223,7 +223,7 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
               <KeyRound className="w-4 h-4 stroke-[2.2]" />
             </div>
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#138601] bg-green-50 px-2 py-0.5 rounded-[3px] border border-green-200">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#138601] bg-green-50 px-2 py-0.5 rounded-[var(--radius-control)] border border-green-200">
                 Official Electoral Accreditation
               </span>
             </div>

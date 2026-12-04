@@ -336,7 +336,7 @@ export function CreateCoursePage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="p-6 rounded border border-gray-200 dark:border-[#0056D2]/30 bg-white dark:bg-[#07101e] space-y-3 shadow-xs">
+              <div className="p-6 rounded-[var(--radius-card)] border border-gray-200 dark:border-[#0056D2]/30 bg-white dark:bg-[#07101e] space-y-3 shadow-xs">
                 <div className="w-10 h-10 rounded bg-[#0056D2]/10 text-[#0056D2] dark:text-[#1d72fe] flex items-center justify-center">
                   <Users className="w-5 h-5" />
                 </div>
@@ -348,7 +348,7 @@ export function CreateCoursePage() {
                 </p>
               </div>
 
-              <div className="p-6 rounded border border-gray-200 dark:border-[#0056D2]/30 bg-white dark:bg-[#07101e] space-y-3 shadow-xs">
+              <div className="p-6 rounded-[var(--radius-card)] border border-gray-200 dark:border-[#0056D2]/30 bg-white dark:bg-[#07101e] space-y-3 shadow-xs">
                 <div className="w-10 h-10 rounded bg-[#0056D2]/10 text-[#0056D2] dark:text-[#1d72fe] flex items-center justify-center">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
@@ -360,7 +360,7 @@ export function CreateCoursePage() {
                 </p>
               </div>
 
-              <div className="p-6 rounded border border-gray-200 dark:border-[#0056D2]/30 bg-white dark:bg-[#07101e] space-y-3 shadow-xs">
+              <div className="p-6 rounded-[var(--radius-card)] border border-gray-200 dark:border-[#0056D2]/30 bg-white dark:bg-[#07101e] space-y-3 shadow-xs">
                 <div className="w-10 h-10 rounded bg-[#0056D2]/10 text-[#0056D2] dark:text-[#1d72fe] flex items-center justify-center">
                   <Video className="w-5 h-5" />
                 </div>
@@ -388,7 +388,7 @@ export function CreateCoursePage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="p-5 rounded bg-white dark:bg-[#000000] border border-gray-200 dark:border-[#0056D2]/30 space-y-2">
+              <div className="p-5 rounded-[var(--radius-card)] bg-white dark:bg-[#000000] border border-gray-200 dark:border-[#0056D2]/30 space-y-2">
                 <span className="w-7 h-7 rounded-full bg-[#0056D2] text-white text-xs font-black flex items-center justify-center">
                   1
                 </span>
@@ -400,7 +400,7 @@ export function CreateCoursePage() {
                 </p>
               </div>
 
-              <div className="p-5 rounded bg-white dark:bg-[#000000] border border-gray-200 dark:border-[#0056D2]/30 space-y-2">
+              <div className="p-5 rounded-[var(--radius-card)] bg-white dark:bg-[#000000] border border-gray-200 dark:border-[#0056D2]/30 space-y-2">
                 <span className="w-7 h-7 rounded-full bg-[#0056D2] text-white text-xs font-black flex items-center justify-center">
                   2
                 </span>
@@ -412,7 +412,7 @@ export function CreateCoursePage() {
                 </p>
               </div>
 
-              <div className="p-5 rounded bg-white dark:bg-[#000000] border border-gray-200 dark:border-[#0056D2]/30 space-y-2">
+              <div className="p-5 rounded-[var(--radius-card)] bg-white dark:bg-[#000000] border border-gray-200 dark:border-[#0056D2]/30 space-y-2">
                 <span className="w-7 h-7 rounded-full bg-[#0056D2] text-white text-xs font-black flex items-center justify-center">
                   3
                 </span>
@@ -471,7 +471,7 @@ export function CreateCoursePage() {
           </div>
 
           {hasApplied && existingApp ? (
-            <div className="bg-[#f8fdf7] dark:bg-[#07101e] rounded border border-[#0056D2]/30 p-6 sm:p-8 space-y-4 shadow-sm">
+            <div className="bg-[#f8fdf7] dark:bg-[#07101e] rounded-[var(--radius-card)] border border-[#0056D2]/30 p-6 sm:p-8 space-y-4 shadow-sm">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded bg-[#0056D2]/15 text-[#0056D2] dark:text-[#1d72fe] flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-5 h-5" />
@@ -515,7 +515,7 @@ export function CreateCoursePage() {
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmitApplication} className="bg-[#f8fdf7] dark:bg-[#07101e] rounded border border-[#0056D2]/25 p-6 sm:p-8 space-y-5 shadow-xs">
+            <form onSubmit={handleSubmitApplication} className="bg-[#f8fdf7] dark:bg-[#07101e] rounded-[var(--radius-card)] border border-[#0056D2]/25 p-6 sm:p-8 space-y-5 shadow-xs">
               {errorMsg && (
                 <div className="p-3 rounded bg-red-50 dark:bg-red-950/40 border border-red-500/30 text-red-600 dark:text-red-400 text-xs font-semibold flex items-center gap-2">
                   <AlertCircle className="w-4 h-4" />
@@ -836,7 +836,7 @@ export function CreateCoursePage() {
             )}
 
             {/* Section 1: Overview */}
-            <div className="bg-[#f8fdf7] dark:bg-[#07101e] rounded border border-[#0056D2]/25 p-6 sm:p-8 space-y-4 shadow-xs">
+            <div className="bg-[#f8fdf7] dark:bg-[#07101e] rounded-[var(--radius-card)] border border-[#0056D2]/25 p-6 sm:p-8 space-y-4 shadow-xs">
               <h2 className="text-base font-bold text-[#07101e] dark:text-white border-b border-[#0056D2]/20 pb-2">
                 1. Course Overview & Metadata
               </h2>
@@ -994,7 +994,7 @@ export function CreateCoursePage() {
             </div>
 
             {/* Section 2: Curriculum Lessons */}
-            <div className="bg-[#f8fdf7] dark:bg-[#07101e] rounded border border-[#0056D2]/25 p-6 sm:p-8 space-y-4 shadow-xs">
+            <div className="bg-[#f8fdf7] dark:bg-[#07101e] rounded-[var(--radius-card)] border border-[#0056D2]/25 p-6 sm:p-8 space-y-4 shadow-xs">
               <div className="flex items-center justify-between border-b border-[#0056D2]/20 pb-2">
                 <div>
                   <h2 className="text-base font-bold text-[#07101e] dark:text-white">

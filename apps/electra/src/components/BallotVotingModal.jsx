@@ -182,7 +182,7 @@ export default function BallotVotingModal({
                 </div>
                 <div className="space-y-1 pt-1">
                   <span className="text-[10px] text-slate-500 uppercase tracking-widest block">Confirmation Receipt Code</span>
-                  <div className="p-2 rounded-[4px] bg-white border border-slate-200 text-[11px] text-[#138601] break-all select-all font-mono">
+                  <div className="p-2 rounded-[var(--radius-control)] bg-white border border-slate-200 text-[11px] text-[#138601] break-all select-all font-mono">
                     {castSuccessReceipt.ballotHash}
                   </div>
                 </div>
@@ -210,7 +210,7 @@ export default function BallotVotingModal({
                   <button
                     type="button"
                     onClick={onRequireConnect}
-                    className="px-3 py-1 rounded-[4px] bg-[#138601] hover:bg-[#0f6c01] text-white font-bold text-[11px] shrink-0 shadow-xs cursor-pointer"
+                    className="px-3 py-1 rounded-[var(--radius-control)] bg-[#138601] hover:bg-[#0f6c01] text-white font-bold text-[11px] shrink-0 shadow-xs cursor-pointer"
                   >
                     Accredit Now
                   </button>
@@ -279,7 +279,7 @@ export default function BallotVotingModal({
                                 : 'bg-slate-50 border-slate-200 hover:border-slate-300'
                             }`}
                           >
-                            <div className="w-12 h-12 rounded-[4px] overflow-hidden bg-slate-200 shrink-0 relative">
+                            <div className="w-12 h-12 rounded-[var(--radius-button)] overflow-hidden bg-slate-200 shrink-0 relative">
                               <img
                                 src={cnd.photoUrl}
                                 alt={cnd.name}
@@ -323,7 +323,7 @@ export default function BallotVotingModal({
                     const post = posts.find(p => p.id === pId);
                     const cnd = allContestants.find(c => c.id === cId);
                     return (
-                      <span key={pId} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-white border border-slate-200 text-[11px] text-slate-900 shadow-2xs">
+                      <span key={pId} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-control)] bg-white border border-slate-200 text-[11px] text-slate-900 shadow-2xs">
                         <span className="text-slate-500">{post?.code}:</span>
                         <span className="font-bold text-[#138601]">{cnd?.name?.split(' ')[0]}</span>
                       </span>

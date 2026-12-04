@@ -30,7 +30,7 @@ const CountdownTimer = ({ targetDate = "2026-09-08T09:00:00Z", label = "Registra
   }, [targetDate]);
 
   return (
-    <div className="bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 rounded p-4 md:p-6 shadow-sm">
+    <div className="bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 rounded-[var(--radius-card)] p-4 md:p-6 shadow-sm">
       <div className="flex items-center gap-2 text-[#138601] dark:text-[#4bd043] text-xs md:text-sm font-semibold mb-3">
         <Clock className="w-4 h-4" />
         <span>{label}</span>

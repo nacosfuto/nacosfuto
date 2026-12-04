@@ -195,7 +195,7 @@ const IdVerification = () => {
             </div>
           ) : (
             /* NOT FOUND / UNREGISTERED */
-            <div className="rounded bg-white dark:bg-[#083002] border-2 border-amber-400 overflow-hidden shadow-2xl p-8 text-center space-y-4">
+            <div className="rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border-2 border-amber-400 overflow-hidden shadow-2xl p-8 text-center space-y-4">
               <div className="w-16 h-16 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto border border-amber-200">
                 <AlertCircle className="w-8 h-8" />
               </div>
