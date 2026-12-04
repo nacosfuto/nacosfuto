@@ -34,7 +34,10 @@ import {
   FileUp,
   Newspaper,
   Pin,
-  UserCheck
+  UserCheck,
+  PanelLeftClose,
+  PanelLeftOpen,
+  LogOut
 } from 'lucide-react';
 import { 
   getAllElections,
@@ -88,6 +91,7 @@ export default function App() {
   const [adminSession, setAdminSession] = useState(() => getPortalAdminSession());
   const [activeTab, setActiveTab] = useState('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   
   // Elections State
   const [allElections, setAllElections] = useState(() => getAllElections());
@@ -762,99 +766,145 @@ export default function App() {
 
   return (
     <NacosAnimationProvider portal="admin">
-    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#041801] text-gray-900 dark:text-white flex flex-col font-sans selection:bg-[#138601] selection:text-white print:pl-0 transition-colors">
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#041801] text-slate-900 dark:text-white flex flex-col font-sans selection:bg-[#138601] selection:text-white print:pl-0 transition-colors">
       
-      {/* ─── Collapsed Vertical Icon Rail (Starts below header at top-16 sm:top-20) ─── */}
+      {/* ─── Desktop Collapsible Sidebar (Full-height, clean editorial finish) ─── */}
       <aside
-        className={`hidden md:flex fixed left-0 top-16 sm:top-20 bottom-0 w-16 flex-col justify-between items-center py-3.5 border-r z-30 select-none print:hidden transition-colors ${
+        className={`hidden md:flex fixed inset-y-0 left-0 flex-col border-r z-40 select-none print:hidden transition-all duration-200 ${
+          sidebarCollapsed ? 'w-16' : 'w-64'
+        } ${
           isDark
             ? 'bg-[#083002] border-[#138601]/25 text-white'
-            : 'bg-white border-gray-200 text-gray-900 shadow-xs'
+            : 'bg-white border-slate-200 text-slate-900'
         }`}
-        aria-label="Collapsed electra admin rail"
+        aria-label="Electra admin navigation"
       >
-        {/* Top: Icon Tabs Navigation */}
-        <div className="flex flex-col items-center gap-4 w-full">
-          <nav className="flex flex-col items-center gap-1.5 w-full px-2 mt-2">
-            {navTabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all cursor-pointer relative group ${
-                    isActive
-                      ? 'bg-[#138601]/15 text-[#138601] dark:bg-[#138601]/30 dark:text-[#4bd043] font-bold shadow-2xs'
-                      : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5'
-                  }`}
-                  title={tab.label}
-                >
-                  <Icon className="w-5 h-5 transition-transform group-hover:scale-110" />
-                  {isActive && (
-                    <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-[#138601] rounded-r-full" />
-                  )}
-                  {/* Tooltip */}
-                  <span className="absolute left-14 bg-gray-900 dark:bg-black text-white text-xs px-2.5 py-1 rounded-[var(--radius-control)] whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 shadow-md">
-                    {tab.label}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Bottom Rail Actions: Theme Toggle & External Live Link */}
-        <div className="flex flex-col items-center gap-2 w-full px-2">
-          {/* External Live Voter Platform */}
-          <a
-            href={urls.electra}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 hover:text-[#138601] dark:text-gray-400 dark:hover:text-[#4bd043] hover:bg-gray-100 dark:hover:bg-white/5 transition-all group relative"
-            title="Open Live Voter Portal"
-          >
-            <Vote className="w-5 h-5 transition-transform group-hover:scale-110" />
-            <span className="absolute left-14 bg-gray-900 dark:bg-black text-white text-xs px-2.5 py-1 rounded-[var(--radius-control)] whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 shadow-md">
-              Voter Portal
-            </span>
-          </a>
-
-          {/* Theme Toggle Button */}
+        {/* Top Brand Row (h-16 border-b aligns flush with top header bar) */}
+        <div className={`h-16 border-b shrink-0 flex items-center ${
+          sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4'
+        } ${isDark ? 'border-[#138601]/25' : 'border-slate-200'}`}>
+          {!sidebarCollapsed && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('overview')}
+              className="flex items-center gap-2 min-w-0 cursor-pointer"
+            >
+              <img src={electraLogo} alt="ELECTRA" className="h-7 w-auto object-contain shrink-0" />
+              <span className="px-1.5 py-0.5 rounded-[var(--radius-control)] border border-slate-200 dark:border-[#138601]/35 text-[10px] font-semibold text-slate-500 dark:text-green-300 uppercase tracking-wider shrink-0">
+                Electra
+              </span>
+            </button>
+          )}
           <button
             type="button"
-            onClick={toggleTheme}
-            className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5 transition-all cursor-pointer relative group"
-            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="w-8 h-8 rounded-[var(--radius-control)] flex items-center justify-center text-slate-400 hover:text-slate-700 dark:text-green-200/70 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
           >
-            {isDark ? (
-              <Sun className="w-5 h-5 text-amber-400 animate-spin-slow" />
-            ) : (
-              <Moon className="w-5 h-5 text-slate-700" />
-            )}
-            <span className="absolute left-14 bg-gray-900 dark:bg-black text-white text-xs px-2.5 py-1 rounded-[var(--radius-control)] whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 shadow-md">
-              {isDark ? 'Light Mode' : 'Dark Mode'}
-            </span>
+            {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
           </button>
         </div>
+
+        {/* Navigation Tabs */}
+        <nav className="flex-1 overflow-y-auto sidebar-scroll px-3 py-3 space-y-0.5" aria-label="Electra Admin Navigation">
+          {navTabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                title={sidebarCollapsed ? tab.label : undefined}
+                className={`w-full flex items-center rounded-[var(--radius-control)] text-[13px] transition-colors relative group cursor-pointer ${
+                  sidebarCollapsed ? 'justify-center w-10 h-10 mx-auto' : 'gap-3 px-3 py-2'
+                } ${
+                  isActive
+                    ? isDark
+                      ? 'bg-[#138601]/25 text-[#4bd043] font-semibold'
+                      : 'bg-[#138601]/10 text-[#138601] font-semibold'
+                    : isDark
+                    ? 'text-green-100/75 hover:text-white hover:bg-white/5 font-medium'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                {!sidebarCollapsed && <span className="truncate">{tab.label}</span>}
+                {sidebarCollapsed && (
+                  <span className="absolute left-full ml-2.5 px-2.5 py-1 rounded-[var(--radius-control)] bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-medium whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 shadow-[var(--shadow-md)]">
+                    {tab.label}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Bottom Profile & Outlined Sign Out */}
+        {adminSession && (
+          <div className={`p-3 border-t shrink-0 space-y-2.5 ${
+            isDark ? 'border-[#138601]/25' : 'border-slate-200'
+          }`}>
+            {!sidebarCollapsed ? (
+              <>
+                <div className="px-1 min-w-0">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                    {adminSession.full_name || 'Commission Admin'}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-green-200/60 truncate">
+                    {adminSession.email || 'isec@nacosfuto.com.ng'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    logoutPortalAdmin();
+                    setAdminSession(null);
+                  }}
+                  className="w-full h-9 px-3 rounded-[var(--radius-control)] border border-slate-200 dark:border-[#138601]/30 text-xs font-medium text-slate-700 dark:text-green-100 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5 text-slate-500 dark:text-green-300" />
+                  <span>Sign Out</span>
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  logoutPortalAdmin();
+                  setAdminSession(null);
+                }}
+                title="Sign Out"
+                className="w-10 h-10 mx-auto rounded-[var(--radius-control)] border border-slate-200 dark:border-[#138601]/30 flex items-center justify-center text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        )}
       </aside>
 
-      {/* ─── Slide-out Drawer Sidebar (Stationary Navbar Untouched) ─── */}
+      {/* ─── Right Main Column (Header + Content) ─── */}
+      <div className={`flex-1 flex flex-col min-w-0 transition-all duration-200 print:pl-0 ${
+        sidebarCollapsed ? 'md:pl-16' : 'md:pl-64'
+      }`}>
+
+      {/* ─── Mobile Slide-out Drawer Sidebar ─── */}
       {sidebarOpen && (
         <div 
-          className="fixed inset-x-0 top-16 sm:top-20 bottom-0 bg-black/60 z-40 backdrop-blur-xs transition-opacity"
+          className="md:hidden fixed inset-0 bg-black/60 z-40 backdrop-blur-xs transition-opacity"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       <div
-        className={`fixed top-16 sm:top-20 left-0 bottom-0 w-72 sm:w-80 max-w-[85vw] z-40 flex flex-col justify-between shadow-2xl transition-transform duration-300 ease-in-out select-none border-r ${
+        className={`md:hidden fixed inset-y-0 left-0 w-72 max-w-[85vw] z-50 flex flex-col justify-between shadow-2xl transition-transform duration-300 ease-in-out select-none border-r ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none'
         } ${
           isDark
             ? 'bg-[#083002] border-[#138601]/25 text-white'
-            : 'bg-white border-gray-200 text-gray-900'
+            : 'bg-white border-slate-200 text-slate-900'
         }`}
       >
         <div className="flex flex-col h-full overflow-y-auto">
@@ -945,53 +995,40 @@ export default function App() {
         </div>
       </div>
 
-      {/* ─── TOP STICKY HEADER (Strictly matching Portal UI) ─── */}
-      <header className={`sticky top-0 z-20 backdrop-blur-md border-b transition-colors ${
+      {/* ─── TOP STICKY HEADER (h-16 border-b aligns flush with sidebar header) ─── */}
+      <header className={`sticky top-0 z-30 h-16 border-b transition-colors ${
         isDark 
-          ? 'bg-[#083002]/95 border-[#138601]/25 text-white' 
-          : 'bg-white/95 border-gray-200 text-gray-900 shadow-xs'
+          ? 'bg-[#083002] border-[#138601]/25 text-white' 
+          : 'bg-white border-slate-200 text-slate-900'
       }`}>
-        <div className="w-full h-16 sm:h-20 flex items-center justify-between gap-4 pr-4 sm:pr-6">
+        <div className="w-full h-full flex items-center justify-between gap-4 px-4 sm:px-6">
           
-          {/* Left: Hamburger Aligned Directly Above Icon Rail (w-16) + Logo */}
-          <div className="flex items-center">
-            <div className="w-16 h-16 sm:h-20 flex items-center justify-center shrink-0">
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(!sidebarOpen)}
-                className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer active:scale-95"
-                title={sidebarOpen ? "Close navigation drawer" : "Open navigation drawer"}
-                aria-label={sidebarOpen ? "Close navigation drawer" : "Open navigation drawer"}
-              >
-                {sidebarOpen ? <X className="w-6.5 h-6.5" strokeWidth={2.4} /> : <Menu className="w-6.5 h-6.5" strokeWidth={2.4} />}
-              </button>
-            </div>
+          {/* Left: Mobile Toggle + Clean Console Label */}
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="md:hidden w-9 h-9 rounded-[var(--radius-control)] border border-slate-200 dark:border-[#138601]/30 text-slate-700 dark:text-gray-200 hover:bg-slate-50 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+              title={sidebarOpen ? "Close navigation drawer" : "Open navigation drawer"}
+              aria-label={sidebarOpen ? "Close navigation drawer" : "Open navigation drawer"}
+            >
+              {sidebarOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
 
-            {/* Logo and Subtitle */}
-            <div className="flex items-center gap-3 pl-1">
-              <img 
-                src={electraLogo} 
-                alt="ELECTRA Commission" 
-                className="h-8 sm:h-9 w-auto object-contain cursor-pointer"
-                onClick={() => setActiveTab('overview')}
-              />
-              <div className="h-5 w-px bg-gray-200 dark:bg-white/10 hidden sm:block" />
-              <div className="hidden sm:block">
-                <span className="font-bold text-xs uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  Commission Admin
-                </span>
-              </div>
+            <div className="flex items-center gap-2 text-[13px] font-medium text-slate-700 dark:text-green-100 truncate">
+              <Vote className="w-4 h-4 text-slate-400 dark:text-green-300 shrink-0" strokeWidth={1.75} />
+              <span className="truncate">ELECTRA Commission Administration</span>
             </div>
           </div>
 
           {/* Right Controls: Session Selector & Utilities */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {/* Session Selector Dropdown */}
             <div className="relative inline-block">
               <select
                 value={selectedElectionId}
                 onChange={(e) => setSelectedElectionId(e.target.value)}
-                className="appearance-none pl-3 pr-8 py-1.5 rounded-[var(--radius-control)] text-xs font-bold text-gray-800 dark:text-gray-200 bg-gray-100 dark:bg-[#041801] hover:bg-gray-200 dark:hover:bg-white/5 border border-gray-300 dark:border-[#138601]/40 focus:outline-none focus:ring-1 focus:ring-[#138601] cursor-pointer"
+                className="appearance-none h-9 pl-3 pr-8 rounded-[var(--radius-control)] text-xs font-medium text-slate-700 dark:text-gray-200 bg-white dark:bg-[#041801] hover:bg-slate-50 dark:hover:bg-white/5 border border-slate-200 dark:border-[#138601]/40 focus:outline-none focus:ring-1 focus:ring-[#138601] cursor-pointer"
                 title="Select Academic Session to Manage"
               >
                 {allElections.length === 0 && (
@@ -1003,49 +1040,29 @@ export default function App() {
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400 absolute right-2.5 top-2.5 pointer-events-none" />
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
 
-            {/* External Live Voter Platform Button */}
+            {/* External Live Voter Platform Outlined Button */}
             <a
               href={urls.electra}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-control)] text-xs font-bold bg-[#138601] hover:bg-[#0f6c01] text-white transition-colors shadow-xs"
+              className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[var(--radius-control)] border border-slate-200 dark:border-[#138601]/30 text-xs font-medium text-slate-700 dark:text-green-100 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors"
             >
-              <Vote className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Voter Platform</span>
+              <span>Voter Platform</span>
+              <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
             </a>
 
             {/* Theme Toggle */}
             <button
               type="button"
               onClick={toggleTheme}
-              className="w-9 h-9 flex items-center justify-center rounded-[var(--radius-button)] text-base transition-colors cursor-pointer bg-transparent border border-gray-200 dark:border-white/10 hover:bg-gray-100 dark:hover:bg-white/10 text-gray-700 dark:text-gray-200"
+              className="w-9 h-9 flex items-center justify-center rounded-[var(--radius-control)] text-base transition-colors cursor-pointer bg-transparent border border-slate-200 dark:border-white/15 hover:bg-slate-50 dark:hover:bg-white/10 text-slate-600 dark:text-amber-400"
               aria-label="Toggle theme"
             >
-              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
-
-            {/* Admin Profile & Sign Out */}
-            {adminSession && (
-              <div className="flex items-center gap-2 pl-2 border-l border-gray-200 dark:border-white/10">
-                <span className="hidden lg:inline-block text-[11px] font-bold text-gray-700 dark:text-gray-200">
-                  {adminSession.full_name || adminSession.email}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    logoutPortalAdmin();
-                    setAdminSession(null);
-                  }}
-                  className="px-2.5 py-1 rounded-[var(--radius-control)] text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
-                  title="Sign Out of Commission Console"
-                >
-                  Sign Out
-                </button>
-              </div>
-            )}
           </div>
 
         </div>
@@ -1065,8 +1082,8 @@ export default function App() {
         </div>
       )}
 
-      {/* ─── MAIN CONTENT CONTAINER (Padded & Responsive) ─── */}
-      <main className="flex-1 site-container md:pl-16 py-6 sm:py-8 w-full space-y-6">
+      {/* ─── MAIN CONTENT CONTAINER ─── */}
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
         
         {/* Navigation Tabs Bar */}
         <div className="flex items-center gap-2 border-b border-gray-200 dark:border-[#138601]/25 pb-3 overflow-x-auto">
@@ -2797,6 +2814,7 @@ export default function App() {
         </div>
       )}
 
+    </div>
     </div>
     </NacosAnimationProvider>
   );

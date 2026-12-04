@@ -21,7 +21,10 @@ import {
   Shield,
   CreditCard,
   RefreshCw,
-  Award
+  Award,
+  PanelLeftClose,
+  PanelLeftOpen,
+  LogOut
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { getAppUrls } from '@nacos/config/urls';
@@ -41,6 +44,7 @@ export const UpskillAdminLayout = ({
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const urls = getAppUrls();
   const isDark = theme === 'dark';
 
@@ -89,215 +93,204 @@ export const UpskillAdminLayout = ({
     .toUpperCase() || 'UA';
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#07101E] text-gray-900 dark:text-white flex flex-col font-sans selection:bg-[#0056D2] selection:text-white">
-      
-      {/* ─── Collapsed Vertical Icon Rail (Starts below header at top-16) ─── */}
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#07101E] text-slate-900 dark:text-white flex flex-col font-sans selection:bg-[#0056D2] selection:text-white">
+
+      {/* ─── Desktop Collapsible Sidebar ─── */}
       <aside
-        className={`hidden md:flex fixed left-0 top-16 bottom-0 w-16 flex-col justify-between items-center py-3.5 border-r z-30 select-none print:hidden transition-colors ${
+        className={`hidden md:flex fixed inset-y-0 left-0 flex-col border-r z-40 select-none print:hidden transition-all duration-200 ${
+          sidebarCollapsed ? 'w-16' : 'w-64'
+        } ${
           isDark
             ? 'bg-[#0B132B] border-blue-900/30 text-white'
-            : 'bg-white border-gray-200 text-gray-900 shadow-xs'
+            : 'bg-white border-slate-200 text-slate-900'
         }`}
-        aria-label="Collapsed upskill admin rail"
+        aria-label="Upskill admin navigation"
       >
-        {/* Navigation Icons Column */}
-        <div className="flex flex-col items-center gap-1.5 w-full">
-          <nav className="flex flex-col items-center gap-1.5 w-full px-2" aria-label="Quick Navigation">
-            {navItems.map((item) => {
-              const active = activeTab === item.id;
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleNavClick(item.id)}
-                  title={item.label}
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all relative group cursor-pointer ${
-                    active
-                      ? 'bg-[#0056D2] text-white shadow-xs font-semibold'
-                      : isDark
-                      ? 'text-gray-400 hover:text-white hover:bg-blue-950/50 border border-transparent hover:border-blue-500/25'
-                      : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100 border border-transparent'
-                  }`}
-                >
-                  <Icon className="w-5 h-5 shrink-0" />
-                  
-                  {/* Tooltip on hover */}
-                  <span className="absolute left-full ml-2.5 px-2.5 py-1 rounded-md bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-xs font-medium whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 shadow-lg">
-                    {item.label}
-                    {item.count !== undefined && ` (${item.count})`}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
+        {/* Top Brand Row (h-16 border-b aligns flush with top header bar) */}
+        <div className={`h-16 border-b shrink-0 flex items-center ${
+          sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4'
+        } ${isDark ? 'border-blue-900/30' : 'border-slate-200'}`}>
+          {!sidebarCollapsed && (
+            <div className="flex items-center gap-2 min-w-0">
+              <img src={isDark ? fullLogoDark : fullLogoLight} alt="Upskill Hub" className="h-7 w-auto object-contain shrink-0" />
+              <span className="px-1.5 py-0.5 rounded-[var(--radius-control)] border border-slate-200 dark:border-blue-800/50 text-[10px] font-semibold text-slate-500 dark:text-blue-300 uppercase tracking-wider shrink-0">
+                Upskill
+              </span>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="w-8 h-8 rounded-[var(--radius-control)] flex items-center justify-center text-slate-400 hover:text-slate-700 dark:text-blue-200/70 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+          >
+            {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+          </button>
         </div>
 
-        {/* Bottom Tools Column: Theme, Sign Out */}
-        <div className="flex flex-col items-center gap-2 w-full px-2 pt-3 border-t border-gray-100 dark:border-blue-900/30">
-          {/* Theme Toggle */}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 dark:text-blue-200/70 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-blue-950/50 transition-all cursor-pointer relative group"
-          >
-            {isDark ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5" />}
-            <span className="absolute left-full ml-2.5 px-2.5 py-1 rounded-md bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-xs font-medium whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 shadow-lg">
-              {isDark ? 'Light Mode' : 'Dark Mode'}
-            </span>
-          </button>
+        {/* Navigation Links */}
+        <nav className="flex-1 overflow-y-auto sidebar-scroll px-3 py-3 space-y-0.5" aria-label="Upskill Admin Navigation">
+          {navItems.map((item) => {
+            const active = activeTab === item.id;
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleNavClick(item.id)}
+                title={sidebarCollapsed ? item.label : undefined}
+                className={`w-full flex items-center rounded-[var(--radius-control)] text-[13px] transition-colors relative group cursor-pointer ${
+                  sidebarCollapsed ? 'justify-center w-10 h-10 mx-auto' : 'justify-between px-3 py-2'
+                } ${
+                  active
+                    ? isDark
+                      ? 'bg-[#0056D2]/25 text-blue-300 font-semibold'
+                      : 'bg-[#0056D2]/10 text-[#0056D2] font-semibold'
+                    : isDark
+                    ? 'text-slate-300 hover:text-white hover:bg-white/5 font-medium'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium'
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                  {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                </div>
+                {!sidebarCollapsed && item.count !== undefined && (
+                  <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                    {item.count}
+                  </span>
+                )}
+                {sidebarCollapsed && (
+                  <span className="absolute left-full ml-2.5 px-2.5 py-1 rounded-[var(--radius-control)] bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-medium whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 shadow-[var(--shadow-md)]">
+                    {item.label}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
 
-          {/* Quick Sign Out (Icon-Only button) */}
-          <button
-            type="button"
-            onClick={handleSignOut}
-            title="Sign Out"
-            className="w-10 h-10 rounded-xl flex items-center justify-center text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-all cursor-pointer relative group"
-          >
-            <CirclePower className="w-5 h-5" />
-            <span className="absolute left-full ml-2.5 px-2.5 py-1 rounded-md bg-red-600 text-white text-xs font-medium whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 shadow-lg">
-              Sign Out
-            </span>
-          </button>
+        {/* Bottom Profile & Outlined Sign Out */}
+        <div className={`p-3 border-t shrink-0 space-y-2.5 ${
+          isDark ? 'border-blue-900/30' : 'border-slate-200'
+        }`}>
+          {!sidebarCollapsed ? (
+            <>
+              <div className="px-1 min-w-0">
+                <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                  {displayName}
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-blue-200/60 truncate">
+                  {displayEmail}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="w-full h-9 px-3 rounded-[var(--radius-control)] border border-slate-200 dark:border-blue-900/40 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5 text-slate-500" />
+                <span>Sign Out</span>
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={handleSignOut}
+              title="Sign Out"
+              className="w-10 h-10 mx-auto rounded-[var(--radius-control)] border border-slate-200 dark:border-blue-900/40 flex items-center justify-center text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </aside>
 
-      {/* ─── Top Header ─── */}
+      {/* ─── Right Main Column (Header + Content) ─── */}
+      <div className={`flex-1 flex flex-col min-w-0 transition-all duration-200 ${
+        sidebarCollapsed ? 'md:pl-16' : 'md:pl-64'
+      }`}>
+
+      {/* ─── Top Header (h-16 border-b aligns flush with sidebar header) ─── */}
       <header
-        className={`sticky top-0 z-40 w-full border-b print:hidden ${
+        className={`sticky top-0 z-30 w-full h-16 border-b print:hidden ${
           isDark
             ? 'bg-[#0B132B] border-blue-900/30 text-white'
-            : 'bg-white border-gray-200 text-gray-900 shadow-xs'
+            : 'bg-white border-slate-200 text-slate-900'
         }`}
       >
-        <div className="w-full h-16 flex items-center justify-between pr-4 sm:pr-6 md:pr-8">
-          {/* Left: Hamburger Aligned Directly Above Icon Rail (w-16) + Brand */}
-          <div className="flex items-center">
-            {/* Hamburger button container aligned with the w-16 icon rail below */}
-            <div className="w-16 h-16 flex items-center justify-center shrink-0">
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(!sidebarOpen)}
-                className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center transition-all cursor-pointer ${
-                  isDark
-                    ? 'text-gray-200 hover:text-white hover:bg-blue-950/50 active:scale-95'
-                    : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100 active:scale-95'
-                }`}
-                title={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
-                aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              >
-                {sidebarOpen ? <X className="w-6 h-6" strokeWidth={2.4} /> : <Menu className="w-6 h-6" strokeWidth={2.4} />}
-              </button>
-            </div>
+        <div className="w-full h-full flex items-center justify-between px-4 sm:px-6">
+          {/* Left: Mobile Menu + Clean Console Label */}
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="md:hidden w-9 h-9 rounded-[var(--radius-control)] border border-slate-200 dark:border-blue-900/40 flex items-center justify-center text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer"
+              title={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            >
+              {sidebarOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
 
-            <div className="flex items-center gap-3 shrink-0 pl-1">
-              <img
-                src={isDark ? fullLogoDark : fullLogoLight}
-                alt="NACOS FUTO Upskill Hub"
-                className="h-8 md:h-9 w-auto object-contain"
-              />
-              <div className="hidden sm:block border-l border-gray-200 dark:border-blue-500/30 pl-3">
-                <span className="text-xs font-bold text-[#0056D2] dark:text-blue-400 tracking-wide uppercase block">
-                  Upskill Admin
-                </span>
-                <span className="text-[10px] text-gray-500 dark:text-blue-200/60 block">
-                  Learning & Creator Operations
-                </span>
-              </div>
+            <div className="flex items-center gap-2 text-[13px] font-medium text-slate-700 dark:text-slate-200 truncate">
+              <Sparkles className="w-4 h-4 text-slate-400 dark:text-blue-400 shrink-0" strokeWidth={1.75} />
+              <span className="truncate">NACOS Upskill Administration</span>
             </div>
           </div>
 
           {/* Right Header Actions */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Supabase Live Status Pill */}
-            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40 text-xs font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="flex items-center gap-1.5">
-                <Database className="w-3.5 h-3.5 text-[#0056D2] dark:text-blue-400" />
-                <span>Supabase Live Sync</span>
-              </span>
-            </div>
-
-            {/* Manual Refresh Trigger */}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {onRefresh && (
               <button
                 type="button"
                 onClick={onRefresh}
                 disabled={isRefreshing}
-                className="p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs font-semibold bg-gray-100 dark:bg-blue-950/50 hover:bg-gray-200 dark:hover:bg-blue-900/40 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-blue-900/40 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="h-9 px-3 rounded-[var(--radius-control)] border border-slate-200 dark:border-blue-900/40 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 title="Refresh Live Data"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#0056D2]' : 'text-gray-500 dark:text-gray-400'}`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#0056D2]' : 'text-slate-400'}`} />
                 <span className="hidden sm:inline">Sync</span>
               </button>
             )}
 
-            {/* Launch Public Upskill Hub */}
             <a
               href={urls.upskillHub}
               target="_blank"
               rel="noreferrer"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0056D2] hover:bg-blue-700 text-white transition-all shadow-xs cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[var(--radius-control)] border border-slate-200 dark:border-blue-900/40 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer"
               title="Open Public Upskill Hub"
             >
-              <GraduationCap className="w-3.5 h-3.5" />
               <span>Public Hub</span>
-              <ExternalLink className="w-3 h-3 opacity-80" />
+              <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
             </a>
 
-            {/* Theme Toggle Button */}
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-xl text-gray-500 dark:text-blue-200/70 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-blue-950/50 transition-all cursor-pointer"
+              className="w-9 h-9 rounded-[var(--radius-control)] border border-slate-200 dark:border-blue-900/40 flex items-center justify-center text-slate-600 dark:text-amber-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer"
               title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
-              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
-            </button>
-
-            {/* Admin Profile Pill */}
-            <div className="flex items-center gap-2 pl-2 border-l border-gray-200 dark:border-blue-900/40 text-xs">
-              <div className="w-8 h-8 rounded-lg bg-[#0056D2] text-white font-bold flex items-center justify-center text-xs shadow-xs">
-                {displayInitials}
-              </div>
-              <div className="hidden lg:block text-left">
-                <div className="font-bold text-gray-900 dark:text-white truncate max-w-[130px] leading-tight">
-                  {displayName}
-                </div>
-                <span className="text-[10px] text-[#0056D2] dark:text-blue-400 font-medium leading-none block capitalize">
-                  {displayRole}
-                </span>
-              </div>
-            </div>
-
-            {/* Mobile Sign Out (Icon-Only button) */}
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="md:hidden p-2 rounded-lg text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
-              title="Sign Out"
-            >
-              <CirclePower className="w-4 h-4" />
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
           </div>
         </div>
       </header>
 
-      {/* ─── Off-Canvas Navigation Sidebar Drawer & Backdrop ─── */}
+      {/* ─── Mobile Off-Canvas Navigation Sidebar Drawer ─── */}
       {sidebarOpen && (
         <div
-          className="fixed inset-x-0 top-16 bottom-0 z-40 bg-black/50 backdrop-blur-xs transition-opacity duration-200 print:hidden"
+          className="md:hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-xs transition-opacity duration-200 print:hidden"
           onClick={() => setSidebarOpen(false)}
           aria-hidden="true"
         />
       )}
 
       <aside
-        className={`fixed top-16 left-0 bottom-0 z-40 w-72 sm:w-80 max-w-[85vw] flex flex-col justify-between overflow-y-auto sidebar-scroll transition-transform duration-300 ease-in-out print:hidden ${
+        className={`md:hidden fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] flex flex-col justify-between overflow-y-auto sidebar-scroll transition-transform duration-300 ease-in-out print:hidden ${
           isDark
             ? 'bg-[#0B132B] border-r border-blue-900/30 text-white shadow-2xl'
-            : 'bg-white border-r border-gray-200 text-gray-900 shadow-2xl'
+            : 'bg-white border-r border-slate-200 text-slate-900 shadow-2xl'
         } ${sidebarOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none'}`}
       >
         <div className="p-4 space-y-6">
@@ -437,11 +430,12 @@ export const UpskillAdminLayout = ({
         </div>
       </aside>
 
-      {/* ─── Main Content Canvas (md:pl-16 offsets the collapsed rail) ─── */}
-      <div className="flex-1 md:pl-16 min-h-[calc(100vh-4rem)] flex flex-col">
+      {/* ─── Main Content Canvas ─── */}
+      <div className="flex-1 min-h-[calc(100vh-4rem)] flex flex-col">
         <main className="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 md:p-8 space-y-6">
           {children}
         </main>
+      </div>
       </div>
     </div>
   );
