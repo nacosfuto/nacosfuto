@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { modalBackdropVariants, modalDialogVariants } from '@nacos/animations';
 import { 
   X, 
   Vote, 
@@ -50,16 +52,6 @@ export default function BallotVotingModal({
     }
   }, [isOpen, targetCandidate]);
 
-  if (!isOpen) return null;
-
-  const handleSelectCandidate = (postId, candidateId) => {
-    setSelectedCandidates(prev => ({
-      ...prev,
-      [postId]: candidateId
-    }));
-    setErrorMessage('');
-  };
-
   const handleSubmitBallot = async () => {
     if (!voter) {
       onRequireConnect();
@@ -101,9 +93,34 @@ export default function BallotVotingModal({
     }
   };
 
+  const handleSelectCandidate = (postId, candidateId) => {
+    setSelectedCandidates(prev => ({
+      ...prev,
+      [postId]: candidateId
+    }));
+    setErrorMessage('');
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150 overflow-y-auto">
-      <div className="relative w-full max-w-2xl bg-white border border-slate-200 rounded-[5px] shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          data-lenis-prevent="true"
+          variants={modalBackdropVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-xs overflow-y-auto"
+        >
+          <motion.div
+            variants={modalDialogVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="relative w-full max-w-2xl bg-white border border-slate-200 rounded-[5px] shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col"
+          >
         
         {/* Modal Sticky Header */}
         <div className="relative p-5 sm:p-6 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
@@ -354,7 +371,9 @@ export default function BallotVotingModal({
           </div>
         )}
 
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

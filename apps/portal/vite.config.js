@@ -667,6 +667,7 @@ export default defineConfig({
   plugins: [react(), cloudinaryDevPlugin()],
   resolve: {
     alias: {
+      '@nacos/animations': path.resolve(__dirname, '../../packages/animations/src/index.js'),
       '@nacos/media': path.resolve(__dirname, '../../packages/media/src/index.js'),
       '@nacos/supabase/auth': path.resolve(__dirname, '../../packages/supabase/src/auth.js'),
       '@nacos/supabase/idCard': path.resolve(__dirname, '../../packages/supabase/src/idCard.js'),
@@ -679,6 +680,7 @@ export default defineConfig({
       '@nacos/config/academic': path.resolve(__dirname, '../../packages/config/academic.js'),
       '@nacos/config/grading': path.resolve(__dirname, '../../packages/config/grading.js'),
       '@nacos/config/idCardTemplate': path.resolve(__dirname, '../../packages/config/idCardTemplate.js'),
+      '@nacos/config/seo': path.resolve(__dirname, '../../packages/config/seo.js'),
       '@nacos/config/urls': path.resolve(__dirname, '../../packages/config/urls.js'),
       '@nacos/config': path.resolve(__dirname, '../../packages/config/tailwind.preset.js')
     }

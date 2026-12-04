@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { dropdownVariants, MOTION_EASINGS } from '@nacos/animations';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuthStore } from '../../stores/authStore';
 import { getAppUrls } from '@nacos/config/urls';
 import upskillLogo from '../../assets/upskill-full-logo.png';
 import upskillLogoMark from '../../assets/upskill-logo-mark.png';
 import { FiMenu, FiX, FiSearch, FiUser, FiRefreshCw, FiPlusCircle, FiBookOpen } from 'react-icons/fi';
-import { CirclePower } from 'lucide-react';
 import { BsSun, BsMoon } from 'react-icons/bs';
 
 const Navbar = () => {
@@ -38,6 +39,7 @@ const Navbar = () => {
   const displayName = user?.user_metadata?.full_name || user?.name || user?.email?.split('@')[0] || 'Scholar';
   const isNacosStudent = user?.isNacosStudent || user?.user_metadata?.is_nacos_student;
   const matricNo = user?.user_metadata?.matric_number || user?.registration_number;
+  const urls = getAppUrls();
 
   // Standard Unified Navigation Links
   const navLinks = [
@@ -47,6 +49,7 @@ const Navbar = () => {
     { name: 'WORKSHOPS', path: '/workshops' },
     { name: 'MY LEARNING', path: '/my-learning' },
     { name: 'TEACH', path: '/create-course' },
+    { name: 'ADMIN', href: urls.upskillAdmin, isExternal: true },
   ];
 
   return (
@@ -71,6 +74,19 @@ const Navbar = () => {
         {/* Center: Desktop Navigation Links */}
         <nav className="hidden md:flex items-center gap-4 lg:gap-6 flex-1 justify-center">
           {navLinks.map((link) => {
+            if (link.isExternal) {
+              return (
+                <a
+                  key={link.name}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="tracking-wide font-bold text-xs lg:text-sm uppercase transition-colors whitespace-nowrap text-[#000000] hover:text-[#0056D2]"
+                >
+                  {link.name}
+                </a>
+              );
+            }
             const active = isActive(link.path);
             return (
               <Link
@@ -131,8 +147,15 @@ const Navbar = () => {
                 </span>
               </button>
 
-              {profileOpen && (
-                <div className="absolute right-0 mt-2 w-60 bg-white border border-gray-200 rounded shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-2">
+              <AnimatePresence>
+                {profileOpen && (
+                  <motion.div
+                    variants={dropdownVariants}
+                    initial="hidden"
+                    animate="visible"
+                    exit="exit"
+                    className="absolute right-0 mt-2 w-60 bg-white border border-gray-200 rounded shadow-xl py-2 z-50"
+                  >
                   <div className="px-4 py-2 border-b border-gray-100">
                     <p className="text-xs font-bold text-[#000000] truncate">{displayName}</p>
                     <p className="text-[11px] text-gray-500 truncate">{user?.email}</p>
@@ -158,6 +181,16 @@ const Navbar = () => {
                   </Link>
 
                   <a
+                    href={urls.upskillAdmin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setProfileOpen(false)}
+                    className="block px-4 py-2 text-xs font-bold text-[#0056D2] hover:bg-blue-50"
+                  >
+                    Admin Console
+                  </a>
+
+                  <a
                     href={getAppUrls().portal}
                     target="_blank"
                     rel="noreferrer"
@@ -173,22 +206,21 @@ const Navbar = () => {
                         logout();
                         navigate('/');
                       }}
-                      className="w-full flex items-center gap-2 px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 text-left transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-center px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 text-left transition-colors cursor-pointer"
                     >
-                      <CirclePower size={14} />
                       <span>Sign Out</span>
                     </button>
                   </div>
-                </div>
-              )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           ) : (
             <div className="hidden sm:flex items-center gap-2">
               <Link
                 to="/login"
-                className="inline-flex items-center gap-1.5 border-2 border-[#0056D2] text-[#0056D2] hover:bg-[#0056D2] hover:text-white px-4 py-2 rounded font-black text-xs tracking-wider transition-all whitespace-nowrap uppercase shadow-xs"
+                className="inline-flex items-center border-2 border-[#0056D2] text-[#0056D2] hover:bg-[#0056D2] hover:text-white px-4 py-2 rounded font-black text-xs tracking-wider transition-all whitespace-nowrap uppercase shadow-xs"
               >
-                <CirclePower size={13} />
                 <span>Sign In</span>
               </Link>
             </div>
@@ -210,12 +242,20 @@ const Navbar = () => {
       </div>
 
       {/* Mobile Nav Drawer */}
-      {mobileNavOpen && (
-        <div className={`md:hidden border-t p-4 space-y-3 shadow-xl ${
-          theme === 'light'
-            ? 'bg-white border-gray-100 text-[#07101e]'
-            : 'bg-[#07101e] border-[#0056D2]/30 text-white'
-        }`}>
+      <AnimatePresence>
+        {mobileNavOpen && (
+          <motion.div
+            data-lenis-prevent="true"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.22, ease: MOTION_EASINGS.framer }}
+            className={`md:hidden overflow-hidden border-t p-4 space-y-3 shadow-xl ${
+              theme === 'light'
+                ? 'bg-white border-gray-100 text-[#07101e]'
+                : 'bg-[#07101e] border-[#0056D2]/30 text-white'
+            }`}
+          >
           {/* Mobile Drawer Brand Header */}
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <img src={upskillLogo} alt="Upskill Hub" className="h-7 w-auto object-contain" />
@@ -240,20 +280,33 @@ const Navbar = () => {
 
           <nav className="space-y-1">
             {navLinks.map((link) => (
-              <Link
-                key={link.path}
-                to={link.path}
-                onClick={() => setMobileNavOpen(false)}
-                className={`block px-3 py-2 rounded text-xs font-bold uppercase tracking-wider transition-colors ${
-                  isActive(link.path)
-                    ? 'bg-[#0056D2] text-white'
-                    : theme === 'light'
-                      ? 'text-[#07101e] hover:bg-[#eef5ff]'
-                      : 'text-gray-200 hover:bg-[#000000]'
-                }`}
-              >
-                {link.name}
-              </Link>
+              link.isExternal ? (
+                <a
+                  key={link.name}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="block px-3 py-2 rounded text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 hover:text-[#0056D2]"
+                >
+                  {link.name}
+                </a>
+              ) : (
+                <Link
+                  key={link.path}
+                  to={link.path}
+                  onClick={() => setMobileNavOpen(false)}
+                  className={`block px-3 py-2 rounded text-xs font-bold uppercase tracking-wider transition-colors ${
+                    isActive(link.path)
+                      ? 'bg-[#0056D2] text-white'
+                      : theme === 'light'
+                        ? 'text-[#07101e] hover:bg-[#eef5ff]'
+                        : 'text-gray-200 hover:bg-[#000000]'
+                  }`}
+                >
+                  {link.name}
+                </Link>
+              )
             ))}
           </nav>
 
@@ -265,9 +318,8 @@ const Navbar = () => {
                   setMobileNavOpen(false);
                   navigate('/');
                 }}
-                className="w-full inline-flex items-center justify-center gap-1.5 py-2 text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 rounded"
+                className="w-full inline-flex items-center justify-center py-2 text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 rounded"
               >
-                <CirclePower size={13} />
                 <span>Sign Out</span>
               </button>
             ) : (
@@ -275,9 +327,8 @@ const Navbar = () => {
                 <Link
                   to="/login"
                   onClick={() => setMobileNavOpen(false)}
-                  className="inline-flex items-center justify-center gap-1.5 py-2 text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-white bg-gray-100 dark:bg-[#000000] rounded"
+                  className="inline-flex items-center justify-center py-2 text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-white bg-gray-100 dark:bg-[#000000] rounded"
                 >
-                  <CirclePower size={13} />
                   <span>Sign In</span>
                 </Link>
                 <Link
@@ -291,8 +342,9 @@ const Navbar = () => {
               </div>
             )}
           </div>
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 };

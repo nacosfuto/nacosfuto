@@ -3,67 +3,17 @@
  * Authoritative initial seeds for Upskill Hub courses, lessons, and creator roles.
  */
 
-export const INITIAL_VERIFIED_CREATORS = [
-  "john-smilga",
-  "grow-with-google",
-  "creator-admin"
-];
+export const INITIAL_VERIFIED_CREATORS = [];
 
-export const INITIAL_APPROVED_CREATORS = [
-  {
-    id: "creator-admin",
-    name: "Engr. David Okon",
-    email: "david.okon@futo.edu.ng",
-    role: "Lead Instructor",
-    specialization: "Fullstack Engineering & Cloud",
-    status: "approved",
-    approved_at: "2026-01-01T00:00:00Z"
-  },
-  {
-    id: "creator-1",
-    name: "Ifeanyi John",
-    email: "ifeanyi.john@nacos.futo.edu.ng",
-    role: "Technical Lead",
-    specialization: "React & Node.js",
-    status: "approved",
-    approved_at: "2026-01-15T00:00:00Z"
-  }
-];
+export const INITIAL_APPROVED_CREATORS = [];
 
-export const INITIAL_CREATOR_APPLICATIONS = [
-  {
-    id: "app-1",
-    user_id: "student-101",
-    fullName: "Emmanuel Chidubem",
-    email: "emmanuel.chidubem@student.futo.edu.ng",
-    regNo: "20211182901",
-    specialization: "Cybersecurity & Network Security",
-    topic_idea: "Practical Linux Terminal & Wireshark Packet Analysis for 200L Students",
-    experience: "3 years active CTF player, completed CompTIA Security+ syllabus",
-    portfolio_url: "https://github.com/emmanuel-sec",
-    status: "pending",
-    created_at: "2026-09-18T10:30:00Z"
-  },
-  {
-    id: "app-2",
-    user_id: "student-102",
-    fullName: "Blessing Amaka",
-    email: "blessing.amaka@student.futo.edu.ng",
-    regNo: "20201099234",
-    specialization: "UI/UX & Product Design",
-    topic_idea: "Figma to Code: Building Accessible Design Systems for Web Applications",
-    experience: "Lead UI designer for 2 departmental hackathon winning products",
-    portfolio_url: "https://behance.net/blessingdesigns",
-    status: "pending",
-    created_at: "2026-09-20T14:15:00Z"
-  }
-];
+export const INITIAL_CREATOR_APPLICATIONS = [];
 
 export const INITIAL_COURSES = [
   {
       "id": "course-photoshop",
-      "creator_id": "creator-admin",
-      "creator_name": "Learnit Anytime",
+      "creator_id": "open-source",
+      "creator_name": "Open Source",
       "title": "Photoshop for Beginners: Complete Masterclass",
       "level": "Beginner",
       "is_live_workshop": false,
@@ -80,8 +30,8 @@ export const INITIAL_COURSES = [
   },
   {
       "id": "course-web-dev",
-      "creator_id": "creator-admin",
-      "creator_name": "John Smilga",
+      "creator_id": "open-source",
+      "creator_name": "Open Source",
       "title": "Complete Web Development & Fullstack Mastery",
       "level": "Beginner to Advanced",
       "is_live_workshop": false,
@@ -100,8 +50,8 @@ export const INITIAL_COURSES = [
   },
   {
       "id": "course-ai-fluency",
-      "creator_id": "creator-admin",
-      "creator_name": "AI Research Group",
+      "creator_id": "open-source",
+      "creator_name": "Open Source",
       "title": "AI Fluency: Framework & Foundations Course",
       "level": "Intermediate",
       "is_live_workshop": false,
@@ -119,8 +69,8 @@ export const INITIAL_COURSES = [
   },
   {
       "id": "course-google-ai",
-      "creator_id": "creator-admin",
-      "creator_name": "Grow with Google",
+      "creator_id": "open-source",
+      "creator_name": "Open Source",
       "title": "Google AI Professional Certificate: Learn How to Become AI Fluent",
       "level": "All Levels",
       "is_live_workshop": false,

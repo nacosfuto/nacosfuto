@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { getCloudinaryAssetUrl } from '@nacos/media';
 import { FaTimes, FaCalendarAlt, FaClock, FaUser } from 'react-icons/fa';
+import { MOTION_EASINGS } from '@nacos/animations';
 
 export const NewsArticleModal = ({ article, onClose }) => {
   useEffect(() => {
@@ -23,12 +25,21 @@ export const NewsArticleModal = ({ article, onClose }) => {
     };
   }, [article, onClose]);
 
-  if (!article) return null;
-
-  const coverImage = article.cover_image_url || article.image || getCloudinaryAssetUrl('research') || 'https://res.cloudinary.com/a2mmcttn/image/upload/v1788569339/nacos/gallery/research.jpg';
+  const coverImage = article?.cover_image_url || article?.image || getCloudinaryAssetUrl('research') || 'https://res.cloudinary.com/a2mmcttn/image/upload/v1788569339/nacos/gallery/research.jpg';
 
   return (
-    <div className="fixed inset-0 z-50 bg-white dark:bg-[#083002] overflow-y-auto animate-in fade-in duration-200">
+    <AnimatePresence>
+      {article && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          data-lenis-prevent="true"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 10 }}
+          transition={{ duration: 0.24, ease: MOTION_EASINGS.framer }}
+          className="fixed inset-0 z-50 bg-white dark:bg-[#083002] overflow-y-auto"
+        >
       <div className="w-full min-h-screen flex flex-col bg-white dark:bg-[#083002]">
         {/* Header Cover Banner */}
         <div className="relative h-72 sm:h-96 md:h-[420px] w-full bg-gray-950 shrink-0">
@@ -97,7 +108,9 @@ export const NewsArticleModal = ({ article, onClose }) => {
           </div>
         </div>
       </div>
-    </div>
+    </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 

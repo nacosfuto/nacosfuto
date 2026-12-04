@@ -8,6 +8,7 @@
     "./academic": "./academic.js",
     "./grading": "./grading.js",
     "./idCardTemplate": "./idCardTemplate.js",
+    "./seo": "./seo.js",
     "./urls": "./urls.js"
   }
 }

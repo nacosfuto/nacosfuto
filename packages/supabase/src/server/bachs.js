@@ -358,17 +358,36 @@ async function fulfillSuccessfulPayment(paymentRecord, now) {
       const duesLevel = paymentRecord.metadata?.level || paymentRecord.level || 'All';
       
       try {
-        await supabase
+        const { data: existingDues } = await supabase
           .from('departmental_dues')
-          .upsert({
-            registration_number: regNo,
-            session: activeSession,
-            amount: paymentRecord.amount,
-            status: 'paid',
-            reference: paymentRecord.reference,
-            paid_at: now,
-            created_at: now
-          }, { onConflict: 'reference' });
+          .select('id')
+          .eq('reference', paymentRecord.reference)
+          .maybeSingle();
+
+        if (existingDues) {
+          await supabase
+            .from('departmental_dues')
+            .update({
+              registration_number: regNo,
+              session: activeSession,
+              amount: paymentRecord.amount,
+              status: 'paid',
+              paid_at: now
+            })
+            .eq('id', existingDues.id);
+        } else {
+          await supabase
+            .from('departmental_dues')
+            .insert({
+              registration_number: regNo,
+              session: activeSession,
+              amount: paymentRecord.amount,
+              status: 'paid',
+              reference: paymentRecord.reference,
+              paid_at: now,
+              created_at: now
+            });
+        }
       } catch (dErr) {
         console.warn('[Dues Fulfillment] departmental_dues notice:', dErr.message);
       }
@@ -402,25 +421,6 @@ async function fulfillSuccessfulPayment(paymentRecord, now) {
         console.warn('[Dues Fulfillment] profiles update notice:', pErr.message);
       }
 
-      try {
-        const vsFilterVariants = [];
-        if (regNo) vsFilterVariants.push(`registration_number.eq.${regNo}`);
-        if (cleanDigits && cleanDigits !== regNo) vsFilterVariants.push(`registration_number.eq.${cleanDigits}`);
-        if (studentId && String(studentId).length === 36) vsFilterVariants.push(`id.eq.${studentId}`);
-        if (vsFilterVariants.length > 0) {
-          await supabase
-            .from('verified_students')
-            .update({
-              dues_cleared: true,
-              has_paid_dues: true,
-              dues_paid_at: now,
-              updated_at: now
-            })
-            .or(vsFilterVariants.join(','));
-        }
-      } catch (vsErr) {
-        console.warn('[Dues Fulfillment] verified_students sync notice:', vsErr.message);
-      }
     } else if (pType === 'EVENT' || pType === 'EVENT_TICKET') {
       if (paymentRecord.metadata?.event_id) {
         try {

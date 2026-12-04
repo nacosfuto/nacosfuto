@@ -4,6 +4,7 @@ import { FiUserCheck, FiExternalLink, FiCheckCircle } from 'react-icons/fi';
 import ScrollToTopLink from '../ScrollToTopLink';
 import { getEvents, fetchEventsFromSupabase } from '@nacos/supabase';
 import { getCloudinaryAssetUrl } from '@nacos/media';
+import { Reveal } from '@nacos/animations';
 
 const PLACEHOLDER_IMG = getCloudinaryAssetUrl('event_tech_day') || "https://res.cloudinary.com/a2mmcttn/image/upload/v1788569305/nacos/events/event_tech_day.jpg";
 
@@ -96,16 +97,16 @@ const UpcomingEvents = () => {
   return (
     <section className="py-20 bg-white dark:bg-[#041801] transition-colors duration-300">
       <div className="site-container">
-        <div className="text-center mb-12 max-w-3xl mx-auto">
+        <Reveal y={20} className="text-center mb-12 max-w-3xl mx-auto">
           <h2 className="text-3xl sm:text-4xl font-extrabold text-black dark:text-white tracking-tight mb-3">
             Featured <span className="text-[#138601] dark:text-[#4bd043]">Events</span>
           </h2>
           <p className="text-base text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl mx-auto">
             Explore department spotlight hackathons, technical conferences, conventions, and networking sessions.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Reveal staggerSelector=".featured-event-card" stagger={0.08} y={24} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {displayedEvents.map((event) => {
             const isPast = event.category === 'past';
             const regUrl = resolveRegistrationUrl(event);
@@ -115,7 +116,7 @@ const UpcomingEvents = () => {
             return (
               <div
                 key={event.id || event.slug}
-                className="group flex flex-col sm:flex-row rounded overflow-hidden border border-gray-200 dark:border-[#138601]/30 bg-white dark:bg-[#083002] shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] transform hover:-translate-y-1.5 transition-all duration-300"
+                className="featured-event-card group flex flex-col sm:flex-row rounded overflow-hidden border border-gray-200 dark:border-[#138601]/30 bg-white dark:bg-[#083002] shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] transform hover:-translate-y-1.5 transition-all duration-300"
               >
                 {/* Image Container */}
                 <div className="sm:w-2/5 h-52 sm:h-auto overflow-hidden relative bg-[#041801]">
@@ -215,7 +216,7 @@ const UpcomingEvents = () => {
               </div>
             );
           })}
-        </div>
+        </Reveal>
 
         <div className="mt-12 text-center">
           <ScrollToTopLink

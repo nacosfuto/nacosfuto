@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import gsap from 'gsap';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { prefersReducedMotion as getPrefersReducedMotion, MOTION_EASINGS } from '@nacos/animations';
 import { getOptimizedImageUrl } from '@nacos/media';
 import { 
   fetchPublishedHeroSlides, 
@@ -23,6 +25,7 @@ export const HeroCarousel = ({
   const [isHovered, setIsHovered] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const timerRef = useRef(null);
+  const heroTextRef = useRef(null);
 
   // Guarantee instant non-empty carousel on initial load
   const activeSlides = (slides && slides.length > 0) ? slides : CANONICAL_DEFAULT_HERO_SLIDES;
@@ -131,6 +134,30 @@ export const HeroCarousel = ({
   const headline = (currentSlide && currentSlide.heading && currentSlide.heading.trim()) || cmsContent.hero_headline;
   const subtext = (currentSlide && currentSlide.subtext && currentSlide.subtext.trim()) || cmsContent.hero_subtext;
 
+  // Coordinated GSAP hero text entrance on mount and slide transition
+  useEffect(() => {
+    const container = heroTextRef.current;
+    if (!container || prefersReducedMotion || getPrefersReducedMotion()) return undefined;
+    const ctx = gsap.context(() => {
+      const children = container.querySelectorAll('.hero-animate-item');
+      if (children.length > 0) {
+        gsap.fromTo(
+          children,
+          { opacity: 0, y: 18 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: MOTION_EASINGS.gsap,
+            clearProps: 'transform,opacity'
+          }
+        );
+      }
+    }, heroTextRef);
+    return () => ctx.revert();
+  }, [currentIndex, prefersReducedMotion]);
+
   return (
     <section
       className="relative flex min-h-[calc(100dvh-64px)] md:h-[calc(100vh-64px)] items-center justify-center overflow-hidden bg-gray-950 px-4 sm:px-6 focus:outline-hidden"
@@ -176,17 +203,17 @@ export const HeroCarousel = ({
       <div className="absolute inset-0 bg-black/25 z-1 pointer-events-none" />
 
       {/* ─── Overlayed Hero Content (Headline, Subtext, Optional CTA) ─── */}
-      <div className="relative z-10 text-center px-4 sm:px-6 max-w-4xl mx-auto flex flex-col items-center">
-        <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold text-white mb-4 sm:mb-6 drop-shadow-lg tracking-tight leading-[1.2] transition-all duration-500">
+      <div ref={heroTextRef} className="relative z-10 text-center px-4 sm:px-6 max-w-4xl mx-auto flex flex-col items-center">
+        <h1 className="hero-animate-item text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold text-white mb-4 sm:mb-6 drop-shadow-lg tracking-tight leading-[1.2] transition-all duration-500">
           {headline}
         </h1>
-        <p className="text-base sm:text-lg md:text-xl text-gray-100 max-w-2xl drop-shadow font-normal leading-relaxed text-center transition-all duration-500">
+        <p className="hero-animate-item text-base sm:text-lg md:text-xl text-gray-100 max-w-2xl drop-shadow font-normal leading-relaxed text-center transition-all duration-500">
           {subtext}
         </p>
 
         {/* Optional Slide-Specific Call to Action */}
         {currentSlide?.cta_text && currentSlide?.cta_link && (
-          <div className="mt-6 sm:mt-8 flex items-center justify-center gap-3">
+          <div className="hero-animate-item mt-6 sm:mt-8 flex items-center justify-center gap-3">
             <ScrollToTopLink
               to={currentSlide.cta_link}
               className="inline-flex items-center justify-center px-7 py-3 rounded-xl bg-[#138601] hover:bg-[#0f6c01] text-white font-bold text-sm sm:text-base shadow-xl hover:shadow-green-900/40 transition-all transform hover:-translate-y-0.5 cursor-pointer"

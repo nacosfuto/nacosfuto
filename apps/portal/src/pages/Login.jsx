@@ -4,7 +4,7 @@ import { getCloudinaryAssetUrl } from '@nacos/media';
 import { signInStudent } from '@nacos/supabase/auth';
 import { initAcademicSessionSync } from '@nacos/supabase';
 import logoDark from '../assets/full-logo-dark.png';
-import { AlertCircle, Eye, EyeOff, Loader, ArrowRight, CirclePower } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Loader, ArrowRight } from 'lucide-react';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -298,10 +298,7 @@ const Login = () => {
                   <span>Signing in...</span>
                 </>
               ) : (
-                <>
-                  <CirclePower className="w-4 h-4" />
-                  <span>Sign In to Student Portal</span>
-                </>
+                <span>Sign In to Student Portal</span>
               )}
             </button>
           </form>

@@ -224,8 +224,8 @@ export function CreateCoursePage() {
         setActiveTab("manage");
       } else {
         const newCourse = await db.createCourse({
-          creator_id: user?.id || "creator-1",
-          creator_name: user?.user_metadata?.full_name || user?.name || "NACOS Instructor",
+          creator_id: user?.id || "open-source",
+          creator_name: user?.user_metadata?.full_name || user?.name || "Open Source",
           title: title.trim(),
           description: description.trim(),
           level,
@@ -625,7 +625,7 @@ export function CreateCoursePage() {
 
   // 3. Approved Creator Studio & Course Management
   const myCourses = (allCourses || []).filter(c => 
-    c.creator_id === user?.id || c.creator_id === "creator-1" || c.creator_id === "creator-admin"
+    c.creator_id === user?.id
   );
 
   return (

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
+import { resolveUpskillSeo, applySeoMetadata } from '@nacos/config/seo';
 import { 
   Check, 
   Star, 
@@ -30,6 +31,7 @@ const slugify = (str) => {
 const CoursePreviewPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, isAuthenticated } = useAuthStore();
   const { 
     currentCourse, 
@@ -100,6 +102,12 @@ const CoursePreviewPage = () => {
       ]
     };
   }, [currentCourse, id]);
+
+  useEffect(() => {
+    if (currentCourse?.title) {
+      applySeoMetadata(resolveUpskillSeo(location.pathname, { course }));
+    }
+  }, [location.pathname, currentCourse?.id, currentCourse?.title, course]);
 
   const [isVerifiedInstructor, setIsVerifiedInstructor] = useState(() => 
     checkCreatorVerifiedSync(course.instructor_name || course.creator_name || course.creator_id)

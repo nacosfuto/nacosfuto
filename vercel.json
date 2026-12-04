@@ -1,6 +1,44 @@
 {
   "outputDirectory": "dist",
   "cleanUrls": false,
+  "headers": [
+    {
+      "source": "/(admin|portal-admin|upskill-admin|electra-admin|admin-hub|admin-portal|admin-gateway)(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
+      "source": "/verify/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
+      "source": "/portal/(dashboard|results|dues|courses|resources|resource-hub|profile|id-card|id|receipt|payment|notices|bulletin|events|forgot-password|verify|admin-hub|admin-portal|admin-gateway|admin-access)(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
+      "source": "/(id-card|id|receipt|dues)(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
+      "source": "/upskill-hub/(admin|my-learning|my-courses|my-workshops|profile|create-course|forgot-password)(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",
@@ -27,6 +65,10 @@
       "destination": "/admin/index.html"
     },
     {
+      "source": "/hackathons/the-agentic-build/apply",
+      "destination": "/seo-pages/website/hackathons--the-agentic-build--apply.html"
+    },
+    {
       "source": "/hackathons",
       "destination": "/hackathon.html"
     },
@@ -39,6 +81,14 @@
       "destination": "/portal/gateway-redirect.html"
     },
     {
+      "source": "/portal/register",
+      "destination": "/seo-pages/portal/register.html"
+    },
+    {
+      "source": "/portal/(dashboard|results|dues|courses|resources|resource-hub|profile|id-card|id|receipt|payment|notices|bulletin|events|forgot-password|verify|admin-hub|admin-portal|admin-gateway|admin-access)(.*)",
+      "destination": "/seo-pages/portal/private.html"
+    },
+    {
       "source": "/portal",
       "destination": "/portal/index.html"
     },
@@ -48,31 +98,47 @@
     },
     {
       "source": "/id-card",
-      "destination": "/portal/index.html"
+      "destination": "/seo-pages/portal/private.html"
     },
     {
       "source": "/id-card/((?!.*\\.).*)",
-      "destination": "/portal/index.html"
+      "destination": "/seo-pages/portal/private.html"
     },
     {
       "source": "/id/((?!.*\\.).*)",
-      "destination": "/portal/index.html"
+      "destination": "/seo-pages/portal/private.html"
     },
     {
       "source": "/receipt",
-      "destination": "/portal/index.html"
+      "destination": "/seo-pages/portal/private.html"
     },
     {
       "source": "/receipt/((?!.*\\.).*)",
-      "destination": "/portal/index.html"
+      "destination": "/seo-pages/portal/private.html"
     },
     {
       "source": "/dues",
-      "destination": "/portal/index.html"
+      "destination": "/seo-pages/portal/private.html"
     },
     {
       "source": "/dues/((?!.*\\.).*)",
-      "destination": "/portal/index.html"
+      "destination": "/seo-pages/portal/private.html"
+    },
+    {
+      "source": "/upskill-hub/courses",
+      "destination": "/seo-pages/upskill/courses.html"
+    },
+    {
+      "source": "/upskill-hub/workshops",
+      "destination": "/seo-pages/upskill/workshops.html"
+    },
+    {
+      "source": "/upskill-hub/resources",
+      "destination": "/seo-pages/upskill/resources.html"
+    },
+    {
+      "source": "/upskill-hub/(admin|my-learning|my-courses|my-workshops|profile|create-course|forgot-password)(.*)",
+      "destination": "/seo-pages/upskill/private.html"
     },
     {
       "source": "/upskill-hub",
@@ -83,6 +149,14 @@
       "destination": "/upskill-hub/index.html"
     },
     {
+      "source": "/upskill-admin",
+      "destination": "/upskill-admin/index.html"
+    },
+    {
+      "source": "/upskill-admin/((?!.*\\.).*)",
+      "destination": "/upskill-admin/index.html"
+    },
+    {
       "source": "/electra-admin",
       "destination": "/electra-admin/index.html"
     },
@@ -91,12 +165,160 @@
       "destination": "/electra-admin/index.html"
     },
     {
+      "source": "/electra/accreditation",
+      "destination": "/seo-pages/electra/accreditation.html"
+    },
+    {
+      "source": "/electra/contestants",
+      "destination": "/seo-pages/electra/contestants.html"
+    },
+    {
+      "source": "/electra/manifestos",
+      "destination": "/seo-pages/electra/manifestos.html"
+    },
+    {
+      "source": "/electra/results",
+      "destination": "/seo-pages/electra/results.html"
+    },
+    {
+      "source": "/electra/guidelines",
+      "destination": "/seo-pages/electra/guidelines.html"
+    },
+    {
+      "source": "/electra/where-to-vote",
+      "destination": "/seo-pages/electra/where-to-vote.html"
+    },
+    {
+      "source": "/electra/news-and-press",
+      "destination": "/seo-pages/electra/news-and-press.html"
+    },
+    {
+      "source": "/electra/(vote|ballot)",
+      "destination": "/seo-pages/electra/vote.html"
+    },
+    {
       "source": "/electra",
       "destination": "/electra/index.html"
     },
     {
       "source": "/electra/((?!.*\\.).*)",
       "destination": "/electra/index.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/seo-pages/website/about.html"
+    },
+    {
+      "source": "/about/nacos-executives",
+      "destination": "/seo-pages/website/about--nacos-executives.html"
+    },
+    {
+      "source": "/about/administration",
+      "destination": "/seo-pages/website/about--administration.html"
+    },
+    {
+      "source": "/about/anthems",
+      "destination": "/seo-pages/website/about--anthems.html"
+    },
+    {
+      "source": "/about/calendar",
+      "destination": "/seo-pages/website/about--calendar.html"
+    },
+    {
+      "source": "/about/gallery",
+      "destination": "/seo-pages/website/about--gallery.html"
+    },
+    {
+      "source": "/about/alumni",
+      "destination": "/seo-pages/website/about--alumni.html"
+    },
+    {
+      "source": "/academics",
+      "destination": "/seo-pages/website/academics.html"
+    },
+    {
+      "source": "/programs",
+      "destination": "/seo-pages/website/programs.html"
+    },
+    {
+      "source": "/admissions",
+      "destination": "/seo-pages/website/admissions.html"
+    },
+    {
+      "source": "/how-to-apply",
+      "destination": "/seo-pages/website/how-to-apply.html"
+    },
+    {
+      "source": "/admission-requirements",
+      "destination": "/seo-pages/website/admission-requirements.html"
+    },
+    {
+      "source": "/tuition-fees",
+      "destination": "/seo-pages/website/tuition-fees.html"
+    },
+    {
+      "source": "/news",
+      "destination": "/seo-pages/website/news.html"
+    },
+    {
+      "source": "/events",
+      "destination": "/seo-pages/website/events.html"
+    },
+    {
+      "source": "/resources",
+      "destination": "/seo-pages/website/resources.html"
+    },
+    {
+      "source": "/research",
+      "destination": "/seo-pages/website/research.html"
+    },
+    {
+      "source": "/campus-clubs",
+      "destination": "/seo-pages/website/campus-clubs.html"
+    },
+    {
+      "source": "/spiritual-life",
+      "destination": "/seo-pages/website/spiritual-life.html"
+    },
+    {
+      "source": "/yellow-pages",
+      "destination": "/seo-pages/website/yellow-pages.html"
+    },
+    {
+      "source": "/students",
+      "destination": "/seo-pages/website/students.html"
+    },
+    {
+      "source": "/campus-tour",
+      "destination": "/seo-pages/website/campus-tour.html"
+    },
+    {
+      "source": "/health-services",
+      "destination": "/seo-pages/website/health-services.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/seo-pages/website/contact.html"
+    },
+    {
+      "source": "/faqs",
+      "destination": "/seo-pages/website/faqs.html"
+    },
+    {
+      "source": "/report-emergency",
+      "destination": "/seo-pages/website/report-emergency.html"
+    },
+    {
+      "source": "/(admin-hub|admin-portal|admin-gateway)",
+      "destination": "/seo-pages/website/admin-hub.html"
+    },
+    {
+      "source": "/verify/id/((?!.*\\.).*)",
+      "destination": "/seo-pages/website/verify-id.html"
+    },
+    {
+      "source": "/(admission-portal|student-research|collaboration|research-facilities|research-grants|student-handbook|guidance-counselling|safety-alerts|careers-recruitment)",
+      "destination": "/seo-pages/website/placeholder.html"
     },
     {
       "source": "/((?!api/)(?!.*\\.).*)",

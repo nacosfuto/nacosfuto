@@ -60,6 +60,7 @@ import { storageService } from '@nacos/supabase/storageService';
 import { getAppUrls } from '@nacos/config/urls';
 import { getPortalAdminSession, logoutPortalAdmin } from '@nacos/auth';
 import { useTheme } from './context/ThemeContext';
+import { NacosAnimationProvider } from '@nacos/animations';
 import electraLogo from './assets/electra-logo.png';
 import ElectraAdminLogin from './components/ElectraAdminLogin';
 import ElectraVoterRollTab from './components/ElectraVoterRollTab';
@@ -760,6 +761,7 @@ export default function App() {
   }
 
   return (
+    <NacosAnimationProvider portal="admin">
     <div className="min-h-screen bg-[#f8fafc] dark:bg-[#041801] text-gray-900 dark:text-white flex flex-col font-sans selection:bg-[#138601] selection:text-white print:pl-0 transition-colors">
       
       {/* ─── Collapsed Vertical Icon Rail (Starts below header at top-16 sm:top-20) ─── */}
@@ -2796,5 +2798,6 @@ export default function App() {
       )}
 
     </div>
+    </NacosAnimationProvider>
   );
 }

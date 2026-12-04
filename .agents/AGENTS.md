@@ -18,3 +18,10 @@
 - **Prevent Schema Breakage**: Explicit column selection prevents PostgreSQL `42703` column-not-found errors, avoids caching obsolete table definitions, ensures schema resilience when columns evolve, and guards against over-fetching or leaking sensitive data.
 - **Specific Row & Column Targeting**: When retrieving single records or specific values, always target the explicit columns and use `.maybeSingle()` or `.single()` with targeted `.eq()` / `.or()` clauses rather than scanning universal tables.
 
+## Global Animation, Smooth Scrolling & Interaction Rules (`@nacos/animations`)
+- **Centralized Architecture Only**: All smooth scrolling, scroll-triggered reveals, page transitions, and modal/drawer animations MUST use `@nacos/animations` (`packages/animations/src`) as documented in `docs/ANIMATIONS.md` and `docs/PORTAL_ARCHITECTURE.md`. Never create ad-hoc `new Lenis()` instances or scatter conflicting global GSAP configurations in individual components.
+- **Clear Library Boundaries**: Use **Lenis** strictly via `NacosAnimationProvider`, **GSAP + ScrollTrigger** for coordinated public-site hero/scroll reveals, and **Framer Motion** for component-level UI transitions (modals, drawers, dropdowns, tabs, accordions). Never animate the same element with both GSAP and Framer Motion.
+- **Preserve Native Scrolling Where Required**: Never enable Lenis smooth scrolling on administrative dashboards (`website-admin`, `portal-admin`, `upskill-admin`, `electra-admin`), the Electoral voting portal (`electra`), the Student Portal (`portal`), the Upskill Course Player (`/courses/:id/learn`), modals (`[role="dialog"]`, `[data-lenis-prevent]`), or nested scrollable tables/containers.
+- **Never Block Critical Flows & Respect Reduced Motion**: Do not alter election voting/verification logic, course enrolment/progress/playback, auth guards, or payment flows with animations, and always respect `prefers-reduced-motion`.
+
+

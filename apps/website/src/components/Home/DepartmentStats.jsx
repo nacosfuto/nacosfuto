@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { FaGraduationCap, FaUsers, FaChalkboardTeacher, FaAward } from 'react-icons/fa';
+import { Reveal } from '@nacos/animations';
 
 const stats = [
     {
@@ -60,7 +61,7 @@ const StatCard = ({ icon, value, suffix, label, description, delay, isVisible })
 
     return (
         <div
-            className="group relative flex flex-col items-center text-center p-6 sm:p-7 md:p-8 rounded-2xl bg-white dark:bg-[#083002] border border-gray-150 dark:border-[#138601]/30 shadow-sm hover:shadow-xl hover:border-[#138601]/40 transform hover:-translate-y-1.5 transition-all duration-300"
+            className="stat-card group relative flex flex-col items-center text-center p-6 sm:p-7 md:p-8 rounded-2xl bg-white dark:bg-[#083002] border border-gray-150 dark:border-[#138601]/30 shadow-sm hover:shadow-xl hover:border-[#138601]/40 transform hover:-translate-y-1.5 transition-all duration-300"
             style={{ transitionDelay: `${delay}ms` }}
         >
             {/* Glowing icon */}
@@ -118,17 +119,17 @@ const DepartmentStats = () => {
         >
             <div className="site-container w-full flex flex-col justify-center my-auto">
                 {/* Section Header */}
-                <div className="text-center mb-8 sm:mb-10 md:mb-12">
+                <Reveal y={20} className="text-center mb-8 sm:mb-10 md:mb-12">
                     <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight mb-2 sm:mb-3 text-black dark:text-white">
                         Department at a <span className="text-[#138601] dark:text-[#4bd043]">Glance</span>
                     </h2>
                     <p className="text-xs sm:text-sm md:text-base text-gray-700 dark:text-gray-300 max-w-xl mx-auto leading-relaxed">
                         Key metrics defining four decades of computing excellence at FUTO.
                     </p>
-                </div>
+                </Reveal>
 
                 {/* Stats Grid - Balanced 3 Columns */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-8 max-w-5xl mx-auto w-full">
+                <Reveal staggerSelector=".stat-card" stagger={0.08} y={24} className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-8 max-w-5xl mx-auto w-full">
                     {stats.map((stat, index) => (
                         <StatCard
                             key={stat.label}
@@ -137,7 +138,7 @@ const DepartmentStats = () => {
                             isVisible={isVisible}
                         />
                     ))}
-                </div>
+                </Reveal>
             </div>
         </section>
     );

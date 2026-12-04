@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { ThemeProvider } from './context/ThemeContext';
+import { NacosAnimationProvider, PageTransition } from '@nacos/animations';
 
 import AdminLogin from './pages/AdminLogin';
 const AdminDashboard = React.lazy(() => import('./pages/AdminDashboard'));
@@ -131,7 +132,9 @@ function App() {
           theme="colored"
         />
         <BrowserRouter basename={isNestedUnderAdmin ? '/admin' : '/'}>
+          <NacosAnimationProvider portal="admin">
           <React.Suspense fallback={<LoadingFallback />}>
+            <PageTransition portal="admin">
             <Routes>
               {/* Authentication */}
               <Route path="/login" element={<AdminLogin />} />
@@ -194,7 +197,9 @@ function App() {
             {/* Fallback */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </PageTransition>
         </React.Suspense>
+        </NacosAnimationProvider>
       </BrowserRouter>
     </ThemeProvider>
     </ErrorBoundary>

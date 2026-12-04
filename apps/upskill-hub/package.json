@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@nacos/animations": "*",
     "@google/genai": "^1.40.0",
     "@nacos/auth": "*",
     "@nacos/config": "*",

@@ -1,5 +1,7 @@
 import React from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { X, Users, AlertCircle } from 'lucide-react';
+import { modalBackdropVariants, modalDialogVariants } from '@nacos/animations';
 import { markNoticeDismissed } from '@nacos/supabase';
 
 /**
@@ -8,8 +10,6 @@ import { markNoticeDismissed } from '@nacos/supabase';
  * Styled precisely to institutional academic portal standard.
  */
 export default function NoticeModal({ notice, isOpen, onClose }) {
-  if (!isOpen || !notice) return null;
-
   const handleClose = () => {
     if (notice?.id) {
       markNoticeDismissed(notice.id);
@@ -20,26 +20,37 @@ export default function NoticeModal({ notice, isOpen, onClose }) {
   };
 
   // Split content into clean paragraphs
-  const paragraphs = String(notice.content || '')
+  const paragraphs = String(notice?.content || '')
     .split(/\n\s*\n|\n/)
     .map(p => p.trim())
     .filter(Boolean);
 
-  const audienceText = (notice.target_audience || 'ALL STUDENTS').toUpperCase();
+  const audienceText = (notice?.target_audience || 'ALL STUDENTS').toUpperCase();
 
   return (
-    <div 
-      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200"
-      onClick={handleClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="notice-modal-title"
-    >
-      {/* Modal Container */}
-      <div 
-        className="bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 rounded-lg shadow-2xl w-full max-w-2xl overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col text-left"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AnimatePresence>
+      {isOpen && notice && (
+        <motion.div
+          variants={modalBackdropVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          data-lenis-prevent="true"
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6"
+          onClick={handleClose}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="notice-modal-title"
+        >
+          {/* Modal Container */}
+          <motion.div
+            variants={modalDialogVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 rounded-lg shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col text-left"
+            onClick={(e) => e.stopPropagation()}
+          >
         {/* Modal Top Header Bar */}
         <div className="border-b border-gray-200 dark:border-[#138601]/25 px-6 py-4 flex items-center justify-between bg-white dark:bg-[#062402]">
           <h2 id="notice-modal-title" className="text-base font-bold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
@@ -120,7 +131,9 @@ export default function NoticeModal({ notice, isOpen, onClose }) {
             Acknowledge & Close
           </button>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

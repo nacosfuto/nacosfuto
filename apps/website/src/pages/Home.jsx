@@ -13,6 +13,7 @@ import QuickHelpCTA from "../components/Home/QuickHelpCTA";
 import TechTeamSection from "../components/TechTeamSection";
 import Footer from "../components/Footer";
 import HeroCarousel from "../components/Home/HeroCarousel";
+import { Reveal } from "@nacos/animations";
 
 const alumniHomeImg = getCloudinaryAssetUrl('alumni_home') || "https://res.cloudinary.com/a2mmcttn/image/upload/v1788569286/nacos/alumni/alumni_home.jpg";
 
@@ -82,7 +83,7 @@ const Home = () => {
 
         {/* 7. Alumni Section */}
         <section className="py-20 bg-white dark:bg-[#041801] text-black dark:text-white transition-colors duration-300">
-          <div className="site-container text-center">
+          <Reveal y={24} className="site-container text-center">
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-3 text-black dark:text-white">
               Our Alumni <span className="text-[#138601] dark:text-[#4bd043]">Network</span>
             </h2>
@@ -97,7 +98,7 @@ const Home = () => {
                 </ScrollToTopLink>
               </div>
             </div>
-          </div>
+          </Reveal>
         </section>
 
         {/* 8. Quick Help CTA */}

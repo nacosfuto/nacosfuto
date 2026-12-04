@@ -28,13 +28,13 @@ const Footer = () => {
               Empowering the next generation of computer scientists through excellence in teaching, innovative research, and tech leadership.
             </p>
             <div className="flex space-x-3">
-              <a href="#" className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-[#138601] hover:text-white transition-all">
+              <a href="https://facebook.com/nacosfuto" target="_blank" rel="noopener noreferrer" aria-label="NACOS FUTO Facebook" className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-[#138601] hover:text-white transition-all">
                 <FaFacebook size={16} />
               </a>
-              <a href="#" className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-[#138601] hover:text-white transition-all">
+              <a href="https://twitter.com/nacosfuto" target="_blank" rel="noopener noreferrer" aria-label="NACOS FUTO X (Twitter)" className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-[#138601] hover:text-white transition-all">
                 <FaTwitter size={16} />
               </a>
-              <a href="https://www.instagram.com/nacosfuto?igsh=MTJpcnk3Zzdqcmh6dA==" target="_blank" rel="noopener noreferrer" className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-[#138601] hover:text-white transition-all">
+              <a href="https://www.instagram.com/nacosfuto?igsh=MTJpcnk3Zzdqcmh6dA==" target="_blank" rel="noopener noreferrer" aria-label="NACOS FUTO Instagram" className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-[#138601] hover:text-white transition-all">
                 <FaInstagram size={16} />
               </a>
               <a href="https://www.linkedin.com/company/nigeria-association-of-computing-students-futo-chapter/" target="_blank" rel="noopener noreferrer" aria-label="NACOS FUTO LinkedIn" className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-[#138601] hover:text-white transition-all">

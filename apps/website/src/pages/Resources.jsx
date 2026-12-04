@@ -39,6 +39,7 @@ import {
   supabase
 } from '@nacos/supabase';
 import { getAppUrls } from '@nacos/config/urls';
+import { resolveWebsiteSeo, applySeoMetadata } from '@nacos/config/seo';
 
 // Pure real-time resource catalog connected to Supabase & Backblaze B2
 
@@ -141,6 +142,18 @@ const Resources = ({ isPreviewPage = false }) => {
       console.warn('Error reading auth hash session:', e);
     }
   }, []);
+
+  // Dynamic SEO metadata for resource preview route
+  useEffect(() => {
+    if (isPreviewRoute && routeResourceId) {
+      applySeoMetadata(
+        resolveWebsiteSeo(location.pathname, {
+          resource: activePreviewResource,
+          notFound: previewNotFound
+        })
+      );
+    }
+  }, [isPreviewRoute, routeResourceId, location.pathname, activePreviewResource, previewNotFound]);
 
   // Synchronize route parameter with active resource preview (supports direct URL, refresh & browser Back/Forward)
   useEffect(() => {

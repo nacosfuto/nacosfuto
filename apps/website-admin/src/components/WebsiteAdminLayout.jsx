@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { dropdownVariants } from '@nacos/animations';
 import { 
   LayoutDashboard, 
   Image as ImageIcon, 
@@ -293,8 +295,15 @@ export const WebsiteAdminLayout = ({ children, title, subtitle }) => {
               </button>
 
               {/* Notification Popover */}
-              {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 shadow-2xl z-50 overflow-hidden font-sans">
+              <AnimatePresence>
+                {notifOpen && (
+                  <motion.div
+                    variants={dropdownVariants}
+                    initial="hidden"
+                    animate="visible"
+                    exit="exit"
+                    className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 shadow-2xl z-50 overflow-hidden font-sans"
+                  >
                   <div className="p-3.5 border-b border-gray-100 dark:border-[#138601]/30 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Bell className="w-4 h-4 text-[#138601] dark:text-[#4bd043]" />
@@ -368,8 +377,9 @@ export const WebsiteAdminLayout = ({ children, title, subtitle }) => {
                       ))
                     )}
                   </div>
-                </div>
-              )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             {/* Main Portal Dynamic Link */}
@@ -428,13 +438,19 @@ export const WebsiteAdminLayout = ({ children, title, subtitle }) => {
       </header>
 
       {/* ─── Off-Canvas Navigation Sidebar Drawer & Backdrop ─── */}
-      {sidebarOpen && (
-        <div 
-          className="fixed inset-x-0 top-16 bottom-0 z-40 bg-black/50 backdrop-blur-xs transition-opacity duration-200 print:hidden"
-          onClick={() => setSidebarOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+      <AnimatePresence>
+        {sidebarOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            className="fixed inset-x-0 top-16 bottom-0 z-40 bg-black/50 backdrop-blur-xs print:hidden"
+            onClick={() => setSidebarOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+      </AnimatePresence>
 
       <aside
         className={`fixed top-16 left-0 bottom-0 z-40 w-72 sm:w-80 max-w-[85vw] flex flex-col justify-between overflow-y-auto sidebar-scroll transition-transform duration-300 ease-in-out print:hidden ${

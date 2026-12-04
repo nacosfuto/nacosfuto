@@ -93,7 +93,7 @@ const Receipt = () => {
         if (!dbPayment && supabase && cleanMatric && isDuesType) {
           const { data: dRow } = await supabase
             .from('departmental_dues')
-            .select('id, student_id, registration_number, session, academic_session, level, amount, status, reference, paid_at, created_at')
+            .select('id, registration_number, session, amount, status, reference, paid_at, created_at')
             .eq('registration_number', cleanMatric)
             .order('created_at', { ascending: false })
             .limit(1)
@@ -101,7 +101,7 @@ const Receipt = () => {
           if (dRow) {
             let duesFee = Number(dRow.amount);
             if (!duesFee || isNaN(duesFee)) {
-              const liveDuesSettings = await getDepartmentalDuesFee(dRow.academic_session);
+              const liveDuesSettings = await getDepartmentalDuesFee(dRow.session);
               duesFee = Number(liveDuesSettings?.dues_amount) || 0;
             }
             dbPayment = {

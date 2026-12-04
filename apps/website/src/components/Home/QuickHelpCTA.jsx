@@ -1,12 +1,13 @@
 import React from 'react';
 import { FiHelpCircle, FiMail, FiArrowRight } from 'react-icons/fi';
 import ScrollToTopLink from '../ScrollToTopLink';
+import { Reveal } from '@nacos/animations';
 
 const QuickHelpCTA = () => {
     return (
         <section className="py-16 transition-colors duration-300 bg-[#f8f9fa] dark:bg-[#061e02] border-t border-gray-200/80 dark:border-[#138601]/25">
             <div className="max-w-5xl mx-auto padding-global">
-                <div className="relative overflow-hidden rounded p-8 md:p-10 flex flex-col md:flex-row items-center justify-between gap-6 border bg-white dark:bg-[#083002] border-gray-200 dark:border-[#138601]/30 shadow-sm">
+                <Reveal y={20} className="relative overflow-hidden rounded p-8 md:p-10 flex flex-col md:flex-row items-center justify-between gap-6 border bg-white dark:bg-[#083002] border-gray-200 dark:border-[#138601]/30 shadow-sm">
                     
                     {/* Content */}
                     <div className="relative flex items-start gap-4 flex-1">
@@ -41,7 +42,7 @@ const QuickHelpCTA = () => {
                             <span>View FAQs</span>
                         </ScrollToTopLink>
                     </div>
-                </div>
+                </Reveal>
             </div>
         </section>
     );

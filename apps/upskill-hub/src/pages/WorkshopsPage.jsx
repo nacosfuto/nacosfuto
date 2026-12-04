@@ -64,8 +64,8 @@ export function WorkshopsPage() {
 
     const created = {
       id: `ws-${Date.now()}`,
-      creator_id: user?.id || 'creator-1',
-      creator_name: newWorkshop.instructor || user?.user_metadata?.full_name || 'NACOS Instructor',
+      creator_id: user?.id || 'open-source',
+      creator_name: newWorkshop.instructor || user?.user_metadata?.full_name || 'Open Source',
       title: newWorkshop.title,
       description: newWorkshop.description || 'Hands-on live engineering workshop and mentor office hours.',
       is_live_workshop: true,

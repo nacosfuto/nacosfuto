@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Routes, Route, Link, useNavigate } from 'react-router-dom';
+import { Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
+import { resolveElectraSeo, applySeoMetadata } from '@nacos/config/seo';
 import ElectraNavbar from './components/ElectraNavbar';
 import ManifestoModal from './components/ManifestoModal';
 import BallotVotingModal from './components/BallotVotingModal';
@@ -18,6 +19,7 @@ import {
   getVoterBallot 
 } from '@nacos/supabase/electraService';
 import { getAppUrls } from '@nacos/config/urls';
+import { NacosAnimationProvider, PageTransition } from '@nacos/animations';
 import { Vote, ShieldCheck, Lock, CheckCircle2, ChevronRight } from 'lucide-react';
 
 const VOTER_SESSION_KEY = 'nacos_electra_voter_session';
@@ -83,6 +85,17 @@ export class ElectraErrorBoundary extends React.Component {
     }
     return this.props.children;
   }
+}
+
+function ElectraSEOHandler({ election }) {
+  const location = useLocation();
+
+  useEffect(() => {
+    const seo = resolveElectraSeo(location.pathname, { election });
+    applySeoMetadata(seo);
+  }, [location.pathname, election]);
+
+  return null;
 }
 
 export default function App() {
@@ -178,8 +191,9 @@ export default function App() {
   );
 
   return (
+    <NacosAnimationProvider portal="electra">
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col font-sans selection:bg-[#138601] selection:text-white">
-      
+      <ElectraSEOHandler election={election} />
       {/* Top Navbar */}
       <ElectraNavbar
         voter={voter}
@@ -189,6 +203,7 @@ export default function App() {
 
       {/* Main Page Content */}
       <main className="flex-1">
+        <PageTransition portal="electra">
         <Routes>
           <Route path="/" element={renderHome()} />
           <Route path="/electra" element={renderHome()} />
@@ -224,6 +239,7 @@ export default function App() {
           <Route path="/electra/news" element={<NewsPressPage />} />
           <Route path="*" element={renderHome()} />
         </Routes>
+        </PageTransition>
       </main>
 
       {/* Global Modals */}
@@ -257,5 +273,6 @@ export default function App() {
         }}
       />
     </div>
+    </NacosAnimationProvider>
   );
 }

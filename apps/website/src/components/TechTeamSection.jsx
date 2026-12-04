@@ -1,6 +1,7 @@
 import React from 'react';
 import { FiArrowRight } from 'react-icons/fi';
 import { getCloudinaryAssetUrl } from '@nacos/media';
+import { Reveal } from '@nacos/animations';
 
 const TechTeamSection = () => {
     const team = [
@@ -33,18 +34,20 @@ const TechTeamSection = () => {
     return (
         <section className="py-20 bg-white dark:bg-[#041801] border-t border-[#138601]/20 dark:border-[#138601]/30 transition-colors duration-300">
             <div className="site-container text-center">
-                <h2 className="text-3xl sm:text-4xl font-extrabold text-black dark:text-white mb-3 tracking-tight leading-tight">
-                    Developed by the <span className="text-[#138601] dark:text-[#4bd043]">ICT Team</span>
-                </h2>
-                <p className="text-base text-gray-700 dark:text-gray-300 max-w-2xl mx-auto mb-12 leading-relaxed">
-                    Built with passion by the NACOS Synergy ICT Team 2025/2026.
-                </p>
+                <Reveal y={20}>
+                    <h2 className="text-3xl sm:text-4xl font-extrabold text-black dark:text-white mb-3 tracking-tight leading-tight">
+                        Developed by the <span className="text-[#138601] dark:text-[#4bd043]">ICT Team</span>
+                    </h2>
+                    <p className="text-base text-gray-700 dark:text-gray-300 max-w-2xl mx-auto mb-12 leading-relaxed">
+                        Built with passion by the NACOS Synergy ICT Team 2025/2026.
+                    </p>
+                </Reveal>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto justify-items-center">
+                <Reveal staggerSelector=".team-card" stagger={0.07} y={24} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto justify-items-center">
                     {team.map((member, index) => (
                         <div
                             key={index}
-                            className="w-full max-w-[280px] rounded-2xl overflow-hidden border border-gray-200 dark:border-[#138601]/30 bg-white dark:bg-[#083002] shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] transform hover:-translate-y-1.5 transition-all duration-300 relative flex flex-col justify-between"
+                            className="team-card w-full max-w-[280px] rounded-2xl overflow-hidden border border-gray-200 dark:border-[#138601]/30 bg-white dark:bg-[#083002] shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] transform hover:-translate-y-1.5 transition-all duration-300 relative flex flex-col justify-between"
                         >
                             {/* Top abstract gradient mesh */}
                             <div className="h-16 w-full bg-gradient-to-r from-[#138601]/30 via-[#3db92c]/40 to-[#083002]/30 relative">
@@ -89,7 +92,7 @@ const TechTeamSection = () => {
                             </div>
                         </div>
                     ))}
-                </div>
+                </Reveal>
             </div>
         </section>
     );

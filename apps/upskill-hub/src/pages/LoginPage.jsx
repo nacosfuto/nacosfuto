@@ -1,15 +1,23 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Lock, Mail, ArrowRight, AlertCircle, ShieldCheck, CirclePower, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { Lock, Mail, ArrowRight, AlertCircle, ShieldCheck, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import { authService } from '../services/authService';
 import { supabase } from '@nacos/supabase';
 import { getAppUrls } from '@nacos/config/urls';
-import upskillLogo from '../assets/upskill-full-logo.png';
+import { useTheme } from '../context/ThemeContext';
+import { getCloudinaryAssetUrl } from '@nacos/media';
+import logoLight from '../assets/full-logo-light.png';
+import logoDark from '../assets/full-logo-dark.png';
 
 const LoginPage = ({ initialForgotPassword = false }) => {
   const navigate = useNavigate();
   const { login } = useAuthStore();
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+  const logoSrc = isDark
+    ? (getCloudinaryAssetUrl('full-logo-dark') || logoDark)
+    : (getCloudinaryAssetUrl('full-logo-light') || logoLight);
 
   const [isForgotPassword, setIsForgotPassword] = useState(initialForgotPassword);
   const [identifier, setIdentifier] = useState('');
@@ -112,27 +120,27 @@ const LoginPage = ({ initialForgotPassword = false }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#000000] text-white flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#000000] text-gray-900 dark:text-white flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 transition-colors">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-4">
         
         {/* Official Brand Logo */}
         <Link to="/" className="inline-block group">
           <img 
-            src={upskillLogo} 
+            src={logoSrc} 
             alt="NACOS FUTO Upskill Hub" 
             className="h-10 md:h-12 w-auto object-contain mx-auto group-hover:scale-105 transition-transform" 
           />
         </Link>
 
-        <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+        <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-gray-900 dark:text-white">
           {isForgotPassword ? (
-            <>Reset Your <span className="text-[#1d72fe]">Password</span></>
+            <>Reset Your <span className="text-[#0056D2]">Password</span></>
           ) : (
-            <>Sign In to <span className="text-[#1d72fe]">Upskill Hub</span></>
+            <>Sign In to <span className="text-[#0056D2]">Upskill Hub</span></>
           )}
         </h2>
         
-        <p className="text-xs sm:text-sm text-blue-100/80">
+        <p className="text-xs sm:text-sm text-gray-600 dark:text-blue-100/80">
           {isForgotPassword
             ? 'Enter your Registration Number or Email to recover access'
             : 'Open Source Learning Platform · Free for All Students & Tech Learners'}
@@ -140,22 +148,22 @@ const LoginPage = ({ initialForgotPassword = false }) => {
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-[#07101e] py-8 px-6 sm:px-10 border border-[#0056D2]/30 rounded-2xl shadow-2xl space-y-6">
+        <div className="bg-white dark:bg-[#07101e] py-8 px-6 sm:px-10 border border-gray-200 dark:border-[#0056D2]/30 rounded-2xl shadow-xl dark:shadow-2xl space-y-6 transition-colors">
           
           {/* FORGOT PASSWORD FORM */}
           {isForgotPassword ? (
             <div className="space-y-4">
               {resetError && (
-                <div className="p-4 rounded-xl text-xs bg-red-950/40 border border-red-500/40 text-red-200 flex items-start gap-2.5">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />
+                <div className="p-4 rounded-xl text-xs bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-500/40 text-red-700 dark:text-red-200 flex items-start gap-2.5">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-500 dark:text-red-400" />
                   <p className="font-semibold">{resetError}</p>
                 </div>
               )}
 
               {resetSuccess ? (
                 <div className="space-y-4">
-                  <div className="p-4 rounded-xl text-xs bg-emerald-950/40 border border-emerald-500/50 text-emerald-200 flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
+                  <div className="p-4 rounded-xl text-xs bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-500/50 text-emerald-800 dark:text-emerald-200 flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
                     <p className="leading-relaxed">{resetSuccess}</p>
                   </div>
 
@@ -175,7 +183,7 @@ const LoginPage = ({ initialForgotPassword = false }) => {
               ) : (
                 <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1.5">
+                    <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1.5">
                       Reg Number or Email
                     </label>
                     <div className="relative">
@@ -186,10 +194,10 @@ const LoginPage = ({ initialForgotPassword = false }) => {
                         onChange={(e) => setResetIdentifier(e.target.value)}
                         placeholder="e.g. 2021123456 or student@nacosfuto.org"
                         required
-                        className="w-full pl-10 pr-4 py-2.5 bg-[#000000] border border-[#0056D2]/40 rounded-xl text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-[#0056D2]"
+                        className="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-[#000000] border border-gray-300 dark:border-[#0056D2]/40 rounded-xl text-xs sm:text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#0056D2] focus:bg-white dark:focus:bg-[#000000]"
                       />
                     </div>
-                    <span className="text-[10px] text-gray-400 mt-1 block">
+                    <span className="text-[10px] text-gray-500 dark:text-gray-400 mt-1 block">
                       NACOS scholars can enter their departmental Matric number.
                     </span>
                   </div>
@@ -197,7 +205,7 @@ const LoginPage = ({ initialForgotPassword = false }) => {
                   <button
                     type="submit"
                     disabled={resetLoading}
-                    className="w-full py-3 px-4 rounded-xl bg-[#0056D2] hover:bg-[#0043aa] text-white text-xs sm:text-sm font-bold shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-2"
+                    className="w-full py-3 px-4 rounded-xl bg-[#0056D2] hover:bg-[#0043aa] text-white text-xs sm:text-sm font-bold shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-2"
                   >
                     {resetLoading ? (
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -217,7 +225,7 @@ const LoginPage = ({ initialForgotPassword = false }) => {
                         setResetError('');
                         setResetSuccess('');
                       }}
-                      className="text-xs text-gray-400 hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                      className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white inline-flex items-center gap-1 cursor-pointer"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
                       <span>Back to Sign In</span>
@@ -232,14 +240,14 @@ const LoginPage = ({ initialForgotPassword = false }) => {
               {error && (
                 <div className={`p-4 rounded-xl text-xs flex items-start gap-2.5 border ${
                   isNacosAccountPrompt 
-                    ? 'bg-amber-950/40 border-amber-500/50 text-amber-200' 
-                    : 'bg-red-950/40 border-red-500/40 text-red-200'
+                    ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-500/50 text-amber-800 dark:text-amber-200' 
+                    : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-500/40 text-red-700 dark:text-red-200'
                 }`}>
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-500 dark:text-amber-400" />
                   <div className="space-y-1">
                     <p className="font-semibold">{error}</p>
                     {isNacosAccountPrompt && (
-                      <p className="text-[11px] text-amber-300/80">
+                      <p className="text-[11px] text-amber-700 dark:text-amber-300/80">
                         Tip: NACOS students can use their portal credentials or click Forgot Password to recover.
                       </p>
                     )}
@@ -249,7 +257,7 @@ const LoginPage = ({ initialForgotPassword = false }) => {
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1.5">
                     Reg Number or Email
                   </label>
                   <div className="relative">
@@ -260,17 +268,17 @@ const LoginPage = ({ initialForgotPassword = false }) => {
                       onChange={(e) => setIdentifier(e.target.value)}
                       placeholder="e.g. 2021123456 or student@nacosfuto.org"
                       required
-                      className="w-full pl-10 pr-4 py-2.5 bg-[#000000] border border-[#0056D2]/40 rounded-xl text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-[#0056D2]"
+                      className="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-[#000000] border border-gray-300 dark:border-[#0056D2]/40 rounded-xl text-xs sm:text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#0056D2] focus:bg-white dark:focus:bg-[#000000]"
                     />
                   </div>
-                  <span className="text-[10px] text-gray-400 mt-1 block">
+                  <span className="text-[10px] text-gray-500 dark:text-gray-400 mt-1 block">
                     NACOS scholars can use their Matric / Reg number.
                   </span>
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider">
+                    <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
                       Password
                     </label>
                     <button
@@ -282,7 +290,7 @@ const LoginPage = ({ initialForgotPassword = false }) => {
                         setResetIdentifier(identifier);
                         setIsForgotPassword(true);
                       }}
-                      className="text-[11px] text-[#1d72fe] hover:underline cursor-pointer"
+                      className="text-[11px] text-[#0056D2] hover:underline cursor-pointer font-medium"
                     >
                       Forgot Password?
                     </button>
@@ -295,7 +303,7 @@ const LoginPage = ({ initialForgotPassword = false }) => {
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
                       required
-                      className="w-full pl-10 pr-4 py-2.5 bg-[#000000] border border-[#0056D2]/40 rounded-xl text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-[#0056D2]"
+                      className="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-[#000000] border border-gray-300 dark:border-[#0056D2]/40 rounded-xl text-xs sm:text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#0056D2] focus:bg-white dark:focus:bg-[#000000]"
                     />
                   </div>
                 </div>
@@ -303,30 +311,27 @@ const LoginPage = ({ initialForgotPassword = false }) => {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-3 px-4 rounded-xl bg-[#0056D2] hover:bg-[#0043aa] text-white text-xs sm:text-sm font-bold shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-2"
+                  className="w-full py-3 px-4 rounded-xl bg-[#0056D2] hover:bg-[#0043aa] text-white text-xs sm:text-sm font-bold shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-2"
                 >
                   {isLoading ? (
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                   ) : (
-                    <>
-                      <span>Sign In to Learning Dashboard</span>
-                      <CirclePower className="w-4 h-4" />
-                    </>
+                    <span>Sign In to Learning Dashboard</span>
                   )}
                 </button>
               </form>
 
-              <div className="pt-4 border-t border-[#0056D2]/20 text-center space-y-3 text-xs text-gray-400">
+              <div className="pt-4 border-t border-gray-200 dark:border-[#0056D2]/20 text-center space-y-3 text-xs text-gray-600 dark:text-gray-400">
                 <p>
                   New learner or external student?{' '}
-                  <Link to="/sign-up" className="font-bold text-[#1d72fe] hover:underline">
+                  <Link to="/sign-up" className="font-bold text-[#0056D2] hover:underline">
                     Create Free Account
                   </Link>
                 </p>
                 
                 <p className="text-[11px]">
                   Want to visit the main student portal?{' '}
-                  <a href={getAppUrls().portal} target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white underline">
+                  <a href={getAppUrls().portal} target="_blank" rel="noreferrer" className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white underline">
                     Go to NACOS Portal
                   </a>
                 </p>

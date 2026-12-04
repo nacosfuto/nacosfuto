@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { MOTION_EASINGS } from '@nacos/animations';
 import { 
   CirclePower, 
   Menu,
@@ -131,17 +133,29 @@ export default function ElectraNavbar({ voter, onDisconnect }) {
       </div>
 
       {/* Mobile Drawer Menu as an Overlay (does not push down page content) */}
-      {mobileMenuOpen && (
-        <>
-          {/* Backdrop Overlay */}
-          <div 
-            className="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-40 lg:hidden transition-opacity"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-hidden="true"
-          />
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <>
+            {/* Backdrop Overlay */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              className="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-40 lg:hidden"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-hidden="true"
+            />
 
-          {/* Floating Dropdown Overlay */}
-          <div className="absolute top-full left-0 right-0 w-full bg-white/98 backdrop-blur-md border-b border-slate-200 px-4 pt-3 pb-6 space-y-3 shadow-2xl z-50 lg:hidden animate-in fade-in slide-in-from-top-2 duration-200 max-h-[calc(100vh-120px)] overflow-y-auto">
+            {/* Floating Dropdown Overlay */}
+            <motion.div
+              data-lenis-prevent="true"
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2, ease: MOTION_EASINGS.framer }}
+              className="absolute top-full left-0 right-0 w-full bg-white/98 backdrop-blur-md border-b border-slate-200 px-4 pt-3 pb-6 space-y-3 shadow-2xl z-50 lg:hidden max-h-[calc(100vh-120px)] overflow-y-auto"
+            >
             <nav className="space-y-1">
               {navLinks.map((link) => (
                 <Link
@@ -174,9 +188,10 @@ export default function ElectraNavbar({ voter, onDisconnect }) {
                 </button>
               </div>
             )}
-          </div>
-        </>
-      )}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { modalBackdropVariants, modalDialogVariants } from '@nacos/animations';
 import { 
   X, 
   FileText, 
@@ -15,10 +17,9 @@ import {
 } from 'lucide-react';
 
 export default function ManifestoModal({ contestant, isOpen, onClose, onSelectVote }) {
-  if (!isOpen || !contestant) return null;
-
   // Resolve document URL from all supported storage providers (Backblaze B2, Cloudinary, Supabase)
   const resolveDocUrl = () => {
+    if (!contestant) return null;
     // 1. If explicit B2 storage key is stored on contestant, use authenticated preview proxy
     if (contestant.manifestoStorageKey) {
       return `/api/preview?key=${encodeURIComponent(contestant.manifestoStorageKey)}`;
@@ -60,22 +61,22 @@ export default function ManifestoModal({ contestant, isOpen, onClose, onSelectVo
   const hasDocument = Boolean(documentUrl);
 
   // Extract storage key for dedicated download endpoint if applicable
-  const storageKey = contestant.manifestoStorageKey || 
+  const storageKey = contestant?.manifestoStorageKey || 
     (documentUrl && documentUrl.includes('key=') ? new URL(documentUrl, 'http://localhost').searchParams.get('key') : null) ||
-    (contestant.manifestoPdfUrl && contestant.manifestoPdfUrl.includes('/file/nacos-resources/') 
+    (contestant?.manifestoPdfUrl && contestant.manifestoPdfUrl.includes('/file/nacos-resources/') 
       ? contestant.manifestoPdfUrl.split('/file/nacos-resources/')[1] 
       : null);
 
   const downloadUrl = storageKey 
-    ? `/api/download?key=${encodeURIComponent(storageKey)}&name=${encodeURIComponent((contestant.name || 'Candidate') + '_Manifesto.pdf')}`
+    ? `/api/download?key=${encodeURIComponent(storageKey)}&name=${encodeURIComponent((contestant?.name || 'Candidate') + '_Manifesto.pdf')}`
     : documentUrl;
 
   const hasStatementText = Boolean(
-    contestant.candidateStatement || 
-    contestant.bio || 
-    contestant.manifestoHeadline || 
-    contestant.manifestoSummary ||
-    (Array.isArray(contestant.manifestoPillars) && contestant.manifestoPillars.length > 0)
+    contestant?.candidateStatement || 
+    contestant?.bio || 
+    contestant?.manifestoHeadline || 
+    contestant?.manifestoSummary ||
+    (Array.isArray(contestant?.manifestoPillars) && contestant.manifestoPillars.length > 0)
   );
 
   const [activeTab, setActiveTab] = useState(() => (hasDocument ? 'document' : 'statement'));
@@ -101,8 +102,25 @@ export default function ManifestoModal({ contestant, isOpen, onClose, onSelectVo
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto">
-      <div className="relative w-full max-w-4xl bg-white border border-slate-200 rounded-[5px] shadow-2xl overflow-hidden my-auto max-h-[94vh] flex flex-col">
+    <AnimatePresence>
+      {isOpen && contestant && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          data-lenis-prevent="true"
+          variants={modalBackdropVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/70 backdrop-blur-xs overflow-y-auto"
+        >
+          <motion.div
+            variants={modalDialogVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="relative w-full max-w-4xl bg-white border border-slate-200 rounded-[5px] shadow-2xl overflow-hidden my-auto max-h-[94vh] flex flex-col"
+          >
         
         {/* Modal Header */}
         <div className="p-4 sm:p-5 bg-slate-50 border-b border-slate-200 flex items-start justify-between gap-4 shrink-0">
@@ -384,7 +402,9 @@ export default function ManifestoModal({ contestant, isOpen, onClose, onSelectVo
           </div>
         </div>
 
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

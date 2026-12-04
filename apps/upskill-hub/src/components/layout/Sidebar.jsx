@@ -6,7 +6,6 @@ import {
   Video,
   GraduationCap,
   User,
-  CirclePower,
   Menu,
   X,
   Plus,
@@ -193,9 +192,8 @@ export function Sidebar({ isOpen, onToggle }) {
               logout();
               onToggle(false);
             }}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+            className="w-full flex items-center justify-center px-3 py-2 rounded-md text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
           >
-            <CirclePower size={15} />
             <span>Reset / Sign Out</span>
           </button>
         </div>

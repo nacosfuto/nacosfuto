@@ -155,7 +155,7 @@ export async function generateAcademicRecordPdf({ user = {}, semesters = [], opt
     const lvlNum = sem.numericLevel;
     if (!levelGroupsMap.has(lvlNum)) {
       levelGroupsMap.set(lvlNum, {
-        levelNum,
+        levelNum: lvlNum,
         levelName: sem.levelName,
         sessionsMap: new Map(),
         allSemesters: []
@@ -195,7 +195,7 @@ export async function generateAcademicRecordPdf({ user = {}, semesters = [], opt
     const cumGpaAtLevelDisplay = lastSem?.cumStatsAtSemester?.cgpaDisplay ?? 'Not calculated';
 
     levelSummaries.set(lvlNum, {
-      levelNum,
+      levelNum: lvlNum,
       levelName: lvlObj.levelName,
       totalGradedUnits: lvlUnits,
       totalQualityPoints: lvlQP,

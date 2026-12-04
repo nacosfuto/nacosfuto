@@ -1,5 +1,5 @@
-# NACOS FUTO Department of Computer Science Robots Configuration
-# https://nacosfuto.com
+# NACOS FUTO Ecosystem Robots Configuration
+# https://nacosfuto.com.ng/
 
 User-agent: *
 Allow: /
@@ -10,30 +10,62 @@ Allow: /news
 Allow: /events
 Allow: /resources
 Allow: /research
-Allow: /clubs
+Allow: /campus-clubs
 Allow: /yellow-pages
-Allow: /student-life
 Allow: /contact
-Allow: /portal
-Allow: /portal/login
-Allow: /portal/register
+Allow: /faqs
 Allow: /hackathons
-Allow: /portal/verify/
-Allow: /upskill-hub/
+Allow: /portal
+Allow: /portal/register
+Allow: /upskill-hub
 Allow: /upskill-hub/courses
 Allow: /upskill-hub/workshops
 Allow: /upskill-hub/resources
+Allow: /electra
+Allow: /electra/accreditation
+Allow: /electra/contestants
+Allow: /electra/manifestos
+Allow: /electra/results
+Allow: /electra/guidelines
+Allow: /electra/where-to-vote
+Allow: /electra/news-and-press
 
-# Administrative & Protected gateways (Prevent search indexing)
+# Administrative, Authenticated & Private Gateways
+Disallow: /admin
 Disallow: /admin/
+Disallow: /admin-hub
 Disallow: /admin-hub/
+Disallow: /admin-portal
+Disallow: /admin-gateway
+Disallow: /portal-admin
 Disallow: /portal-admin/
-Disallow: /portal/admin-hub/
-Disallow: /portal/admin-portal/
-Disallow: /portal/admin-access/
-Disallow: /portal/admin-login/
+Disallow: /upskill-admin
+Disallow: /upskill-admin/
+Disallow: /electra-admin
+Disallow: /electra-admin/
+Disallow: /portal/admin-hub
+Disallow: /portal/admin-portal
+Disallow: /portal/admin-access
+Disallow: /portal/admin-login
+Disallow: /portal/dashboard
+Disallow: /portal/results
+Disallow: /portal/dues
+Disallow: /portal/courses
+Disallow: /portal/profile
+Disallow: /portal/id-card
+Disallow: /portal/id/
+Disallow: /portal/receipt
+Disallow: /portal/payment/
+Disallow: /portal/notices
+Disallow: /portal/bulletin
+Disallow: /portal/events
+Disallow: /portal/verify/
+Disallow: /verify/
+Disallow: /upskill-hub/admin
+Disallow: /upskill-hub/my-learning
+Disallow: /upskill-hub/my-workshops
+Disallow: /upskill-hub/profile
+Disallow: /upskill-hub/create-course
 Disallow: /api/
 
-# Host & Sitemap specification
-Host: https://nacosfuto.com
-Sitemap: https://nacosfuto.com/sitemap.xml
+Sitemap: https://nacosfuto.com.ng/sitemap.xml

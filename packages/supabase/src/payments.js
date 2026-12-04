@@ -509,17 +509,36 @@ export async function adminManuallyClearDues({
 
       // 2. Also record in departmental_dues table
       try {
-        await supabase
+        const { data: existingDues } = await supabase
           .from('departmental_dues')
-          .upsert({
-            student_id: stId,
-            registration_number: regNo,
-            session: targetSession,
-            amount: numAmount,
-            status: 'paid',
-            reference: payRef,
-            paid_at: now
-          }, { onConflict: 'reference' });
+          .select('id')
+          .eq('reference', payRef)
+          .maybeSingle();
+
+        if (existingDues) {
+          await supabase
+            .from('departmental_dues')
+            .update({
+              registration_number: regNo,
+              session: targetSession,
+              amount: numAmount,
+              status: 'paid',
+              paid_at: now
+            })
+            .eq('id', existingDues.id);
+        } else {
+          await supabase
+            .from('departmental_dues')
+            .insert({
+              registration_number: regNo,
+              session: targetSession,
+              amount: numAmount,
+              status: 'paid',
+              reference: payRef,
+              paid_at: now,
+              created_at: now
+            });
+        }
       } catch (_) {}
 
       return { success: true, payment: paymentRecord, reference: payRef };

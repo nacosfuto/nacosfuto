@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
+import { NacosAnimationProvider, PageTransition } from '@nacos/animations';
 
 import PortalAdminLogin from './pages/PortalAdminLogin';
 const PortalAdminDashboard = React.lazy(() => import('./pages/PortalAdminDashboard'));
@@ -95,7 +96,9 @@ function App() {
     <ErrorBoundary>
       <ThemeProvider>
         <BrowserRouter basename={isNestedUnderPortalAdmin ? '/portal-admin' : '/'}>
+          <NacosAnimationProvider portal="admin">
           <React.Suspense fallback={<LoadingFallback />}>
+          <PageTransition portal="admin">
           <Routes>
           {/* Public Administrative Authentication */}
           <Route path="/login" element={<PortalAdminLogin />} />
@@ -223,7 +226,9 @@ function App() {
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </PageTransition>
         </React.Suspense>
+        </NacosAnimationProvider>
       </BrowserRouter>
     </ThemeProvider>
     </ErrorBoundary>

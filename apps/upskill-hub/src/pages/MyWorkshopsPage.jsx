@@ -20,7 +20,7 @@ export function MyWorkshopsPage() {
   }, [fetchAllCourses]);
 
   const hostedWorkshops = allCourses.filter(
-    (c) => c.is_live_workshop && (!c.creator_id || String(c.creator_id) === String(user?.id) || c.creator_id === "creator-1")
+    (c) => c.is_live_workshop && user?.id && String(c.creator_id) === String(user.id)
   );
 
   useEffect(() => {

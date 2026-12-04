@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@nacos/animations": "*",
     "@nacos/config": "*",
     "@nacos/media": "*",
     "@nacos/supabase": "*",

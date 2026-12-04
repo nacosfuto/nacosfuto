@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
+import { resolveUpskillSeo, applySeoMetadata } from '@nacos/config/seo';
 import { 
   CheckCircle2, 
   Star, 
@@ -20,29 +21,11 @@ import { useAuthStore } from '../stores/authStore';
 import { db, checkCreatorVerifiedSync } from '../services/mockDatabase';
 
 const INSTRUCTOR_BIOS = {
-  'john-smilga': {
-    name: 'John Smilga',
-    title: 'Full-Stack Developer & Technical Educator',
-    bio: 'Renowned software engineer and educator with hundreds of thousands of students worldwide. Specializes in building project-driven curriculum around modern JavaScript, React hooks, Node.js microservices, and fullstack cloud architectures.',
-    avatar: 'JS'
-  },
-  'learnit-anytime': {
-    name: 'Learnit Anytime',
-    title: 'Senior Digital Media Specialist & Instructor',
-    bio: 'Professional creative technologist with over a decade of industry expertise delivering enterprise design and digital media masterclasses, from Photoshop and UI/UX to motion graphics.',
-    avatar: 'LA'
-  },
-  'ai-research-group': {
-    name: 'AI Research Group',
-    title: 'Machine Learning & AI Research Collective',
-    bio: 'Dedicated team of research scientists, AI fellows, and machine learning practitioners focused on practical generative AI frameworks, prompt engineering, and ethical deployment.',
-    avatar: 'AI'
-  },
-  'grow-with-google': {
-    name: 'Grow with Google',
-    title: 'Official Google Career Certificate Partner',
-    bio: 'Industry training initiative by Google providing job-ready credentials in artificial intelligence, digital productivity, and cloud technology.',
-    avatar: 'GG'
+  'open-source': {
+    name: 'Open Source',
+    title: 'Open Source Community & Educational Curriculum',
+    bio: 'Curated technical education resources, open-source masterclasses, and foundational curricula provided freely for NACOS FUTO students and scholars.',
+    avatar: 'OS'
   }
 };
 
@@ -54,6 +37,7 @@ const slugify = (str) => {
 const InstructorProfilePage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuthStore();
   const { allCourses, fetchAllCourses, userEnrollments } = useCourseStore();
 
@@ -130,6 +114,12 @@ const InstructorProfilePage = () => {
       avatar: humanName.split(' ').map(n => n[0]).slice(0, 2).join('')
     };
   }, [targetSlug, id, publishedCourses, allCourses]);
+
+  useEffect(() => {
+    if (instructor?.name) {
+      applySeoMetadata(resolveUpskillSeo(location.pathname, { instructor }));
+    }
+  }, [location.pathname, instructor]);
 
   // Handle Admin Verification Toggle
   const handleToggleVerification = async () => {

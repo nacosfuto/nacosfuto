@@ -1,9 +1,10 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
+import { scrollToTarget } from '@nacos/animations';
 
 const ScrollToTopLink = ({ to, children, style, className, onClick, ...props }) => {
   const handleClick = (e) => {
-    window.scrollTo(0, 0);
+    scrollToTarget(0, { immediate: true });
     if (onClick) onClick(e);
   };
 
@@ -15,5 +16,3 @@ const ScrollToTopLink = ({ to, children, style, className, onClick, ...props }) 
 };
 
 export default ScrollToTopLink;
-
-

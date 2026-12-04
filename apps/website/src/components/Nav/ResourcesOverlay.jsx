@@ -1,5 +1,7 @@
 import React from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { AiOutlineClose } from "react-icons/ai";
+import { MOTION_EASINGS } from "@nacos/animations";
 import { useLocation } from "react-router-dom";
 import ScrollToTopLink from "../ScrollToTopLink";
 import { getAppUrls } from "@nacos/config/urls";
@@ -60,12 +62,17 @@ const ResourcesOverlay = ({ isOpen, closeOverlay }) => {
     ],
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-40 pt-16 overflow-y-auto bg-white/95 dark:bg-[#041801]/98 backdrop-blur-xl transition-colors duration-300"
-    >
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          data-lenis-prevent="true"
+          initial={{ opacity: 0, y: -12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.22, ease: MOTION_EASINGS.framer }}
+          className="fixed inset-0 z-40 pt-16 overflow-y-auto bg-white/95 dark:bg-[#041801]/98 backdrop-blur-xl transition-colors duration-300"
+        >
       <div className="site-container py-8">
         <div className="flex justify-end mb-8">
           <button
@@ -121,7 +128,9 @@ const ResourcesOverlay = ({ isOpen, closeOverlay }) => {
           ))}
         </div>
       </div>
-    </div>
+    </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 

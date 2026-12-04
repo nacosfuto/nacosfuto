@@ -1,12 +1,13 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { FiChevronDown, FiChevronRight, FiX } from "react-icons/fi";
+import { accordionVariants, MOTION_EASINGS } from "@nacos/animations";
 import { BsSun, BsMoon } from "react-icons/bs";
 import { useLocation } from "react-router-dom";
 import ScrollToTopLink from "../ScrollToTopLink";
 import logoLight from "../../assets/full-logo-light.png";
 import logoDark from "../../assets/full-logo-dark.png";
 import { getAppUrls } from "@nacos/config/urls";
-import { CirclePower } from "lucide-react";
 
 const MobileNav = ({ isOpen, closeMenu, toggleDarkMode, darkMode, isNacosExec }) => {
   const location = useLocation();
@@ -15,16 +16,6 @@ const MobileNav = ({ isOpen, closeMenu, toggleDarkMode, darkMode, isNacosExec })
   const { upskillHub, portal } = getAppUrls();
 
 
-
-  if (!isOpen) return null;
-
-  const handleCategoryClick = (category) => {
-    setOpenCategory(openCategory === category ? null : category);
-  };
-
-  const handleThemeToggle = () => {
-    toggleDarkMode();
-  };
 
   const resources = {
     ABOUT: [
@@ -71,12 +62,27 @@ const MobileNav = ({ isOpen, closeMenu, toggleDarkMode, darkMode, isNacosExec })
     ]
   };
 
+  const handleCategoryClick = (category) => {
+    setOpenCategory(openCategory === category ? null : category);
+  };
+
+  const handleThemeToggle = () => {
+    toggleDarkMode();
+  };
+
   return (
-    <div
-      className={`md:hidden fixed inset-0 z-50 flex flex-col ${
-        darkMode ? "bg-[#041801] text-white" : "bg-white text-black"
-      } transition-colors duration-200`}
-    >
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          data-lenis-prevent="true"
+          initial={{ opacity: 0, x: "100%" }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: "100%" }}
+          transition={{ duration: 0.26, ease: MOTION_EASINGS.framer }}
+          className={`md:hidden fixed inset-0 z-50 flex flex-col ${
+            darkMode ? "bg-[#041801] text-white" : "bg-white text-black"
+          } transition-colors duration-200`}
+        >
       {/* Dynamic top bar - pixel-perfect match to Navbar header */}
       <div
         className={`h-16 flex items-center justify-between site-container w-full flex-shrink-0 border-b ${
@@ -163,49 +169,55 @@ const MobileNav = ({ isOpen, closeMenu, toggleDarkMode, darkMode, isNacosExec })
                   />
                 )}
               </button>
-              {openCategory === category && (
-                <ul
-                  className={`mt-2 mb-2 rounded shadow-inner ${
-                    darkMode
-                      ? "bg-[#083002]/90 border border-[#138601]/30"
-                      : "bg-white border border-gray-200"
-                  }`}
-                >
-                  {items.map((item) => (
-                    <li key={item.link}>
-                      {item.link.startsWith("http") || item.isExternal || item.link.startsWith("/upskill-hub") ? (
-                        <a
-                          href={item.link}
-                          target={item.target || "_blank"}
-                          rel="noopener noreferrer"
-                          className={`block py-2.5 px-5 rounded transition-colors text-sm sm:text-base font-medium ${
-                            darkMode
-                              ? "text-green-100 hover:bg-[#138601]/25 hover:text-[#4bd043]"
-                              : "text-black hover:bg-gray-50 hover:text-[#138601]"
-                          }`}
-                          onClick={closeMenu}
-                        >
-                          {item.name}
-                        </a>
-                      ) : (
-                        <ScrollToTopLink
-                          to={item.link}
-                          className={`block py-2.5 px-5 rounded transition-colors text-sm sm:text-base font-medium ${
-                            location.pathname === item.link
-                              ? "bg-[#138601] text-white"
-                              : darkMode
-                              ? "text-green-100 hover:bg-[#138601]/25 hover:text-[#4bd043]"
-                              : "text-black hover:bg-gray-50 hover:text-[#138601]"
-                          }`}
-                          onClick={closeMenu}
-                        >
-                          {item.name}
-                        </ScrollToTopLink>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <AnimatePresence initial={false}>
+                {openCategory === category && (
+                  <motion.ul
+                    variants={accordionVariants}
+                    initial="hidden"
+                    animate="visible"
+                    exit="exit"
+                    className={`mt-2 mb-2 rounded shadow-inner ${
+                      darkMode
+                        ? "bg-[#083002]/90 border border-[#138601]/30"
+                        : "bg-white border border-gray-200"
+                    }`}
+                  >
+                    {items.map((item) => (
+                      <li key={item.link}>
+                        {item.link.startsWith("http") || item.isExternal || item.link.startsWith("/upskill-hub") ? (
+                          <a
+                            href={item.link}
+                            target={item.target || "_blank"}
+                            rel="noopener noreferrer"
+                            className={`block py-2.5 px-5 rounded transition-colors text-sm sm:text-base font-medium ${
+                              darkMode
+                                ? "text-green-100 hover:bg-[#138601]/25 hover:text-[#4bd043]"
+                                : "text-black hover:bg-gray-50 hover:text-[#138601]"
+                            }`}
+                            onClick={closeMenu}
+                          >
+                            {item.name}
+                          </a>
+                        ) : (
+                          <ScrollToTopLink
+                            to={item.link}
+                            className={`block py-2.5 px-5 rounded transition-colors text-sm sm:text-base font-medium ${
+                              location.pathname === item.link
+                                ? "bg-[#138601] text-white"
+                                : darkMode
+                                ? "text-green-100 hover:bg-[#138601]/25 hover:text-[#4bd043]"
+                                : "text-black hover:bg-gray-50 hover:text-[#138601]"
+                            }`}
+                            onClick={closeMenu}
+                          >
+                            {item.name}
+                          </ScrollToTopLink>
+                        )}
+                      </li>
+                    ))}
+                  </motion.ul>
+                )}
+              </AnimatePresence>
             </div>
           ))}
         </div>
@@ -218,9 +230,8 @@ const MobileNav = ({ isOpen, closeMenu, toggleDarkMode, darkMode, isNacosExec })
               target="_blank"
               rel="noopener noreferrer"
               onClick={closeMenu}
-              className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 bg-[#138601] hover:bg-[#0f6c01] text-white font-bold rounded shadow-md text-xs sm:text-sm transition-colors"
+              className="text-center py-2.5 px-3 bg-[#138601] hover:bg-[#0f6c01] text-white font-bold rounded shadow-md text-xs sm:text-sm transition-colors"
             >
-              <CirclePower className="w-3.5 h-3.5" />
               <span>Visit Portal</span>
             </a>
             <a
@@ -255,7 +266,9 @@ const MobileNav = ({ isOpen, closeMenu, toggleDarkMode, darkMode, isNacosExec })
           </button>
         </div>
       </div>
-    </div>
+    </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 

@@ -8,7 +8,7 @@ export function transformToHackathonHtml(html) {
   const hackathonTitle = "The Agentic Build 2026 | NACOS FUTO Grand Hackathon";
   const hackathonDesc = "Official Hackathon organized by the Department of Computer Science & Office of the Director of ICT, NACOS FUTO. Build any product idea using AI tools and standard SDLC. Register solo or as a team for cash prizes, mentorship, and certificates.";
   const hackathonImage = "https://res.cloudinary.com/a2mmcttn/image/upload/b_rgb:041801,c_pad,w_1200,h_630/v1795114029/nacos/general/the-agentic-build-logo-dark.png";
-  const hackathonUrl = "https://nacosfuto.com/hackathons/the-agentic-build";
+  const hackathonUrl = "https://nacosfuto.com.ng/hackathons/the-agentic-build";
   const hackathonKeywords = "The Agentic Build, NACOS FUTO Hackathon, FUTO Hackathon 2026, AI Hackathon Nigeria, Department of Computer Science FUTO, Office of the Director of ICT NACOS FUTO, Build with AI";
 
   let result = html;
@@ -51,7 +51,7 @@ export function transformToHackathonHtml(html) {
     result = result.replace(/<meta\s+property="og:url"[^>]*>/i, `<meta property="og:url" content="${hackathonUrl}" />`);
   }
   if (/<meta\s+property="og:site_name"[^>]*>/i.test(result)) {
-    result = result.replace(/<meta\s+property="og:site_name"[^>]*>/i, `<meta property="og:site_name" content="NACOS FUTO - The Agentic Build" />`);
+    result = result.replace(/<meta\s+property="og:site_name"[^>]*>/i, `<meta property="og:site_name" content="NACOS FUTO" />`);
   }
   if (/<meta\s+property="og:image"[^>]*>/i.test(result)) {
     result = result.replace(/<meta\s+property="og:image"[^>]*>/i, `<meta property="og:image" content="${hackathonImage}" />\n    <meta property="og:image:width" content="1200" />\n    <meta property="og:image:height" content="630" />`);
@@ -100,12 +100,13 @@ export function transformToHackathonHtml(html) {
     },
     "organizer": {
       "@type": "Organization",
-      "name": "Office of the Director of ICT & Department of Computer Science, NACOS FUTO",
-      "url": "https://nacosfuto.com"
+      "@id": "https://nacosfuto.com.ng/#organization",
+      "name": "NACOS FUTO",
+      "url": "https://nacosfuto.com.ng/"
     }
   }, null, 2);
 
-  result = result.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/i, `<script type="application/ld+json">\n${jsonLdEvent}\n    </script>`);
+  result = result.replace(/<script\s+type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/i, `<script type="application/ld+json" data-nacos-seo="true">\n${jsonLdEvent}\n    </script>`);
 
   // 7. Noscript Fallback
   const noscriptContent = `<noscript>

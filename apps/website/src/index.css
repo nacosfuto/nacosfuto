@@ -213,6 +213,21 @@ html {
   text-rendering: optimizeLegibility;
 }
 
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 body {
   background-color: #ffffff;
   color: #000000; /* Crisp pure black text for all default light-mode content */

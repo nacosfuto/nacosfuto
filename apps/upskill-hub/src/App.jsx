@@ -1,6 +1,8 @@
 import React, { Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { ThemeProvider } from "./context/ThemeContext";
+import { NacosAnimationProvider } from "@nacos/animations";
+import { resolveUpskillSeo, applySeoMetadata } from "@nacos/config/seo";
 
 import Layout from "./components/layout/Layout";
 import HomePage from "./pages/HomePage";
@@ -18,6 +20,7 @@ const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const SignUpPage = lazy(() => import("./pages/SignUpPage"));
 const InstructorProfilePage = lazy(() => import("./pages/InstructorProfilePage"));
+const UpskillAdminPage = lazy(() => import("./pages/UpskillAdminPage"));
 
 const UpskillPageLoader = () => (
   <div className="min-h-[60vh] flex items-center justify-center">
@@ -29,21 +32,8 @@ function UpskillSEOHandler() {
   const location = useLocation();
 
   React.useEffect(() => {
-    const titles = {
-      "/": "Upskill Hub | Free Tech Courses & Workshops - NACOS FUTO",
-      "/courses": "Explore Free Tech Courses | Upskill Hub NACOS FUTO",
-      "/resources": "Tech Curricula & Developer Resources | Upskill Hub",
-      "/workshops": "Live Coding Workshops & Bootcamps | Upskill Hub",
-      "/create-course": "Become an Instructor | Upskill Hub NACOS FUTO",
-      "/my-learning": "My Learning Dashboard | Upskill Hub",
-      "/my-workshops": "My Registered Workshops | Upskill Hub",
-      "/profile": "Developer Profile | Upskill Hub",
-      "/login": "Sign In | Upskill Hub NACOS FUTO",
-      "/sign-up": "Create Student Account | Upskill Hub"
-    };
-
-    const title = titles[location.pathname] || "Upskill Hub - Open Source Learning Platform | NACOS FUTO";
-    document.title = title;
+    const seo = resolveUpskillSeo(location.pathname);
+    applySeoMetadata(seo);
   }, [location.pathname]);
 
   return null;
@@ -99,6 +89,7 @@ export function App() {
     <ErrorBoundary>
       <ThemeProvider>
         <BrowserRouter basename={isNestedUnderUpskill ? "/upskill-hub" : "/"}>
+          <NacosAnimationProvider portal="upskill">
           <UpskillSEOHandler />
           <Suspense fallback={<UpskillPageLoader />}>
             <Routes>
@@ -122,10 +113,15 @@ export function App() {
               <Route path="/forgot-password" element={<LoginPage initialForgotPassword={true} />} />
               <Route path="/sign-up" element={<SignUpPage />} />
 
+              {/* Administrative Control Dashboard */}
+              <Route path="/admin" element={<UpskillAdminPage />} />
+              <Route path="/admin/*" element={<UpskillAdminPage />} />
+
               {/* Catch-all */}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
+          </NacosAnimationProvider>
         </BrowserRouter>
       </ThemeProvider>
     </ErrorBoundary>

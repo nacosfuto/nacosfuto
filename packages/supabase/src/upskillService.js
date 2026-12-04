@@ -41,6 +41,24 @@ const OBSOLETE_DUMMY_COURSE_IDS = new Set([
 const OBSOLETE_DUMMY_TOPIC_IDS = new Set([
   'topic-1', 'topic-2', 'topic-3', 'topic-4', 'topic-5', 'topic-6'
 ]);
+const OBSOLETE_DUMMY_CREATOR_APP_IDS = new Set(['app-1', 'app-2', 'student-101', 'student-102']);
+const OBSOLETE_DUMMY_CREATOR_IDS = new Set(['creator-admin', 'creator-1']);
+const OBSOLETE_DUMMY_CREATOR_NAMES = new Set([
+  'Engr. David Okon',
+  'Ifeanyi John',
+  'Emmanuel Chidubem',
+  'Blessing Amaka',
+  'Learnit Anytime',
+  'John Smilga',
+  'AI Research Group',
+  'Grow with Google',
+  'NACOS Tech Fellow'
+]);
+const OBSOLETE_DUMMY_VERIFIED_SLUGS = new Set([
+  'john-smilga',
+  'grow-with-google',
+  'creator-admin'
+]);
 
 // In-Memory Caches
 let memoryCourses = null;
@@ -144,6 +162,25 @@ export async function fetchCoursesFromSupabase() {
     await writeSupabaseStore('store_upskill_courses', list);
   }
 
+  // Normalize all course creator names to 'Open Source' if matching obsolete seeds or unset
+  if (Array.isArray(list)) {
+    let changed = false;
+    list = list.map(c => {
+      if (!c.creator_name || OBSOLETE_DUMMY_CREATOR_NAMES.has(c.creator_name) || OBSOLETE_DUMMY_CREATOR_IDS.has(c.creator_id)) {
+        changed = true;
+        return {
+          ...c,
+          creator_id: 'open-source',
+          creator_name: 'Open Source'
+        };
+      }
+      return c;
+    });
+    if (changed) {
+      await writeSupabaseStore('store_upskill_courses', list);
+    }
+  }
+
   memoryCourses = list;
   saveToLocal(STORAGE_KEY_COURSES, list);
   return list;
@@ -153,14 +190,24 @@ export async function getCourses(filters = {}) {
   if (!memoryCourses) {
     const local = loadFromLocal(STORAGE_KEY_COURSES, null);
     if (local && local.length > 0) {
-      memoryCourses = local;
+      memoryCourses = local.map(c => {
+        if (!c.creator_name || OBSOLETE_DUMMY_CREATOR_NAMES.has(c.creator_name) || OBSOLETE_DUMMY_CREATOR_IDS.has(c.creator_id)) {
+          return { ...c, creator_id: 'open-source', creator_name: 'Open Source' };
+        }
+        return c;
+      });
       fetchCoursesFromSupabase().catch(() => {});
     } else {
       await fetchCoursesFromSupabase();
     }
   }
 
-  let list = memoryCourses || [];
+  let list = (memoryCourses || []).map(c => {
+    if (!c.creator_name || OBSOLETE_DUMMY_CREATOR_NAMES.has(c.creator_name) || OBSOLETE_DUMMY_CREATOR_IDS.has(c.creator_id)) {
+      return { ...c, creator_id: 'open-source', creator_name: 'Open Source' };
+    }
+    return c;
+  });
 
   if (filters.category && filters.category !== 'all') {
     const cat = filters.category.toLowerCase();
@@ -696,22 +743,30 @@ export async function fetchCreatorApplicationsFromSupabase() {
     list = INITIAL_CREATOR_APPLICATIONS;
     await writeSupabaseStore('store_upskill_creator_applications', list);
   }
-  memoryCreatorApps = list;
-  saveToLocal(STORAGE_KEY_CREATOR_APPS, list);
-  return list;
+  if (Array.isArray(list)) {
+    const cleaned = list.filter(a => !OBSOLETE_DUMMY_CREATOR_APP_IDS.has(String(a.id)) && !OBSOLETE_DUMMY_CREATOR_NAMES.has(a.fullName || a.name));
+    if (cleaned.length !== list.length) {
+      list = cleaned;
+      await writeSupabaseStore('store_upskill_creator_applications', list);
+    }
+  }
+  memoryCreatorApps = list || [];
+  saveToLocal(STORAGE_KEY_CREATOR_APPS, memoryCreatorApps);
+  return memoryCreatorApps;
 }
 
 export async function getCreatorApplications() {
   if (!memoryCreatorApps) {
     const local = loadFromLocal(STORAGE_KEY_CREATOR_APPS, null);
     if (local) {
-      memoryCreatorApps = local;
+      const cleaned = local.filter(a => !OBSOLETE_DUMMY_CREATOR_APP_IDS.has(String(a.id)) && !OBSOLETE_DUMMY_CREATOR_NAMES.has(a.fullName || a.name));
+      memoryCreatorApps = cleaned;
       fetchCreatorApplicationsFromSupabase().catch(() => {});
     } else {
       await fetchCreatorApplicationsFromSupabase();
     }
   }
-  return memoryCreatorApps || [];
+  return (memoryCreatorApps || []).filter(a => !OBSOLETE_DUMMY_CREATOR_APP_IDS.has(String(a.id)) && !OBSOLETE_DUMMY_CREATOR_NAMES.has(a.fullName || a.name));
 }
 
 export async function submitCreatorApplication(appData) {
@@ -798,10 +853,17 @@ export async function getApprovedCreators() {
       list = INITIAL_APPROVED_CREATORS;
       await writeSupabaseStore('store_upskill_approved_creators', list);
     }
-    memoryApprovedCreators = list;
-    saveToLocal(STORAGE_KEY_APPROVED_CREATORS, list);
+    if (Array.isArray(list)) {
+      const cleaned = list.filter(c => !OBSOLETE_DUMMY_CREATOR_IDS.has(String(c.id)) && !OBSOLETE_DUMMY_CREATOR_NAMES.has(c.name));
+      if (cleaned.length !== list.length) {
+        list = cleaned;
+        await writeSupabaseStore('store_upskill_approved_creators', list);
+      }
+    }
+    memoryApprovedCreators = list || [];
+    saveToLocal(STORAGE_KEY_APPROVED_CREATORS, memoryApprovedCreators);
   }
-  return memoryApprovedCreators || [];
+  return (memoryApprovedCreators || []).filter(c => !OBSOLETE_DUMMY_CREATOR_IDS.has(String(c.id)) && !OBSOLETE_DUMMY_CREATOR_NAMES.has(c.name));
 }
 
 export async function assignCreatorDirectly(creatorData) {
@@ -839,10 +901,23 @@ export async function getVerifiedCreators() {
       list = INITIAL_VERIFIED_CREATORS;
       await writeSupabaseStore('store_upskill_verified_creators', list);
     }
-    memoryVerifiedCreators = list;
-    saveToLocal(STORAGE_KEY_VERIFIED_CREATORS, list);
+    if (Array.isArray(list)) {
+      const cleaned = list.filter(v => {
+        const slug = slugify(typeof v === 'string' ? v : (v?.id || v?.name || ''));
+        return !OBSOLETE_DUMMY_VERIFIED_SLUGS.has(slug);
+      });
+      if (cleaned.length !== list.length) {
+        list = cleaned;
+        await writeSupabaseStore('store_upskill_verified_creators', list);
+      }
+    }
+    memoryVerifiedCreators = list || [];
+    saveToLocal(STORAGE_KEY_VERIFIED_CREATORS, memoryVerifiedCreators);
   }
-  return memoryVerifiedCreators || [];
+  return (memoryVerifiedCreators || []).filter(v => {
+    const slug = slugify(typeof v === 'string' ? v : (v?.id || v?.name || ''));
+    return !OBSOLETE_DUMMY_VERIFIED_SLUGS.has(slug);
+  });
 }
 
 export async function isCreatorVerified(creatorIdOrName) {

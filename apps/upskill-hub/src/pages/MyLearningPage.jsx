@@ -53,7 +53,8 @@ const MyLearningPage = () => {
   useEffect(() => {
     async function loadTutorLearners() {
       if (isTutorMode && allCourses.length > 0) {
-        const creatorId = user?.id || user?.email || 'creator-admin';
+        const creatorId = user?.id || user?.email;
+        if (!creatorId) return;
         const learners = await db.getAllLearnersForCreator(creatorId, allCourses);
         setLearnersList(learners || []);
       }

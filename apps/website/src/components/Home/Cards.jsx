@@ -2,6 +2,7 @@ import React from 'react';
 import { FaGraduationCap, FaLaptopCode, FaUserShield, FaRocket, FaArrowRight } from 'react-icons/fa';
 import ScrollToTopLink from '../ScrollToTopLink';
 import { getAppUrls } from '@nacos/config/urls';
+import { Reveal } from '@nacos/animations';
 
 const Cards = () => {
   const { portal, upskillHub } = getAppUrls();
@@ -46,16 +47,16 @@ const Cards = () => {
   return (
     <section className="relative flex flex-col justify-center items-center min-h-[calc(100dvh-64px)] lg:h-[calc(100vh-64px)] py-8 sm:py-12 lg:py-0 bg-[#f8f9fa] dark:bg-[#061e02] border-b border-gray-200/80 dark:border-[#138601]/25 transition-colors duration-300 overflow-hidden">
       <div className="site-container w-full flex flex-col justify-center my-auto">
-        <div className="flex flex-col items-center mb-6 sm:mb-8 md:mb-10 text-center">
+        <Reveal y={20} className="flex flex-col items-center mb-6 sm:mb-8 md:mb-10 text-center">
           <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold text-black dark:text-white tracking-tight mb-2 sm:mb-3">
             Academic & Community <span className="text-[#138601] dark:text-[#4bd043]">Gateways</span>
           </h2>
           <p className="text-gray-700 dark:text-gray-300 max-w-2xl text-xs sm:text-sm md:text-base leading-relaxed">
             Essential tools, academic resources, and skill pathways tailored for our computing community.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
+        <Reveal staggerSelector=".gateway-card" stagger={0.07} y={24} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
           {quickAccessLinks.map((item, index) => {
             const CardWrapper = item.isExternal ? 'a' : ScrollToTopLink;
             const linkProps = item.isExternal
@@ -66,7 +67,7 @@ const Cards = () => {
               <CardWrapper
                 key={index}
                 {...linkProps}
-                className="group relative bg-white dark:bg-[#083002] rounded p-5 sm:p-6 border border-gray-200 dark:border-[#138601]/30 hover:border-[#138601] dark:hover:border-[#4bd043] transform hover:-translate-y-1.5 hover:shadow-xl transition-all duration-300 flex flex-col h-full overflow-hidden shadow-sm cursor-pointer"
+                className="gateway-card group relative bg-white dark:bg-[#083002] rounded p-5 sm:p-6 border border-gray-200 dark:border-[#138601]/30 hover:border-[#138601] dark:hover:border-[#4bd043] transform hover:-translate-y-1.5 hover:shadow-xl transition-all duration-300 flex flex-col h-full overflow-hidden shadow-sm cursor-pointer"
               >
                 {/* Icon Container with smooth hover pulse */}
                 <div className="mb-4 sm:mb-5 flex items-center justify-between">
@@ -97,7 +98,7 @@ const Cards = () => {
               </CardWrapper>
             );
           })}
-        </div>
+        </Reveal>
       </div>
     </section>
   );

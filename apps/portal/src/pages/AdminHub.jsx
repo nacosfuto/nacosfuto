@@ -5,6 +5,7 @@ import {
   GraduationCap, 
   LayoutDashboard, 
   Vote,
+  BookOpen,
   ArrowRight, 
   ChevronRight, 
   Lock,
@@ -73,6 +74,24 @@ const AdminHub = () => {
         { label: 'Manage Elections', href: urls.electraAdmin },
         { label: 'Contestants & Manifestos', href: urls.electraAdmin },
         { label: 'Live Ballot Results', href: urls.electraAdmin }
+      ]
+    },
+    {
+      id: 'upskill-admin',
+      title: 'Upskill Hub Admin',
+      category: 'Tech Education & Creator Studio',
+      description: 'Control center for open-source engineering courses, live workshop bootcamps, lesson curriculum management, instructor approvals, and student learning progress.',
+      icon: BookOpen,
+      badge: 'Tech Leads & Instructors',
+      badgeColor: 'bg-blue-50 text-[#0056D2] border-blue-200',
+      iconBg: 'bg-blue-50 text-[#0056D2] border-blue-200',
+      primaryUrl: urls.upskillAdmin,
+      primaryLabel: 'Open Upskill Admin',
+      links: [
+        { label: 'Admin Dashboard', href: urls.upskillAdmin },
+        { label: 'Manage Courses', href: `${urls.upskillAdmin}?tab=courses` },
+        { label: 'Curriculum & Lessons', href: `${urls.upskillAdmin}?tab=curriculum` },
+        { label: 'Live Workshops', href: `${urls.upskillAdmin}?tab=workshops` }
       ]
     }
   ];

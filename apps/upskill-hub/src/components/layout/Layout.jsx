@@ -2,6 +2,7 @@ import React from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import { FadeIn } from "@nacos/animations";
 
 export const Layout = () => {
   const location = useLocation();
@@ -26,7 +27,9 @@ export const Layout = () => {
 
       {/* Main Content Area */}
       <main className="flex-1 w-full flex flex-col">
-        <Outlet />
+        <FadeIn immediate key={location.pathname} y={8} duration={0.22} className="flex-1 flex flex-col">
+          <Outlet />
+        </FadeIn>
       </main>
 
       {/* Modern Footer */}

@@ -397,7 +397,7 @@ const Dues = () => {
 
         supabase && deptFilters.length > 0
           ? withTimeout(
-              supabase.from('departmental_dues').select('id, student_id, registration_number, session, academic_session, level, amount, status, reference, paid_at, created_at').or(deptFilters.join(',')),
+              supabase.from('departmental_dues').select('id, registration_number, session, amount, status, reference, paid_at, created_at').or(deptFilters.join(',')),
               6000
             ).catch(err => { console.warn('Dept dues check notice:', err); return { data: [] }; })
           : Promise.resolve({ data: [] })

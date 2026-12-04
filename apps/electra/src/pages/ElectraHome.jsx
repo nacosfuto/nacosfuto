@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getActiveElection } from '@nacos/supabase/electraService';
+import { Stagger, StaggerItem, FadeIn } from '@nacos/animations';
 
 export default function ElectraHome({ 
   election, 
@@ -138,6 +139,7 @@ export default function ElectraHome({
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-10">
         
         {/* Active Election Status Banner */}
+        <FadeIn immediate y={10}>
         {activeElection ? (
           <div className="mb-8 p-5 sm:p-6 rounded-[4px] bg-white border border-slate-200 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">
@@ -145,9 +147,9 @@ export default function ElectraHome({
                 <span className="w-2 h-2 rounded-full bg-[#138601] animate-pulse"></span>
                 <span>Active Election</span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 font-display">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 font-display">
                 {activeElection?.title}
-              </h2>
+              </h1>
               <p className="text-xs text-slate-600 max-w-2xl leading-relaxed">
                 {activeElection.description || 'Annual general election for the executive council of NACOS FUTO.'}
               </p>
@@ -167,23 +169,24 @@ export default function ElectraHome({
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[2px] text-xs font-bold uppercase tracking-wider bg-slate-100 text-slate-700 border border-slate-300">
               <span>Voting Closed</span>
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 font-display">
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 font-display">
               No active election currently
-            </h2>
+            </h1>
             <p className="text-xs text-slate-500 max-w-lg mx-auto leading-relaxed">
               NACOS ISEC has not opened an active voting session. Election details will appear here once published.
             </p>
           </div>
         )}
+        </FadeIn>
 
         {/* ── Responsive 8-Card Grid Layout ── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        <Stagger immediate stagger={0.04} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           {cards.map((card) => (
+            <StaggerItem key={card.id}>
             <button
-              key={card.id}
               type="button"
               onClick={card.action}
-              className="relative bg-white border border-slate-200 hover:border-[#138601] rounded-[4px] p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-4 transition-all shadow-xs hover:shadow-md group cursor-pointer"
+              className="w-full h-full relative bg-white border border-slate-200 hover:border-[#138601] rounded-[4px] p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-4 transition-all shadow-xs hover:shadow-md group cursor-pointer"
             >
               {/* Number Tag strictly for Cards 1, 2, and 3 */}
               {card.step && (
@@ -199,8 +202,9 @@ export default function ElectraHome({
                 {card.title}
               </span>
             </button>
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
       </div>
     </div>
   );

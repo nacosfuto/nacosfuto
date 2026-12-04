@@ -4,6 +4,7 @@ import GSAPWrapper from "./utils/GSAPWrapper";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { getAppUrls } from "@nacos/config/urls";
+import { NacosAnimationProvider, PageTransition } from "@nacos/animations";
 
 // Core Landing Pages (immediate load)
 import Home from "./pages/Home";
@@ -204,9 +205,11 @@ function App() {
       />
       <GSAPWrapper>
         <BrowserRouter>
-          <SEOHandler />
-          <Suspense fallback={<PageLoader />}>
-            <Routes>
+          <NacosAnimationProvider portal="website">
+            <SEOHandler />
+            <Suspense fallback={<PageLoader />}>
+              <PageTransition portal="website">
+                <Routes>
               {/* Core Website Pages */}
               <Route path="/" element={<Home />} />
               <Route path="/about" element={<About />} />
@@ -258,6 +261,7 @@ function App() {
 
               {/* Support & Health */}
               <Route path="/contact" element={<Contact />} />
+              <Route path="/report-emergency" element={<ReportIssue />} />
               <Route path="/guidance-counselling" element={<PlaceholderPage title="Guidance & Counselling" />} />
               <Route path="/safety-alerts" element={<PlaceholderPage title="Safety Alerts" />} />
               <Route path="/health-services" element={<HealthServices />} />
@@ -326,7 +330,9 @@ function App() {
               {/* 404 Not Found */}
               <Route path="*" element={<NotFound />} />
             </Routes>
-          </Suspense>
+              </PageTransition>
+            </Suspense>
+          </NacosAnimationProvider>
         </BrowserRouter>
       </GSAPWrapper>
     </>

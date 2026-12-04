@@ -68,7 +68,7 @@ const Clubs = () => {
                 Join our specialized tech communities to enhance your engineering skills, network with ambitious peers, and build portfolio projects beyond the lecture room.
               </p>
               <ScrollToTopLink
-                to="/student-life"
+                to="/students"
                 className="inline-flex items-center justify-center px-7 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-semibold text-sm rounded shadow-sm transition-colors cursor-pointer min-h-[42px]"
               >
                 Explore Student Life

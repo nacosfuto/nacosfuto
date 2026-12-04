@@ -212,7 +212,7 @@ export async function getStudentClearanceSummary(student, { forceRefresh = false
             }
             const { data } = await supabase
               .from('departmental_dues')
-              .select('id, student_id, registration_number, session, academic_session, level, amount, status, reference, paid_at, created_at')
+              .select('id, registration_number, session, amount, status, reference, paid_at, created_at')
               .or(deptConds.join(','))
               .in('status', ['paid', 'verified', 'cleared', 'successful']);
             return data || [];

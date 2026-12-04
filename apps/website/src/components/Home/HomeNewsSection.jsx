@@ -4,6 +4,7 @@ import ScrollToTopLink from '../ScrollToTopLink';
 import { getLocalNewsArticles, fetchNewsArticles } from '@nacos/supabase';
 import { getCloudinaryAssetUrl } from '@nacos/media';
 import NewsArticleModal from '../News/NewsArticleModal';
+import { Reveal } from '@nacos/animations';
 
 const HomeNewsSection = () => {
   const [articles, setArticles] = useState(() => {
@@ -40,7 +41,7 @@ const HomeNewsSection = () => {
     <section className="py-20 bg-[#f8f9fa] dark:bg-[#061e02] text-black dark:text-white transition-colors duration-300 border-b border-gray-200/80 dark:border-[#138601]/25">
       <div className="site-container">
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+        <Reveal y={20} className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
           <div>
             <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-black dark:text-white">
               Department <span className="text-[#138601] dark:text-[#4bd043]">News & Journal</span>
@@ -57,15 +58,15 @@ const HomeNewsSection = () => {
             <span>View All News</span>
             <FaArrowRight className="text-xs" />
           </ScrollToTopLink>
-        </div>
+        </Reveal>
 
         {/* News Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <Reveal staggerSelector=".home-news-card" stagger={0.08} y={24} className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {articles.map((item) => {
             return (
               <article
                 key={item.id || item.slug}
-                className="group bg-white dark:bg-[#083002] rounded-2xl overflow-hidden border border-gray-200 dark:border-[#138601]/30 hover:border-[#138601] dark:hover:border-[#4bd043] shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col h-full transform hover:-translate-y-1.5"
+                className="home-news-card group bg-white dark:bg-[#083002] rounded-2xl overflow-hidden border border-gray-200 dark:border-[#138601]/30 hover:border-[#138601] dark:hover:border-[#4bd043] shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col h-full transform hover:-translate-y-1.5"
               >
                 {/* Image Banner */}
                 <button
@@ -128,7 +129,7 @@ const HomeNewsSection = () => {
               </article>
             );
           })}
-        </div>
+        </Reveal>
       </div>
 
       {/* Full Article Modal on Homepage */}

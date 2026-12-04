@@ -15,6 +15,7 @@ export function getAppUrls() {
       portalAdmin: '/portal-admin',
       adminHub: '/admin-hub',
       upskillHub: '/upskill-hub',
+      upskillAdmin: '/upskill-admin',
       electra: '/electra',
       electraAdmin: '/electra-admin'
     };
@@ -25,6 +26,7 @@ export function getAppUrls() {
   const envWebAdmin = typeof import.meta !== 'undefined' && import.meta.env?.VITE_WEBSITE_ADMIN_URL;
   const envPortalAdmin = typeof import.meta !== 'undefined' && import.meta.env?.VITE_PORTAL_ADMIN_URL;
   const envUpskillHub = typeof import.meta !== 'undefined' && import.meta.env?.VITE_UPSKILL_HUB_URL;
+  const envUpskillAdmin = typeof import.meta !== 'undefined' && import.meta.env?.VITE_UPSKILL_ADMIN_URL;
   const envElectra = typeof import.meta !== 'undefined' && import.meta.env?.VITE_ELECTRA_URL;
   const envElectraAdmin = typeof import.meta !== 'undefined' && import.meta.env?.VITE_ELECTRA_ADMIN_URL;
 
@@ -46,7 +48,8 @@ export function getAppUrls() {
       port === '5176' || 
       port === '5177' || 
       port === '5178' || 
-      port === '5179'
+      port === '5179' ||
+      port === '5180'
     )
   );
 
@@ -59,6 +62,7 @@ export function getAppUrls() {
       portalAdmin: envPortalAdmin || `${protocol}//${hostname}:5176`,
       adminHub: `${protocol}//${hostname}:5173/admin-hub`,
       upskillHub: envUpskillHub || `${protocol}//${hostname}:5177`,
+      upskillAdmin: envUpskillAdmin || `${protocol}//${hostname}:5180`,
       electra: envElectra || `${protocol}//${hostname}:5178`,
       electraAdmin: envElectraAdmin || `${protocol}//${hostname}:5179`
     };
@@ -72,6 +76,7 @@ export function getAppUrls() {
     portalAdmin: envPortalAdmin || '/portal-admin',
     adminHub: '/admin-hub',
     upskillHub: envUpskillHub || '/upskill-hub',
+    upskillAdmin: envUpskillAdmin || '/upskill-admin',
     electra: envElectra || '/electra',
     electraAdmin: envElectraAdmin || '/electra-admin'
   };

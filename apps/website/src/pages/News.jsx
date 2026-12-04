@@ -14,6 +14,7 @@ import {
 } from 'react-icons/fa';
 import { getLocalNewsArticles, fetchNewsArticles } from '@nacos/supabase';
 import { getCloudinaryAssetUrl } from '@nacos/media';
+import { resolveWebsiteSeo, applySeoMetadata } from '@nacos/config/seo';
 import NewsArticleModal from '../components/News/NewsArticleModal';
 
 const HERO_IMAGE_URL = getCloudinaryAssetUrl('header') || "https://res.cloudinary.com/a2mmcttn/image/upload/v1788569326/nacos/homepage/header.png";
@@ -91,6 +92,18 @@ const News = ({ isArticlePage }) => {
       setActiveArticleModal(null);
     }
   };
+
+  // Dynamic SEO metadata for article reader route
+  useEffect(() => {
+    if (routeArticleId) {
+      applySeoMetadata(
+        resolveWebsiteSeo(location.pathname, {
+          article: activeArticleModal,
+          notFound: articleNotFound
+        })
+      );
+    }
+  }, [routeArticleId, location.pathname, activeArticleModal, articleNotFound]);
 
   // Scroll lock and keyboard escape handler for full-screen article reader
   useEffect(() => {

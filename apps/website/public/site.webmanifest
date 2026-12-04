@@ -1,7 +1,7 @@
 {
-  "name": "NACOS FUTO - Department of Computer Science",
+  "name": "NACOS FUTO",
   "short_name": "NACOS FUTO",
-  "description": "Official portal and department website for Computer Science at Federal University of Technology Owerri (FUTO).",
+  "description": "Official website and student ecosystem of the Nigeria Association of Computing Students, FUTO Chapter (NACOS FUTO).",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#041801",
@@ -9,13 +9,7 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/logo.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/logo.png",
+      "src": "/favicon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

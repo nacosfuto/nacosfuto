@@ -1,12 +1,13 @@
 import React from 'react';
 import { FaChartBar, FaUserShield, FaLock, FaGraduationCap } from 'react-icons/fa';
 import ScrollToTopLink from '../ScrollToTopLink';
+import { Reveal } from '@nacos/animations';
 
 const Analytics = () => {
   return (
     <section className="py-20 bg-[#f8f9fa] dark:bg-[#061e02] border-b border-gray-200/80 dark:border-[#138601]/25 transition-colors duration-300">
       <div className="site-container grid md:grid-cols-2 gap-12 items-center">
-        <div>
+        <Reveal y={22}>
           <h2 className="text-3xl sm:text-4xl font-extrabold mb-3 text-black dark:text-white tracking-tight leading-tight">
             Comprehensive <span className="text-[#138601] dark:text-[#4bd043]">Academic Framework</span>
           </h2>
@@ -39,9 +40,9 @@ const Analytics = () => {
               </div>
             </div>
           </div>
-        </div>
+        </Reveal>
 
-        <div className="flex justify-center">
+        <Reveal y={26} delay={0.08} className="flex justify-center">
           <div className="bg-white dark:bg-[#083002] p-8 rounded shadow-sm border border-gray-200 dark:border-[#138601]/30 w-full max-w-md">
             <div className="flex items-center gap-3 mb-4 pb-4 border-b border-gray-200 dark:border-white/10">
               <div className="w-12 h-12 rounded bg-[#138601] flex items-center justify-center text-white text-xl shadow-sm">
@@ -59,7 +60,7 @@ const Analytics = () => {
               Explore Academic Programs &rarr;
             </ScrollToTopLink>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

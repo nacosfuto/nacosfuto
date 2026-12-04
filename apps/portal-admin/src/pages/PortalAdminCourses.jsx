@@ -40,6 +40,7 @@ import {
   SUPPORTED_ACADEMIC_SEMESTERS,
   parseSessionYears 
 } from '@nacos/config/academic';
+import { getAppUrls } from '@nacos/config/urls';
 
 export default function PortalAdminCourses() {
   const [courses, setCourses] = useState([]);
@@ -346,6 +347,25 @@ export default function PortalAdminCourses() {
             </span>
           </div>
         )}
+
+        {/* ─── Upskill Hub Notice Banner ─── */}
+        <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5 text-blue-900 dark:text-blue-200">
+            <GraduationCap className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
+            <span>
+              <strong>Note on Technical Courses & Workshops:</strong> This section manages official departmental university curriculum (e.g. CSC 101, CSC 201). For developer courses, live bootcamps, and syllabus topics, use the dedicated Upskill Hub Admin.
+            </span>
+          </div>
+          <a
+            href={getAppUrls().upskillAdmin}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs whitespace-nowrap shadow-xs transition-colors shrink-0"
+          >
+            <span>Open Upskill Admin</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        </div>
 
         {/* ─── Metric Cards Row (Matches ID Card & Payments Tables) ─── */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

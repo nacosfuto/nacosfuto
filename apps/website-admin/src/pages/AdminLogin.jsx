@@ -479,7 +479,6 @@ export const AdminLogin = () => {
                     className="w-full px-7 py-3 min-h-[44px] text-sm font-semibold text-white bg-[#138601] hover:bg-[#0f6c01] rounded-lg shadow-xs transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
                   >
                     <span>Sign In Now</span>
-                    <CirclePower className="w-4 h-4" />
                   </button>
                 </div>
               )}
@@ -584,10 +583,7 @@ export const AdminLogin = () => {
                   {isLoading ? (
                     <span>Authenticating with Database...</span>
                   ) : (
-                    <>
-                      <span>Sign In to Website CMS</span>
-                      <CirclePower className="w-4 h-4" />
-                    </>
+                    <span>Sign In to Website CMS</span>
                   )}
                 </button>
               </form>
