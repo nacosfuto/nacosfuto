@@ -169,7 +169,7 @@ const SpiritualLife = () => {
 
         {/* Hero Text Content */}
         <div className="relative z-20 site-container w-full text-center px-4 flex flex-col items-center">
-          <span className="text-[10px] sm:text-xs font-bold tracking-widest uppercase text-[#4bd043] bg-[#138601]/25 px-2.5 py-0.5 rounded-full border border-[#138601]/40 mb-1.5 backdrop-blur-xs inline-flex items-center gap-1.5">
+          <span className="text-[10px] sm:text-xs font-bold tracking-widest uppercase text-[#4bd043] bg-[#138601]/25 px-2.5 py-0.5 rounded-[var(--radius-control)] border border-[#138601]/40 mb-1.5 backdrop-blur-xs inline-flex items-center gap-1.5">
             <FiHeart className="text-xs" />
             <span>FUTO Student Community</span>
           </span>
@@ -207,7 +207,7 @@ const SpiritualLife = () => {
               placeholder="Search fellowships, chaplaincy, venue, times..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm transition-all focus:outline-none focus:ring-2 focus:ring-[#138601] ${
+              className={`w-full h-11 pl-10 pr-4 rounded-[var(--radius-button)] border text-sm shadow-[var(--shadow-xs)] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#138601] ${
                 theme === 'dark' 
                   ? 'bg-[#083002] border-[#138601]/40 text-white placeholder-green-200/50' 
                   : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'

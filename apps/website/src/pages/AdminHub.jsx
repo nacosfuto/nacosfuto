@@ -146,7 +146,7 @@ const AdminHub = () => {
       {/* ─── Hero Section (Light Mode) ─── */}
       <section className="bg-white border-b border-gray-200 py-10 px-4 sm:px-8">
         <div className="max-w-4xl mx-auto text-center space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-50 border border-green-200 text-[#138601] text-xs font-semibold">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[var(--radius-control)] bg-green-50 border border-green-200 text-[#138601] text-xs font-semibold">
             <ShieldCheck className="w-4 h-4 text-[#138601]" />
             <span>Executive Command Center</span>
           </div>
@@ -181,14 +181,14 @@ const AdminHub = () => {
               return (
                 <div 
                   key={card.id}
-                  className="rounded-xl bg-white border border-gray-200 hover:border-[#138601]/60 p-6 shadow-xs hover:shadow-md flex flex-col justify-between transition-all group"
+                  className="rounded-[var(--radius-card)] bg-white border border-gray-200 hover:border-[#138601]/60 p-6 sm:p-7 shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-md)] flex flex-col justify-between transition-all duration-300 group"
                 >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <div className={`w-12 h-12 rounded-lg border ${card.iconBg} flex items-center justify-center shadow-xs`}>
+                      <div className={`w-12 h-12 rounded-[var(--radius-control)] border ${card.iconBg} flex items-center justify-center shadow-[var(--shadow-xs)]`}>
                         <Icon className="w-6 h-6" />
                       </div>
-                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${card.badgeColor}`}>
+                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-[var(--radius-control)] border ${card.badgeColor}`}>
                         {card.badge}
                       </span>
                     </div>
@@ -209,7 +209,7 @@ const AdminHub = () => {
                   <div className="pt-5 mt-5 border-t border-gray-100 space-y-3">
                     <a
                       href={card.primaryUrl}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#138601] hover:bg-[#0f6c01] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                      className="btn-primary w-full flex items-center justify-center gap-2 px-6 py-2.5 min-h-[44px] rounded-[var(--radius-button)] bg-[#138601] hover:bg-[#0f6c01] text-white text-xs font-medium tracking-[-0.005em] transition-all duration-300 active:scale-[0.99] shadow-[var(--shadow-xs)] cursor-pointer"
                     >
                       <span>{card.primaryLabel}</span>
                       <ArrowRight className="w-4 h-4" />
@@ -220,7 +220,7 @@ const AdminHub = () => {
                         <a
                           key={idx}
                           href={lnk.href}
-                          className="text-[11px] font-medium text-gray-600 hover:text-[#138601] hover:underline inline-flex items-center gap-1 py-1 px-2 rounded-md hover:bg-gray-100 transition-colors"
+                          className="text-[11px] font-medium text-gray-600 hover:text-[#138601] hover:underline inline-flex items-center gap-1 py-1 px-2 rounded-[var(--radius-control)] hover:bg-gray-100 transition-colors"
                         >
                           <span>{lnk.label}</span>
                           <ChevronRight className="w-3 h-3 text-gray-400" />

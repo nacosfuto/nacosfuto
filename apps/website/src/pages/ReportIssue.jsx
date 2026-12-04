@@ -50,7 +50,7 @@ const ReportIssue = () => {
       <Navbar />
       <main className="flex-grow flex items-center justify-center p-6 py-16">
         <div
-          className={`max-w-2xl w-full p-8 rounded-2xl shadow-sm border ${
+          className={`max-w-2xl w-full p-7 sm:p-10 rounded-[var(--radius-feature)] shadow-[var(--shadow-sm)] border ${
             theme === "dark" ? "bg-[#083002] border-[#138601]/30" : "bg-white border-gray-200"
           }`}
         >
@@ -70,7 +70,7 @@ const ReportIssue = () => {
                 name="category"
                 value={formData.category}
                 onChange={handleInputChange}
-                className={`w-full p-3 rounded border text-sm focus:border-[#138601] focus:ring-1 focus:ring-[#138601] outline-none transition-all ${
+                className={`w-full h-11 px-4 rounded-[var(--radius-button)] border text-sm shadow-[var(--shadow-xs)] focus:border-[#138601] focus-visible:ring-2 focus-visible:ring-[#138601]/30 outline-none transition-all ${
                   theme === "dark"
                     ? "bg-[#041801] border-[#138601]/30 text-white"
                     : "bg-white border-gray-300 text-gray-900"
@@ -92,7 +92,7 @@ const ReportIssue = () => {
                 value={formData.subject}
                 onChange={handleInputChange}
                 placeholder="Brief summary of the issue..."
-                className={`w-full p-3 rounded border text-sm focus:border-[#138601] focus:ring-1 focus:ring-[#138601] outline-none transition-all ${
+                className={`w-full h-11 px-4 rounded-[var(--radius-button)] border text-sm shadow-[var(--shadow-xs)] focus:border-[#138601] focus-visible:ring-2 focus-visible:ring-[#138601]/30 outline-none transition-all ${
                   theme === "dark"
                     ? "bg-[#041801] border-[#138601]/30 text-white placeholder-green-100/40"
                     : "bg-white border-gray-300 text-gray-900 placeholder-gray-400"
@@ -109,7 +109,7 @@ const ReportIssue = () => {
                 onChange={handleInputChange}
                 rows="4"
                 placeholder="Describe the issue in detail..."
-                className={`w-full p-3 rounded border text-sm focus:border-[#138601] focus:ring-1 focus:ring-[#138601] outline-none transition-all ${
+                className={`w-full min-h-[110px] px-4 py-3 rounded-[var(--radius-button)] border text-sm shadow-[var(--shadow-xs)] focus:border-[#138601] focus-visible:ring-2 focus-visible:ring-[#138601]/30 outline-none transition-all ${
                   theme === "dark"
                     ? "bg-[#041801] border-[#138601]/30 text-white placeholder-green-100/40"
                     : "bg-white border-gray-300 text-gray-900 placeholder-gray-400"
@@ -120,7 +120,7 @@ const ReportIssue = () => {
 
             <button
               type="submit"
-              className="w-full min-h-[42px] px-7 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-semibold text-sm rounded shadow-sm transition-colors cursor-pointer"
+              className="btn-primary w-full min-h-[44px] px-6 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-medium tracking-[-0.005em] text-sm rounded-[var(--radius-button)] shadow-[var(--shadow-xs)] transition-all duration-300 active:scale-[0.99] cursor-pointer"
             >
               Submit Report via WhatsApp
             </button>
@@ -132,7 +132,7 @@ const ReportIssue = () => {
             </p>
             <button
               onClick={handleEmergency}
-              className="min-h-[42px] bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-8 rounded transition-colors shadow-sm text-xs tracking-wider"
+              className="min-h-[44px] bg-red-600 hover:bg-red-700 text-white font-medium py-2.5 px-7 rounded-[var(--radius-button)] transition-all duration-300 active:scale-[0.99] shadow-[var(--shadow-xs)] text-xs tracking-wider cursor-pointer"
             >
               REPORT AN EMERGENCY
             </button>

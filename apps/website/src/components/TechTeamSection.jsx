@@ -32,7 +32,7 @@ const TechTeamSection = () => {
     ];
 
     return (
-        <section className="py-20 bg-white dark:bg-[#041801] border-t border-[#138601]/20 dark:border-[#138601]/30 transition-colors duration-300">
+        <section className="py-16 lg:py-24 bg-white dark:bg-[#041801] border-t border-gray-200/80 dark:border-[#138601]/30 transition-colors duration-300">
             <div className="site-container text-center">
                 <Reveal y={20}>
                     <h2 className="text-3xl sm:text-4xl font-extrabold text-black dark:text-white mb-3 tracking-tight leading-tight">
@@ -47,7 +47,7 @@ const TechTeamSection = () => {
                     {team.map((member, index) => (
                         <div
                             key={index}
-                            className="team-card w-full max-w-[280px] rounded-2xl overflow-hidden border border-gray-200 dark:border-[#138601]/30 bg-white dark:bg-[#083002] shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] transform hover:-translate-y-1.5 transition-all duration-300 relative flex flex-col justify-between"
+                            className="team-card w-full max-w-[280px] rounded-[var(--radius-card)] overflow-hidden border border-gray-200 dark:border-[#138601]/30 bg-white dark:bg-[#083002] shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-md)] hover:border-[#138601] dark:hover:border-[#4bd043] transform hover:-translate-y-1 transition-all duration-300 relative flex flex-col justify-between"
                         >
                             {/* Top abstract gradient mesh */}
                             <div className="h-16 w-full bg-gradient-to-r from-[#138601]/30 via-[#3db92c]/40 to-[#083002]/30 relative">
@@ -84,7 +84,7 @@ const TechTeamSection = () => {
                                     href={member.portfolio}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="w-full flex items-center justify-center gap-2 px-7 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-semibold text-sm rounded shadow-sm transition-colors cursor-pointer min-h-[42px]"
+                                    className="btn-primary w-full flex items-center justify-center gap-2 px-6 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-medium tracking-[-0.005em] text-sm rounded-[var(--radius-button)] shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all duration-300 active:scale-[0.99] cursor-pointer min-h-[44px]"
                                 >
                                     <span>View Portfolio</span>
                                     <FiArrowRight className="text-xs" />

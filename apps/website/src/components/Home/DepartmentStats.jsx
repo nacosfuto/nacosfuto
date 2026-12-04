@@ -61,11 +61,11 @@ const StatCard = ({ icon, value, suffix, label, description, delay, isVisible })
 
     return (
         <div
-            className="stat-card group relative flex flex-col items-center text-center p-6 sm:p-7 md:p-8 rounded-2xl bg-white dark:bg-[#083002] border border-gray-150 dark:border-[#138601]/30 shadow-sm hover:shadow-xl hover:border-[#138601]/40 transform hover:-translate-y-1.5 transition-all duration-300"
+            className="stat-card group relative flex flex-col items-center text-center p-6 sm:p-7 rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-md)] hover:border-[#138601]/60 dark:hover:border-[#4bd043]/60 transform hover:-translate-y-1 transition-all duration-300"
             style={{ transitionDelay: `${delay}ms` }}
         >
             {/* Glowing icon */}
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-[#138601]/10 dark:bg-[#138601]/25 border border-[#138601]/20 flex items-center justify-center text-[#138601] dark:text-[#4bd043] text-xl sm:text-2xl mb-4 sm:mb-5 group-hover:scale-110 transition-transform duration-300">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-[var(--radius-control)] bg-[#138601]/10 dark:bg-[#138601]/25 border border-[#138601]/20 flex items-center justify-center text-[#138601] dark:text-[#4bd043] text-xl sm:text-2xl mb-4 sm:mb-5 group-hover:scale-105 transition-transform duration-300">
                 {icon}
             </div>
 
@@ -115,7 +115,7 @@ const DepartmentStats = () => {
     return (
         <section
             ref={sectionRef}
-            className="relative flex flex-col justify-center items-center min-h-[calc(100dvh-64px)] md:h-[calc(100vh-64px)] py-8 sm:py-12 md:py-0 transition-colors duration-300 bg-white dark:bg-[#041801] text-black dark:text-white border-b border-gray-150 dark:border-[#138601]/20 overflow-hidden"
+            className="relative flex flex-col justify-center items-center min-h-[calc(100dvh-64px)] md:h-[calc(100vh-64px)] py-16 lg:py-24 md:py-0 transition-colors duration-300 bg-white dark:bg-[#041801] text-black dark:text-white border-b border-gray-200/80 dark:border-[#138601]/20 overflow-hidden"
         >
             <div className="site-container w-full flex flex-col justify-center my-auto">
                 {/* Section Header */}

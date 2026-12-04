@@ -70,24 +70,24 @@ export const EventCard = ({ event, type = 'upcoming', theme = 'light', onAction 
 
   return (
     <div
-      className={`group flex flex-col lg:flex-row rounded-[5px] overflow-hidden border shadow-sm hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1.5 ${
+      className={`group flex flex-col lg:flex-row rounded-[var(--radius-card)] overflow-hidden border shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-md)] transition-all duration-300 transform hover:-translate-y-1 ${
         theme === 'dark' ? 'bg-[#083002] border-[#138601]/30' : 'bg-white border-gray-200'
       }`}
     >
       {/* Flyer / Banner Thumbnail */}
-      <div className="lg:w-2/5 h-56 lg:h-auto overflow-hidden relative">
+      <div className="lg:w-2/5 aspect-[16/10] lg:aspect-auto overflow-hidden relative ring-1 ring-inset ring-black/5 dark:ring-white/10">
         <img
           src={event.image}
           alt={event.title}
           className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700"
         />
-        <div className={`absolute top-4 left-4 px-3 py-1.5 rounded-[5px] font-bold text-xs shadow ${badge.className}`}>
+        <div className={`absolute top-4 left-4 px-3 py-1 rounded-[var(--radius-control)] font-semibold text-xs shadow-[var(--shadow-xs)] ${badge.className}`}>
           {badge.label}
         </div>
       </div>
 
       {/* Event Details */}
-      <div className="p-8 lg:w-3/5 flex flex-col justify-between text-gray-900 dark:text-white">
+      <div className="p-6 sm:p-7 lg:w-3/5 flex flex-col justify-between text-gray-900 dark:text-white">
         <div>
           <h3
             className={`text-xl sm:text-2xl font-bold mb-3 transition-colors ${
@@ -124,7 +124,7 @@ export const EventCard = ({ event, type = 'upcoming', theme = 'light', onAction 
           {isPast ? (
             <button
               type="button"
-              className="w-full sm:w-auto px-5 py-2.5 rounded-[5px] border border-gray-300 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-2xs opacity-85 cursor-default"
+              className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-[var(--radius-button)] border border-gray-300 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 text-xs font-medium uppercase tracking-wider flex items-center justify-center gap-2 shadow-[var(--shadow-xs)] opacity-85 cursor-default"
             >
               <FiCheckCircle className="text-sm text-gray-400 dark:text-gray-500" />
               <span>Event Concluded</span>
@@ -132,7 +132,7 @@ export const EventCard = ({ event, type = 'upcoming', theme = 'light', onAction 
           ) : internal ? (
             <ScrollToTopLink
               to={internalPath}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-[5px] bg-[#138601] hover:bg-[#0f6b01] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm hover:shadow transition-all cursor-pointer"
+              className="btn-primary w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-[var(--radius-button)] bg-[#138601] hover:bg-[#0f6b01] text-white text-xs font-medium tracking-[-0.005em] uppercase flex items-center justify-center gap-2 shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all duration-300 active:scale-[0.99] cursor-pointer"
             >
               <FiUserCheck className="text-sm" />
               <span>Register for Event</span>
@@ -143,7 +143,7 @@ export const EventCard = ({ event, type = 'upcoming', theme = 'light', onAction 
               href={regUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full sm:w-auto px-5 py-2.5 rounded-[5px] bg-[#138601] hover:bg-[#0f6b01] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm hover:shadow transition-all cursor-pointer"
+              className="btn-primary w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-[var(--radius-button)] bg-[#138601] hover:bg-[#0f6b01] text-white text-xs font-medium tracking-[-0.005em] uppercase flex items-center justify-center gap-2 shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all duration-300 active:scale-[0.99] cursor-pointer"
             >
               <FiUserCheck className="text-sm" />
               <span>Register for Event</span>

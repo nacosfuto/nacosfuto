@@ -141,17 +141,17 @@ const Contact = () => {
               <div className="flex space-x-4">
                 <ScrollToTopLink
                   to="/faqs"
-                  className="inline-flex items-center justify-center px-7 py-2.5 font-medium text-sm text-gray-900 dark:text-white bg-[#f1f3f5] dark:bg-[#083002] hover:bg-[#e9ecef] dark:hover:bg-[#138601] rounded border border-gray-200 dark:border-[#138601]/30 transition-colors cursor-pointer min-h-[42px]"
+                  className="btn-secondary inline-flex items-center justify-center px-6 py-2.5 font-medium tracking-[-0.005em] text-sm text-gray-900 dark:text-white bg-[#f1f3f5] dark:bg-[#083002] hover:bg-[#e9ecef] dark:hover:bg-[#138601] rounded-[var(--radius-button)] border border-gray-200 dark:border-[#138601]/30 shadow-[var(--shadow-xs)] transition-all duration-300 active:scale-[0.99] cursor-pointer min-h-[44px]"
                 >
                   Visit FAQs
                 </ScrollToTopLink>
               </div>
             </div>
-            <div className="rounded-2xl overflow-hidden shadow-lg border border-[#138601]/20 dark:border-[#138601]/30 bg-gray-100 dark:bg-[#083002]/40">
+            <div className="rounded-[var(--radius-feature)] overflow-hidden shadow-[var(--shadow-sm)] border border-gray-200 dark:border-[#138601]/30 ring-1 ring-inset ring-black/5 dark:ring-white/10 bg-gray-100 dark:bg-[#083002]/40 aspect-[4/3]">
               <img
                 src={contactImage}
                 alt="FUTO Computer Science Department - SICT Complex"
-                className="w-full h-[300px] sm:h-[360px] lg:h-[400px] object-cover hover:scale-105 transition-transform duration-500"
+                className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
                 loading="eager"
               />
             </div>
@@ -160,17 +160,17 @@ const Contact = () => {
       </section>
 
       {/* Contact Form and Information */}
-      <section className="py-20 bg-[#f8f9fa] dark:bg-[#041801]">
+      <section className="py-16 lg:py-24 bg-[#f8f9fa] dark:bg-[#041801]">
         <div className="site-container">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-            <div className="bg-white dark:bg-[#083002] p-8 rounded-2xl shadow-sm border border-[#138601]/20 dark:border-[#138601]/30">
+            <div className="bg-white dark:bg-[#083002] p-7 sm:p-9 rounded-[var(--radius-feature)] shadow-[var(--shadow-xs)] border border-gray-200 dark:border-[#138601]/30">
               <h2 className="text-2xl sm:text-3xl font-extrabold text-black dark:text-white mb-6 tracking-tight">
                 Send Us a <span className="text-[#138601] dark:text-[#4bd043]">Message</span>
               </h2>
 
               {feedback.message && (
                 <div
-                  className={`mb-6 p-4 rounded-xl text-xs sm:text-sm leading-relaxed border ${
+                  className={`mb-6 p-4 rounded-[var(--radius-card)] text-xs sm:text-sm leading-relaxed border ${
                     feedback.type === "success"
                       ? "bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
                       : "bg-red-50 text-red-800 border-red-300 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800"
@@ -191,7 +191,7 @@ const Contact = () => {
                     name="name"
                     value={formData.name}
                     onChange={handleChange}
-                    className="w-full px-4 py-3 rounded border border-gray-300 dark:border-[#138601]/30 bg-transparent text-sm focus:outline-none focus:border-[#138601] focus:ring-1 focus:ring-[#138601] text-gray-900 dark:text-white"
+                    className="w-full h-11 px-4 rounded-[var(--radius-button)] border border-gray-300 dark:border-[#138601]/30 bg-transparent text-sm shadow-[var(--shadow-xs)] focus:outline-none focus:border-[#138601] focus-visible:ring-2 focus-visible:ring-[#138601]/30 text-gray-900 dark:text-white transition-all"
                     required
                   />
                 </div>
@@ -205,7 +205,7 @@ const Contact = () => {
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    className="w-full px-4 py-3 rounded border border-gray-300 dark:border-[#138601]/30 bg-transparent text-sm focus:outline-none focus:border-[#138601] focus:ring-1 focus:ring-[#138601] text-gray-900 dark:text-white"
+                    className="w-full h-11 px-4 rounded-[var(--radius-button)] border border-gray-300 dark:border-[#138601]/30 bg-transparent text-sm shadow-[var(--shadow-xs)] focus:outline-none focus:border-[#138601] focus-visible:ring-2 focus-visible:ring-[#138601]/30 text-gray-900 dark:text-white transition-all"
                     required
                   />
                 </div>
@@ -219,7 +219,7 @@ const Contact = () => {
                     name="subject"
                     value={formData.subject}
                     onChange={handleChange}
-                    className="w-full px-4 py-3 rounded border border-gray-300 dark:border-[#138601]/30 bg-transparent text-sm focus:outline-none focus:border-[#138601] focus:ring-1 focus:ring-[#138601] text-gray-900 dark:text-white"
+                    className="w-full h-11 px-4 rounded-[var(--radius-button)] border border-gray-300 dark:border-[#138601]/30 bg-transparent text-sm shadow-[var(--shadow-xs)] focus:outline-none focus:border-[#138601] focus-visible:ring-2 focus-visible:ring-[#138601]/30 text-gray-900 dark:text-white transition-all"
                     required
                   />
                 </div>
@@ -233,14 +233,14 @@ const Contact = () => {
                     rows="4"
                     value={formData.message}
                     onChange={handleChange}
-                    className="w-full px-4 py-3 rounded border border-gray-300 dark:border-[#138601]/30 bg-transparent text-sm focus:outline-none focus:border-[#138601] focus:ring-1 focus:ring-[#138601] text-gray-900 dark:text-white"
+                    className="w-full min-h-[110px] px-4 py-3 rounded-[var(--radius-button)] border border-gray-300 dark:border-[#138601]/30 bg-transparent text-sm shadow-[var(--shadow-xs)] focus:outline-none focus:border-[#138601] focus-visible:ring-2 focus-visible:ring-[#138601]/30 text-gray-900 dark:text-white transition-all"
                     required
                   ></textarea>
                 </div>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="inline-flex items-center justify-center gap-2 px-7 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-semibold text-sm rounded shadow-sm transition-colors cursor-pointer min-h-[42px] disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="btn-primary inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-medium tracking-[-0.005em] text-sm rounded-[var(--radius-button)] shadow-[var(--shadow-xs)] transition-all duration-300 active:scale-[0.99] cursor-pointer min-h-[44px] disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <FaPaperPlane className={`text-xs ${isSubmitting ? "animate-spin" : ""}`} />
                   <span>{isSubmitting ? "Sending Message..." : "Send Message"}</span>
@@ -252,9 +252,9 @@ const Contact = () => {
               <h2 className="text-2xl sm:text-3xl font-extrabold text-black dark:text-white mb-6 tracking-tight">
                 Official <span className="text-[#138601] dark:text-[#4bd043]">Contact Information</span>
               </h2>
-              <div className="space-y-6">
+              <div className="space-y-4">
                 {contactInfo.map((item, index) => (
-                  <div key={index} className="flex items-start gap-4 p-4 rounded-xl bg-white dark:bg-[#083002] border border-[#138601]/20 dark:border-[#138601]/30 shadow-sm">
+                  <div key={index} className="flex items-start gap-4 p-5 sm:p-6 rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-[var(--shadow-xs)]">
                     <div className="mt-1 flex-shrink-0">
                       {item.icon}
                     </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext';
 import DesktopNav from './DesktopNav';
@@ -15,6 +15,21 @@ const Navbar = () => {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [desktopResourcesOpen, setDesktopResourcesOpen] = useState(false);
   const [mobileResourcesOpen, setMobileResourcesOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  const location = useLocation();
+  const isHome = location.pathname === '/';
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 40);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [location.pathname]);
+
+  const isHeroTransparent = isHome && !isScrolled;
 
   const toggleDesktopResources = () => {
     setDesktopResourcesOpen(!desktopResourcesOpen);
@@ -31,16 +46,17 @@ const Navbar = () => {
     document.body.style.overflow = 'auto';
   };
 
-  const location = useLocation();
-  const isNacosExec = location.pathname === '/about/nacos-executives';
-
   return (
     <>
       <header
-        className={`top-0 z-50 w-full transition-all duration-300 sticky shadow-md border-b ${
-          theme === 'light'
-            ? 'bg-white border-gray-200 text-black'
-            : 'bg-[#083002] border-[#138601]/25 text-white'
+        className={`top-0 left-0 right-0 z-50 w-full transition-all duration-300 ${
+          isHome ? 'fixed' : 'sticky'
+        } ${
+          isHeroTransparent
+            ? 'bg-transparent border-b border-transparent shadow-none text-white'
+            : theme === 'light'
+            ? 'bg-white/95 backdrop-blur-md border-b border-gray-200 text-black shadow-[var(--shadow-sm)]'
+            : 'bg-[#083002]/95 backdrop-blur-md border-b border-[#138601]/25 text-white shadow-[var(--shadow-sm)]'
         }`}
       >
         <AnnouncementTicker />
@@ -48,7 +64,7 @@ const Navbar = () => {
           <div className="flex items-center flex-shrink-0 mr-8">
             <ScrollToTopLink to="/" className="flex items-center">
               <img
-                src={theme === 'dark' ? logoDark : logoLight}
+                src={isHeroTransparent || theme === 'dark' ? logoDark : logoLight}
                 alt="NACOS FUTO Logo"
                 className="h-7 md:h-9 w-auto object-contain transition-all duration-300"
               />
@@ -60,12 +76,15 @@ const Navbar = () => {
               toggleDarkMode={toggleTheme}
               darkMode={theme === 'dark'}
               theme={theme}
+              isHeroTransparent={isHeroTransparent}
             />
           </div>
           <button
             onClick={() => setMobileNavOpen(!mobileNavOpen)}
             className={`md:hidden p-2 rounded cursor-pointer transition-colors ${
-              theme === 'light'
+              isHeroTransparent
+                ? 'text-white hover:bg-white/10'
+                : theme === 'light'
                 ? 'text-black hover:bg-gray-100 hover:text-[#138601]'
                 : 'text-white hover:bg-white/10'
             }`}

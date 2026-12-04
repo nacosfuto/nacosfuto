@@ -57,7 +57,7 @@ export const NewsArticleModal = ({ article, onClose }) => {
           >
             <FaTimes />
           </button>
-          <div className="absolute bottom-4 left-4 sm:left-8 bg-[#138601] text-white px-3.5 py-1.5 rounded-lg text-xs font-bold shadow">
+          <div className="absolute bottom-4 left-4 sm:left-8 bg-[#138601] text-white px-3.5 py-1.5 rounded-[var(--radius-control)] text-xs font-semibold shadow-[var(--shadow-xs)]">
             {article.category || 'Department News'}
           </div>
         </div>

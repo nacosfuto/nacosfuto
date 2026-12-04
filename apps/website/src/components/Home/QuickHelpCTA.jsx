@@ -5,13 +5,13 @@ import { Reveal } from '@nacos/animations';
 
 const QuickHelpCTA = () => {
     return (
-        <section className="py-16 transition-colors duration-300 bg-[#f8f9fa] dark:bg-[#061e02] border-t border-gray-200/80 dark:border-[#138601]/25">
+        <section className="py-16 lg:py-24 transition-colors duration-300 bg-[#f8f9fa] dark:bg-[#061e02] border-t border-gray-200/80 dark:border-[#138601]/25">
             <div className="max-w-5xl mx-auto padding-global">
-                <Reveal y={20} className="relative overflow-hidden rounded p-8 md:p-10 flex flex-col md:flex-row items-center justify-between gap-6 border bg-white dark:bg-[#083002] border-gray-200 dark:border-[#138601]/30 shadow-sm">
+                <Reveal y={20} className="relative overflow-hidden rounded-[var(--radius-card)] p-7 md:p-10 flex flex-col md:flex-row items-center justify-between gap-6 border bg-white dark:bg-[#083002] border-gray-200 dark:border-[#138601]/30 border-l-[3px] border-l-[#138601] shadow-[var(--shadow-xs)]">
                     
                     {/* Content */}
                     <div className="relative flex items-start gap-4 flex-1">
-                        <div className="hidden sm:flex w-12 h-12 rounded bg-[#138601] items-center justify-center text-white text-xl flex-shrink-0">
+                        <div className="hidden sm:flex w-12 h-12 rounded-[var(--radius-control)] bg-[#138601] items-center justify-center text-white text-xl flex-shrink-0 shadow-[var(--shadow-xs)]">
                             <FiHelpCircle />
                         </div>
                         <div>
@@ -24,11 +24,11 @@ const QuickHelpCTA = () => {
                         </div>
                     </div>
 
-                    {/* CTA Buttons (Matching Login Button Style: 42px height, #138601 green, 5px rounded radius) */}
+                    {/* CTA Buttons */}
                     <div className="relative flex flex-col sm:flex-row gap-3 flex-shrink-0 w-full sm:w-auto">
                         <ScrollToTopLink
                             to="/contact"
-                            className="inline-flex items-center justify-center gap-2 px-7 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-semibold text-sm rounded shadow-sm transition-colors cursor-pointer min-h-[42px]"
+                            className="btn-primary inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-medium tracking-[-0.005em] text-sm rounded-[var(--radius-button)] shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all duration-300 active:scale-[0.99] cursor-pointer min-h-[44px]"
                         >
                             <FiMail className="text-sm" />
                             <span>Contact Us</span>
@@ -36,7 +36,7 @@ const QuickHelpCTA = () => {
                         </ScrollToTopLink>
                         <ScrollToTopLink
                             to="/faqs"
-                            className="inline-flex items-center justify-center gap-2 px-7 py-2.5 font-medium text-sm text-gray-900 dark:text-white bg-[#f1f3f5] dark:bg-[#041801] hover:bg-[#e9ecef] dark:hover:bg-[#138601] rounded border border-gray-200 dark:border-[#138601]/30 transition-colors cursor-pointer min-h-[42px]"
+                            className="btn-secondary inline-flex items-center justify-center gap-2 px-6 py-2.5 font-medium tracking-[-0.005em] text-sm text-gray-900 dark:text-white bg-[#f1f3f5] dark:bg-[#041801] hover:bg-[#e9ecef] dark:hover:bg-[#138601] rounded-[var(--radius-button)] border border-gray-200 dark:border-[#138601]/30 shadow-[var(--shadow-xs)] transition-all duration-300 active:scale-[0.99] cursor-pointer min-h-[44px]"
                         >
                             <FiHelpCircle className="text-sm" />
                             <span>View FAQs</span>

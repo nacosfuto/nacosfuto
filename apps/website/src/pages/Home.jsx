@@ -66,23 +66,23 @@ const Home = () => {
         {/* 1. Department at a Glance */}
         <DepartmentStats />
 
-        {/* 2. Quick Access Cards */}
-        <Cards />
-
-        {/* 3. NACOS Executives Section */}
+        {/* 2. NACOS Executives Section */}
         <NacosSection />
 
-        {/* 4. Latest News & Articles */}
+        {/* 3. Latest News & Articles */}
         <HomeNewsSection />
 
-        {/* 5. Upcoming Events */}
+        {/* 4. Upcoming Events */}
         <UpcomingEvents />
+
+        {/* 5. Academic & Community Gateways */}
+        <Cards />
 
         {/* 6. Educational Framework & Analytics */}
         <Analytics />
 
         {/* 7. Alumni Section */}
-        <section className="py-20 bg-white dark:bg-[#041801] text-black dark:text-white transition-colors duration-300">
+        <section className="py-16 lg:py-24 bg-white dark:bg-[#041801] text-black dark:text-white transition-colors duration-300">
           <Reveal y={24} className="site-container text-center">
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-3 text-black dark:text-white">
               Our Alumni <span className="text-[#138601] dark:text-[#4bd043]">Network</span>
@@ -90,10 +90,10 @@ const Home = () => {
             <p className="mb-10 text-gray-700 dark:text-gray-300 max-w-xl mx-auto text-base leading-relaxed">
               Join a network of successful graduates making waves across top global tech companies.
             </p>
-            <div className="rounded overflow-hidden shadow-lg h-64 md:h-96 bg-gray-200 dark:bg-gray-700 relative border border-[#138601]/20 dark:border-[#138601]/30 group">
+            <div className="rounded-[var(--radius-section)] overflow-hidden shadow-[var(--shadow-sm)] aspect-[16/9] md:aspect-[21/9] max-h-[420px] w-full bg-gray-200 dark:bg-gray-700 relative border border-gray-200 dark:border-[#138601]/30 ring-1 ring-inset ring-black/5 dark:ring-white/10 group">
               <img src={liveAlumniHomeImg} alt="FUTO CSC Alumni Group" className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700" />
               <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                <ScrollToTopLink to="/about/alumni" className="inline-flex items-center justify-center px-7 py-2.5 bg-white text-black hover:text-[#138601] hover:bg-[#f1f3f5] font-semibold text-sm rounded shadow-md transition-colors cursor-pointer min-h-[42px]">
+                <ScrollToTopLink to="/about/alumni" className="btn-secondary inline-flex items-center justify-center px-6 py-2.5 bg-white text-black hover:text-[#138601] hover:bg-[#f1f3f5] font-medium tracking-[-0.005em] text-sm rounded-[var(--radius-button)] shadow-[var(--shadow-sm)] transition-all duration-300 active:scale-[0.99] cursor-pointer min-h-[44px]">
                   Meet Our Alumni
                 </ScrollToTopLink>
               </div>

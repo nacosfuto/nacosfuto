@@ -154,7 +154,7 @@ const Gallery = () => {
                                 role="button"
                                 tabIndex={0}
                                 aria-label={`View full image: ${img.caption}`}
-                                className="relative group rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-300 border border-gray-200 dark:border-[#138601]/30 aspect-[4/3] bg-gray-900 cursor-pointer select-none ring-0 hover:ring-2 hover:ring-[#138601]/60 focus:outline-none focus:ring-2 focus:ring-[#138601]"
+                                className="relative group rounded-[var(--radius-card)] overflow-hidden shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-md)] transition-all duration-300 border border-gray-200 dark:border-[#138601]/30 aspect-[4/3] bg-gray-900 cursor-pointer select-none ring-1 ring-inset ring-black/5 dark:ring-white/10 hover:ring-2 hover:ring-[#138601]/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#138601]"
                             >
                                 <img
                                     src={img.src}
@@ -203,7 +203,7 @@ const Gallery = () => {
                             onClick={(e) => e.stopPropagation()}
                         >
                             <div className="flex items-center gap-3">
-                                <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#138601]/90 text-white border border-green-400/30 shadow">
+                                <span className="px-3 py-1 rounded-[var(--radius-control)] text-xs font-bold uppercase tracking-wider bg-[#138601]/90 text-white border border-green-400/30 shadow-[var(--shadow-xs)]">
                                     {filteredImages[selectedImageIndex].category}
                                 </span>
                                 <span className="text-white/70 text-xs sm:text-sm font-medium">

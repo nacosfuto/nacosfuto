@@ -90,15 +90,27 @@
   --color-primary-dark: #083002;
   --color-primary-light: #4bd043;
 
-  /* ─── Universal 5px Border Radius System ─── */
-  --radius: 5px;
-  --radius-sm: 5px;
-  --radius-md: 5px;
-  --radius-lg: 5px;
-  --radius-xl: 5px;
-  --radius-2xl: 5px;
-  --radius-3xl: 5px;
+  /* ─── Architectural Radius Token System ─── */
+  --radius-control: 0.5rem;    /* 8px  — small buttons, icon buttons, badges, tab triggers, dropdown items */
+  --radius-button: 0.5625rem;  /* 9px  — standard/large buttons, inputs, textareas, selects, tab lists, popovers */
+  --radius-card: 1.125rem;     /* 18px — standard cards, content tiles, callout banners */
+  --radius-feature: 1.25rem;   /* 20px — feature showcase containers, modals/dialogs, form containers */
+  --radius-section: 1.5rem;    /* 24px — large hero/media stages & wide visual frames */
+
+  /* Map Tailwind rounded-* utilities cleanly to the architectural scale */
+  --radius-sm: 0.5rem;         /* 8px */
+  --radius: 0.5625rem;         /* 9px */
+  --radius-md: 0.5625rem;      /* 9px */
+  --radius-lg: 0.75rem;        /* 12px */
+  --radius-xl: 1.125rem;       /* 18px */
+  --radius-2xl: 1.25rem;       /* 20px */
+  --radius-3xl: 1.5rem;        /* 24px */
   --radius-full: 9999px;
+
+  /* ─── Soft Architectural Shadows ─── */
+  --shadow-xs: 0 1px 2px 0 rgb(14 17 22 / 0.04);
+  --shadow-sm: 0 2px 12px 0 rgb(14 17 22 / 0.06);
+  --shadow-md: 0 8px 28px -6px rgb(14 17 22 / 0.10), 0 2px 6px -2px rgb(14 17 22 / 0.04);
 }
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, .dark, .dark *));
@@ -125,14 +137,24 @@ body {
   --gutter-tablet: 20px;        /* Tablet gutter standard (20px) */
   --gutter-desktop: 24px;       /* Desktop gutter standard (24px) */
 
-  /* Override Tailwind v4 border-radius tokens to 5px universally */
-  --rounded-sm: 5px;
-  --rounded:    5px;
-  --rounded-md: 5px;
-  --rounded-lg: 5px;
-  --rounded-xl: 5px;
-  --rounded-2xl: 5px;
-  --rounded-3xl: 5px;
+  /* Central Architectural Radius Tokens */
+  --radius-control: 0.5rem;     /* 8px */
+  --radius-button: 0.5625rem;   /* 9px */
+  --radius-card: 1.125rem;      /* 18px */
+  --radius-feature: 1.25rem;    /* 20px */
+  --radius-section: 1.5rem;     /* 24px */
+
+  /* Soft Architectural Shadows (Light Mode) */
+  --shadow-xs: 0 1px 2px 0 rgb(14 17 22 / 0.04);
+  --shadow-sm: 0 2px 12px 0 rgb(14 17 22 / 0.06);
+  --shadow-md: 0 8px 28px -6px rgb(14 17 22 / 0.10), 0 2px 6px -2px rgb(14 17 22 / 0.04);
+}
+
+[data-theme="dark"],
+.dark {
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.25);
+  --shadow-sm: 0 2px 12px 0 rgb(0 0 0 / 0.35);
+  --shadow-md: 0 8px 28px -6px rgb(0 0 0 / 0.45), 0 2px 6px -2px rgb(0 0 0 / 0.25);
 }
 
 .padding-global,
@@ -320,51 +342,66 @@ footer a:hover {
   color: #ffffff;
 }
 
-/* ─── Universal 5px Radius — enforced on all Tailwind rounded-* classes ─── */
-/* rounded-full (9999px) is intentionally excluded to preserve pills & avatars */
-.rounded-sm  { border-radius: 5px !important; }
-.rounded     { border-radius: 5px !important; }
-.rounded-md  { border-radius: 5px !important; }
-.rounded-lg  { border-radius: 5px !important; }
-.rounded-xl  { border-radius: 5px !important; }
-.rounded-2xl { border-radius: 5px !important; }
-.rounded-3xl { border-radius: 5px !important; }
-.rounded-t   { border-top-left-radius: 5px !important; border-top-right-radius: 5px !important; }
-.rounded-t-sm, .rounded-t-md, .rounded-t-lg, .rounded-t-xl, .rounded-t-2xl, .rounded-t-3xl
-             { border-top-left-radius: 5px !important; border-top-right-radius: 5px !important; }
-.rounded-b   { border-bottom-left-radius: 5px !important; border-bottom-right-radius: 5px !important; }
-.rounded-b-sm, .rounded-b-md, .rounded-b-lg, .rounded-b-xl, .rounded-b-2xl, .rounded-b-3xl
-             { border-bottom-left-radius: 5px !important; border-bottom-right-radius: 5px !important; }
-.rounded-l   { border-top-left-radius: 5px !important; border-bottom-left-radius: 5px !important; }
-.rounded-l-sm, .rounded-l-md, .rounded-l-lg, .rounded-l-xl, .rounded-l-2xl, .rounded-l-3xl
-             { border-top-left-radius: 5px !important; border-bottom-left-radius: 5px !important; }
-.rounded-r   { border-top-right-radius: 5px !important; border-bottom-right-radius: 5px !important; }
-.rounded-r-sm, .rounded-r-md, .rounded-r-lg, .rounded-r-xl, .rounded-r-2xl, .rounded-r-3xl
-             { border-top-right-radius: 5px !important; border-bottom-right-radius: 5px !important; }
-
-/* Webflow-style Clean Button System (42px Height, #138601 Green, 5px Radius) */
+/* ─── Architectural Button & Surface System ─── */
 .btn-primary,
-.btn-primary-lg,
-.btn-primary-sm,
 .btn-nacos,
 .btn-global {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 42px;
-  min-height: 42px;
-  padding: 0.625rem 1.75rem;
+  min-height: 44px;
+  padding: 0.625rem 1.5rem;
   font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 500;
+  letter-spacing: -0.005em;
   color: #ffffff;
   background-color: #138601;
-  border-radius: 5px;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+  border-radius: var(--radius-button);
+  box-shadow: var(--shadow-xs);
+  transition: all 300ms cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
   border: 1px solid transparent;
-  line-height: 1;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.btn-primary-lg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.75rem 1.75rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: #ffffff;
+  background-color: #138601;
+  border-radius: var(--radius-button);
+  box-shadow: var(--shadow-xs);
+  transition: all 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+  border: 1px solid transparent;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.btn-primary-sm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0.4375rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: #ffffff;
+  background-color: #138601;
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-xs);
+  transition: all 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+  border: 1px solid transparent;
+  line-height: 1.25;
   text-decoration: none;
 }
 
@@ -375,52 +412,142 @@ footer a:hover {
 .btn-global:hover {
   background-color: #0f6c01;
   color: #ffffff;
+  box-shadow: var(--shadow-sm);
 }
 
-.btn-secondary,
-.btn-secondary-lg,
+.btn-primary:active,
+.btn-primary-lg:active,
+.btn-primary-sm:active,
+.btn-nacos:active,
+.btn-global:active {
+  transform: scale(0.99);
+}
+
+.btn-primary:focus-visible,
+.btn-primary-lg:focus-visible,
+.btn-primary-sm:focus-visible,
+.btn-nacos:focus-visible,
+.btn-global:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #138601;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.625rem 1.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: #111827;
+  background-color: #f8f9fa;
+  border-radius: var(--radius-button);
+  border: 1px solid #e5e7eb;
+  box-shadow: var(--shadow-xs);
+  transition: all 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.btn-secondary-lg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.75rem 1.75rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: #111827;
+  background-color: #f8f9fa;
+  border-radius: var(--radius-button);
+  border: 1px solid #e5e7eb;
+  box-shadow: var(--shadow-xs);
+  transition: all 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
 .btn-secondary-sm {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 42px;
-  min-height: 42px;
-  padding: 0.625rem 1.25rem;
-  font-size: 0.875rem;
+  min-height: 36px;
+  padding: 0.4375rem 1rem;
+  font-size: 0.8125rem;
   font-weight: 500;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.005em;
   color: #111827;
-  background-color: #f1f3f5;
-  border-radius: 5px;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  background-color: #f8f9fa;
+  border-radius: var(--radius-control);
+  border: 1px solid #e5e7eb;
+  box-shadow: var(--shadow-xs);
+  transition: all 300ms cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
-  border: 1px solid transparent;
-  line-height: 1;
+  line-height: 1.25;
   text-decoration: none;
 }
 
 .btn-secondary:hover,
 .btn-secondary-lg:hover,
 .btn-secondary-sm:hover {
-  background-color: #e9ecef;
+  background-color: #f1f3f5;
+  border-color: #d1d5db;
   color: #111827;
+}
+
+.btn-secondary:active,
+.btn-secondary-lg:active,
+.btn-secondary-sm:active {
+  transform: scale(0.99);
 }
 
 [data-theme="dark"] .btn-secondary,
 .dark .btn-secondary,
 [data-theme="dark"] .btn-secondary-lg,
-.dark .btn-secondary-lg {
+.dark .btn-secondary-lg,
+[data-theme="dark"] .btn-secondary-sm,
+.dark .btn-secondary-sm {
   color: #ffffff;
   background-color: #083002;
-  border-color: rgba(19, 134, 1, 0.3);
+  border-color: rgba(19, 134, 1, 0.35);
 }
 
 [data-theme="dark"] .btn-secondary:hover,
 .dark .btn-secondary:hover,
 [data-theme="dark"] .btn-secondary-lg:hover,
-.dark .btn-secondary-lg:hover {
+.dark .btn-secondary-lg:hover,
+[data-theme="dark"] .btn-secondary-sm:hover,
+.dark .btn-secondary-sm:hover {
   background-color: #138601;
+  border-color: #138601;
   color: #ffffff;
+}
+
+/* Shared Architectural Utility Classes */
+.surface-card {
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
+  transition: border-color 300ms ease, box-shadow 300ms ease, transform 300ms ease;
+}
+
+.surface-card-interactive:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.surface-feature {
+  border-radius: var(--radius-feature);
+  box-shadow: var(--shadow-sm);
+}
+
+.media-frame {
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
 }
 
 /* Custom Scrollbar */

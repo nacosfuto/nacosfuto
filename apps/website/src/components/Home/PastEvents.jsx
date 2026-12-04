@@ -95,7 +95,7 @@ const UpcomingEvents = () => {
   }
 
   return (
-    <section className="py-20 bg-white dark:bg-[#041801] transition-colors duration-300">
+    <section className="py-16 lg:py-24 bg-white dark:bg-[#041801] transition-colors duration-300 border-b border-gray-200/80 dark:border-[#138601]/20">
       <div className="site-container">
         <Reveal y={20} className="text-center mb-12 max-w-3xl mx-auto">
           <h2 className="text-3xl sm:text-4xl font-extrabold text-black dark:text-white tracking-tight mb-3">
@@ -116,10 +116,10 @@ const UpcomingEvents = () => {
             return (
               <div
                 key={event.id || event.slug}
-                className="featured-event-card group flex flex-col sm:flex-row rounded overflow-hidden border border-gray-200 dark:border-[#138601]/30 bg-white dark:bg-[#083002] shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] transform hover:-translate-y-1.5 transition-all duration-300"
+                className="featured-event-card group flex flex-col sm:flex-row rounded-[var(--radius-card)] overflow-hidden border border-gray-200 dark:border-[#138601]/30 bg-white dark:bg-[#083002] shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-md)] hover:border-[#138601] dark:hover:border-[#4bd043] transform hover:-translate-y-1 transition-all duration-300"
               >
                 {/* Image Container */}
-                <div className="sm:w-2/5 h-52 sm:h-auto overflow-hidden relative bg-[#041801]">
+                <div className="sm:w-2/5 aspect-[16/10] sm:aspect-auto overflow-hidden relative bg-[#041801] ring-1 ring-inset ring-black/5 dark:ring-white/10">
                   {internal ? (
                     <ScrollToTopLink to={internalPath} className="block w-full h-full">
                       <img
@@ -137,14 +137,14 @@ const UpcomingEvents = () => {
                       />
                     </a>
                   )}
-                  <div className="absolute top-3 left-3 bg-[#138601] text-white px-2.5 py-0.5 rounded font-bold text-[10px] uppercase tracking-wider shadow-sm flex items-center gap-1 pointer-events-none">
+                  <div className="absolute top-3 left-3 bg-[#138601] text-white px-2.5 py-1 rounded-[var(--radius-control)] font-semibold text-[10px] uppercase tracking-wider shadow-[var(--shadow-xs)] flex items-center gap-1 pointer-events-none">
                     <FaStar className="text-[9px] text-amber-300" />
                     FEATURED
                   </div>
                 </div>
 
                 {/* Content */}
-                <div className="p-6 sm:w-3/5 flex flex-col justify-between text-black dark:text-white">
+                <div className="p-6 sm:p-7 sm:w-3/5 flex flex-col justify-between text-black dark:text-white">
                   <div>
                     <h3 className="text-lg sm:text-xl font-bold mb-2 text-black dark:text-white group-hover:text-[#138601] dark:group-hover:text-[#4bd043] transition-colors leading-snug tracking-tight">
                       {internal ? (
@@ -185,14 +185,14 @@ const UpcomingEvents = () => {
                     {/* Registration CTA Button */}
                     <div className="pt-4 mt-3 border-t border-gray-100 dark:border-white/10 flex items-center justify-between">
                       {isPast ? (
-                        <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-semibold bg-gray-100 dark:bg-white/5 text-gray-500 dark:text-gray-400">
+                        <span className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[36px] rounded-[var(--radius-control)] text-xs font-medium bg-gray-100 dark:bg-white/5 text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-white/10">
                           <FiCheckCircle className="text-xs text-gray-400" />
                           <span>Event Concluded</span>
                         </span>
                       ) : internal ? (
                         <ScrollToTopLink
                           to={internalPath}
-                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#138601] hover:bg-[#0f6c01] text-white text-xs font-bold uppercase tracking-wider rounded shadow-sm hover:shadow transition-all cursor-pointer"
+                          className="btn-primary-sm w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[36px] bg-[#138601] hover:bg-[#0f6c01] text-white text-xs font-medium uppercase tracking-wider rounded-[var(--radius-control)] shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all duration-300 active:scale-[0.99] cursor-pointer"
                         >
                           <FiUserCheck className="text-sm" />
                           <span>Register for Event</span>
@@ -203,7 +203,7 @@ const UpcomingEvents = () => {
                           href={regUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#138601] hover:bg-[#0f6c01] text-white text-xs font-bold uppercase tracking-wider rounded shadow-sm hover:shadow transition-all cursor-pointer"
+                          className="btn-primary-sm w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[36px] bg-[#138601] hover:bg-[#0f6c01] text-white text-xs font-medium uppercase tracking-wider rounded-[var(--radius-control)] shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all duration-300 active:scale-[0.99] cursor-pointer"
                         >
                           <FiUserCheck className="text-sm" />
                           <span>Register for Event</span>
@@ -221,7 +221,7 @@ const UpcomingEvents = () => {
         <div className="mt-12 text-center">
           <ScrollToTopLink
             to="/events"
-            className="inline-flex items-center justify-center px-7 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-semibold text-sm rounded shadow-sm transition-colors cursor-pointer min-h-[42px]"
+            className="btn-primary inline-flex items-center justify-center px-6 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-medium tracking-[-0.005em] text-sm rounded-[var(--radius-button)] shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all duration-300 active:scale-[0.99] cursor-pointer min-h-[44px]"
           >
             View All Department Events &rarr;
           </ScrollToTopLink>

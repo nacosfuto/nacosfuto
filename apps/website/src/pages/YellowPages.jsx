@@ -320,12 +320,12 @@ const YellowPages = () => {
             {filteredBusinesses.map((biz) => (
               <div 
                 key={biz.id}
-                className={`group flex flex-col rounded-2xl overflow-hidden border shadow-xs hover:shadow-md transition-all duration-300 ${
+                className={`group flex flex-col rounded-[var(--radius-card)] overflow-hidden border shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-md)] transition-all duration-300 ${
                   theme === 'dark' ? 'bg-[#083002] border-[#138601]/30' : 'bg-white border-gray-200'
                 }`}
               >
                 {/* Header Image with enforced imagePosition alignment per AGENTS.md rule */}
-                <div className="h-52 overflow-hidden relative bg-gray-900">
+                <div className="aspect-[16/10] overflow-hidden relative bg-gray-900 ring-1 ring-inset ring-black/5 dark:ring-white/10">
                   <img 
                     src={biz.image} 
                     alt={biz.name} 
@@ -376,7 +376,7 @@ const YellowPages = () => {
                         href={`https://wa.me/${biz.whatsapp}`} 
                         target="_blank" 
                         rel="noopener noreferrer" 
-                        className="flex items-center justify-center gap-1.5 py-2.5 rounded-lg bg-[#138601] hover:bg-[#0f6c01] text-white font-bold text-xs transition-colors shadow-xs"
+                        className="btn-primary-sm flex items-center justify-center gap-1.5 min-h-[36px] py-2 rounded-[var(--radius-control)] bg-[#138601] hover:bg-[#0f6c01] text-white font-medium text-xs transition-all duration-300 active:scale-[0.99] shadow-[var(--shadow-xs)]"
                         title="Chat on WhatsApp"
                       >
                         <FaWhatsapp className="text-sm" />
@@ -384,7 +384,7 @@ const YellowPages = () => {
                       </a>
                       <a 
                         href={`tel:${biz.phone}`} 
-                        className={`flex items-center justify-center gap-1.5 py-2.5 rounded-lg border border-gray-300 dark:border-[#138601]/30 font-bold text-xs hover:bg-[#f1f3f5] dark:hover:bg-[#041801] transition-colors ${
+                        className={`flex items-center justify-center gap-1.5 min-h-[36px] py-2 rounded-[var(--radius-control)] border border-gray-300 dark:border-[#138601]/30 font-medium text-xs hover:bg-[#f1f3f5] dark:hover:bg-[#041801] transition-all duration-300 active:scale-[0.99] shadow-[var(--shadow-xs)] ${
                           theme === 'dark' ? 'text-white' : 'text-gray-800'
                         }`}
                         title="Call Business"
@@ -472,7 +472,7 @@ const YellowPages = () => {
                   <select
                     value={newBusiness.imagePosition}
                     onChange={(e) => setNewBusiness({ ...newBusiness, imagePosition: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-[#138601]/40 bg-white dark:bg-[#083002] text-xs text-gray-900 dark:text-white outline-none cursor-pointer"
+                    className="w-full h-11 px-3.5 rounded-[var(--radius-button)] border border-gray-300 dark:border-[#138601]/40 bg-white dark:bg-[#083002] text-xs text-gray-900 dark:text-white shadow-[var(--shadow-xs)] outline-none focus-visible:ring-2 focus-visible:ring-[#138601]/30 cursor-pointer"
                   >
                     <option value="top left">Top Left (Best for top-left brand logos, e.g. Peacemaker)</option>
                     <option value="top right">Top Right (Best for top-right brand logos, e.g. Niforix)</option>
@@ -492,7 +492,7 @@ const YellowPages = () => {
                     type="text" 
                     required 
                     placeholder="e.g. Cypher Code Lab" 
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 dark:border-[#138601]/30 bg-transparent text-xs focus:outline-none focus:border-[#138601] text-gray-900 dark:text-white"
+                    className="w-full h-11 px-3.5 rounded-[var(--radius-button)] border border-gray-300 dark:border-[#138601]/30 bg-transparent text-xs shadow-[var(--shadow-xs)] focus:outline-none focus:border-[#138601] focus-visible:ring-2 focus-visible:ring-[#138601]/30 text-gray-900 dark:text-white"
                     value={newBusiness.name}
                     onChange={(e) => setNewBusiness({...newBusiness, name: e.target.value})}
                   />
@@ -500,7 +500,7 @@ const YellowPages = () => {
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider mb-1.5 opacity-80">Category *</label>
                   <select 
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 dark:border-[#138601]/30 bg-white dark:bg-[#041801] text-xs focus:outline-none focus:border-[#138601] text-gray-900 dark:text-white cursor-pointer"
+                    className="w-full h-11 px-3.5 rounded-[var(--radius-button)] border border-gray-300 dark:border-[#138601]/30 bg-white dark:bg-[#041801] text-xs shadow-[var(--shadow-xs)] focus:outline-none focus:border-[#138601] focus-visible:ring-2 focus-visible:ring-[#138601]/30 text-gray-900 dark:text-white cursor-pointer"
                     value={newBusiness.category}
                     onChange={(e) => setNewBusiness({...newBusiness, category: e.target.value})}
                   >

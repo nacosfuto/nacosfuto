@@ -119,10 +119,10 @@ const NacosExecutives = () => {
           
           {/* About NACOS Overview Section */}
           <div className="mb-14">
-            <div className={`p-6 sm:p-8 md:p-10 rounded-[5px] border transition-all text-center ${
+            <div className={`p-6 sm:p-8 md:p-10 rounded-[var(--radius-card)] border border-l-[3px] border-l-[#138601] transition-all text-center shadow-[var(--shadow-xs)] ${
               theme === 'dark'
                 ? 'bg-[#083002] border-[#138601]/40 text-white'
-                : 'bg-white border-gray-200 text-gray-900 shadow-sm'
+                : 'bg-white border-gray-200 text-gray-900'
             }`}>
               <div className="max-w-3xl mx-auto flex flex-col items-center">
                 <h2 className="text-2xl sm:text-3xl font-black tracking-tight mb-3 text-black dark:text-white">
@@ -262,14 +262,14 @@ const NacosExecutives = () => {
                   {displayedPastExecutives.map((exec, index) => (
                     <div 
                       key={exec.id || index} 
-                      className={`w-full max-w-[340px] md:max-w-[360px] mx-auto flex flex-col border p-4 shadow-sm transition-all duration-300 rounded-xl hover:shadow-lg ${
+                      className={`w-full max-w-[340px] md:max-w-[360px] mx-auto flex flex-col border p-5 sm:p-6 shadow-[var(--shadow-xs)] transition-all duration-300 rounded-[var(--radius-card)] hover:shadow-[var(--shadow-md)] ${
                         theme === 'dark' 
                           ? 'bg-[#083002] border-[#138601]/40 text-white' 
                           : 'bg-white border-gray-200 text-gray-900'
                       }`}
                     >
                       {/* Bounding box for image */}
-                      <div className={`border overflow-hidden rounded-lg aspect-[4/4.5] flex items-center justify-center relative ${theme === 'dark' ? 'border-[#138601]/20 bg-gray-900/60' : 'border-gray-200 bg-gray-100'}`}>
+                      <div className={`border overflow-hidden rounded-[var(--radius-control)] aspect-[4/4.5] flex items-center justify-center relative ring-1 ring-inset ring-black/5 dark:ring-white/10 ${theme === 'dark' ? 'border-[#138601]/20 bg-gray-900/60' : 'border-gray-200 bg-gray-100'}`}>
                         {exec.image ? (
                           <img 
                             src={exec.image} 
@@ -284,7 +284,7 @@ const NacosExecutives = () => {
                             <span className="text-[10px] font-semibold opacity-60 uppercase tracking-wider">No Photo</span>
                           </div>
                         )}
-                        <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-[5px] bg-black/60 backdrop-blur-xs text-white text-[10px] font-mono font-bold">
+                        <div className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-[var(--radius-control)] bg-black/60 backdrop-blur-xs text-white text-[10px] font-mono font-bold">
                           {exec.session || selectedTenure}
                         </div>
                       </div>

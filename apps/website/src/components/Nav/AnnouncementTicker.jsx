@@ -159,7 +159,7 @@ const AnnouncementTicker = () => {
         </span>
 
         {tickerData.link && (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-[#138601] hover:bg-green-50 text-[11px] font-bold transition-all shadow-xs shrink-0 cursor-pointer border border-white">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[var(--radius-control)] bg-white text-[#138601] hover:bg-green-50 text-[11px] font-semibold transition-all shadow-[var(--shadow-xs)] shrink-0 cursor-pointer border border-white">
             <span>{tickerData.linkText || 'Learn More'}</span>
             {isExternalLink ? (
               <ExternalLink className="w-3 h-3" />

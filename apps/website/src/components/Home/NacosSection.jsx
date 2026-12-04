@@ -303,7 +303,7 @@ const NacosSection = () => {
                     filter: `blur(${blurVal}px)`,
                     zIndex: isActive ? 30 : 20,
                   }}
-                  className="absolute left-1/2 top-1/2 h-[250px] sm:h-[290px] md:h-[330px] lg:h-[350px] rounded-[5px] overflow-hidden border border-[#138601]/40 bg-[#083002] dark:bg-[#083002] shadow-lg transition-shadow duration-[600ms] group pointer-events-auto"
+                  className="absolute left-1/2 top-1/2 h-[250px] sm:h-[290px] md:h-[330px] lg:h-[350px] rounded-[var(--radius-card)] overflow-hidden border border-[#138601]/40 ring-1 ring-inset ring-white/10 bg-[#083002] dark:bg-[#083002] shadow-[var(--shadow-md)] transition-shadow duration-[600ms] group pointer-events-auto"
                 >
                   {/* Background image */}
                   <div className="absolute inset-0 w-full h-full pointer-events-none">
@@ -324,7 +324,7 @@ const NacosSection = () => {
                   {item.badge && isActive && (
                     <div className="absolute top-4 left-4 z-10">
                       <span
-                        className="text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 rounded text-white backdrop-blur-md shadow-sm border border-white/10"
+                        className="text-[9px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-[var(--radius-control)] text-white backdrop-blur-md shadow-[var(--shadow-xs)] border border-white/15"
                         style={{ backgroundColor: `${item.accentColor}cc` }}
                       >
                         {item.badge}
@@ -348,7 +348,7 @@ const NacosSection = () => {
                         <div className="pt-2">
                           <ScrollToTopLink
                             to={item.link}
-                            className="inline-flex items-center gap-1 px-4 py-1 bg-[#138601] hover:bg-[#0f6c01] text-white font-semibold text-[11px] rounded shadow-2xs transition-colors cursor-pointer"
+                            className="btn-primary-sm inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-medium text-xs rounded-[var(--radius-control)] shadow-[var(--shadow-xs)] transition-all duration-300 cursor-pointer"
                             onClick={(e) => e.stopPropagation()}
                           >
                             Explore Bio
@@ -385,7 +385,7 @@ const NacosSection = () => {
 
             <ScrollToTopLink
               to="/about/nacos-executives"
-              className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-semibold text-sm rounded shadow-sm transition-colors cursor-pointer group min-h-[42px]"
+              className="btn-primary inline-flex items-center gap-2 px-6 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-medium tracking-[-0.005em] text-sm rounded-[var(--radius-button)] shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all duration-300 active:scale-[0.99] cursor-pointer group min-h-[44px]"
             >
               <span>Meet All NACOS Executives</span>
               <FiArrowRight className="text-xs transition-transform duration-200 group-hover:translate-x-1" />

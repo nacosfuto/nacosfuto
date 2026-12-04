@@ -76,16 +76,16 @@ const About = () => {
               </p>
               <ScrollToTopLink
                 to="/programs"
-                className="inline-flex items-center justify-center px-7 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-semibold text-sm rounded shadow-sm transition-colors cursor-pointer min-h-[42px]"
+                className="btn-primary inline-flex items-center justify-center px-6 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-medium tracking-[-0.005em] text-sm rounded-[var(--radius-button)] shadow-[var(--shadow-xs)] transition-all duration-300 active:scale-[0.99] cursor-pointer min-h-[44px]"
               >
                 Explore Our Programs
               </ScrollToTopLink>
             </div>
-            <div className="rounded overflow-hidden shadow-lg border border-[#138601]/20 dark:border-[#138601]/30">
+            <div className="rounded-[var(--radius-feature)] overflow-hidden shadow-[var(--shadow-sm)] border border-gray-200 dark:border-[#138601]/30 ring-1 ring-inset ring-black/5 dark:ring-white/10 aspect-[4/3]">
               <img
                 src={departmentImage}
                 alt="FUTO Computer Science Department"
-                className="w-full h-auto object-cover"
+                className="w-full h-full object-cover"
               />
             </div>
           </div>
@@ -126,13 +126,13 @@ const About = () => {
 
               {/* Department Startup & Milestones */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                <div className="bg-white dark:bg-[#083002] p-6 rounded border border-[#138601]/20 dark:border-[#138601]/30 shadow-sm">
+                <div className="bg-white dark:bg-[#083002] p-6 sm:p-7 rounded-[var(--radius-card)] border border-gray-200 dark:border-[#138601]/30 shadow-[var(--shadow-xs)]">
                   <h4 className="font-bold text-black dark:text-white mb-2 text-base">School of ICT Integration (2018)</h4>
                   <p className="text-xs text-black/75 dark:text-green-100/75 leading-relaxed">
                     Integrated into the newly created School of Information and Communication Technology (SICT) to foster interdisciplinary tech innovation and specialized computing research.
                   </p>
                 </div>
-                <div className="bg-white dark:bg-[#083002] p-6 rounded border border-[#138601]/20 dark:border-[#138601]/30 shadow-sm">
+                <div className="bg-white dark:bg-[#083002] p-6 sm:p-7 rounded-[var(--radius-card)] border border-gray-200 dark:border-[#138601]/30 shadow-[var(--shadow-xs)]">
                   <h4 className="font-bold text-black dark:text-white mb-2 text-base">Full NUC Accreditation (2021)</h4>
                   <p className="text-xs text-black/75 dark:text-green-100/75 leading-relaxed">
                     Awarded top-tier full accreditation by the National Universities Commission (NUC), certifying high academic quality, modern laboratory facilities, and outstanding faculty standards.
@@ -163,7 +163,7 @@ const About = () => {
             {features.map((feature, index) => (
               <div
                 key={index}
-                className="bg-white dark:bg-[#083002] p-8 rounded shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] border border-[#138601]/20 dark:border-[#138601]/30 border-l-4 border-l-[#138601] transform hover:-translate-y-1.5 transition-all duration-300"
+                className="bg-white dark:bg-[#083002] p-7 rounded-[var(--radius-card)] shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-md)] hover:border-[#138601] dark:hover:border-[#4bd043] border border-gray-200 dark:border-[#138601]/30 border-l-[3px] border-l-[#138601] transform hover:-translate-y-1 transition-all duration-300"
               >
                 <div className="mb-4">{feature.icon}</div>
                 <h3 className="text-lg font-bold text-black dark:text-white mb-2 leading-snug">
@@ -202,10 +202,10 @@ const About = () => {
             {/* FUTO History Milestones */}
             <div className="space-y-4 mb-8">
               <div className="flex gap-4 items-start">
-                <div className="flex-shrink-0 w-10 h-10 rounded bg-[#138601]/10 dark:bg-[#138601]/25 flex items-center justify-center text-[#138601] dark:text-[#4bd043]">
+                <div className="flex-shrink-0 w-10 h-10 rounded-[var(--radius-control)] bg-[#138601]/10 dark:bg-[#138601]/25 flex items-center justify-center text-[#138601] dark:text-[#4bd043]">
                   <FaCalendarAlt />
                 </div>
-                <div className="bg-white dark:bg-[#083002] p-4 rounded border border-[#138601]/20 dark:border-[#138601]/30 flex-1 shadow-sm">
+                <div className="bg-white dark:bg-[#083002] p-5 rounded-[var(--radius-card)] border border-gray-200 dark:border-[#138601]/30 flex-1 shadow-[var(--shadow-xs)]">
                   <h4 className="font-bold text-sm text-black dark:text-white mb-1">November 28, 1980</h4>
                   <p className="text-xs text-black/75 dark:text-green-100/75 leading-relaxed">
                     On the premises of the Old Government Technical College (GTC), FUTO opened its doors to staff and inaugural students.
@@ -213,10 +213,10 @@ const About = () => {
                 </div>
               </div>
               <div className="flex gap-4 items-start">
-                <div className="flex-shrink-0 w-10 h-10 rounded bg-[#138601]/10 dark:bg-[#138601]/25 flex items-center justify-center text-[#138601] dark:text-[#4bd043]">
+                <div className="flex-shrink-0 w-10 h-10 rounded-[var(--radius-control)] bg-[#138601]/10 dark:bg-[#138601]/25 flex items-center justify-center text-[#138601] dark:text-[#4bd043]">
                   <FaCalendarAlt />
                 </div>
-                <div className="bg-white dark:bg-[#083002] p-4 rounded border border-[#138601]/20 dark:border-[#138601]/30 flex-1 shadow-sm">
+                <div className="bg-white dark:bg-[#083002] p-5 rounded-[var(--radius-card)] border border-gray-200 dark:border-[#138601]/30 flex-1 shadow-[var(--shadow-xs)]">
                   <h4 className="font-bold text-sm text-black dark:text-white mb-1">January 1982</h4>
                   <p className="text-xs text-black/75 dark:text-green-100/75 leading-relaxed">
                     The permanent site was approved by the government, and the comprehensive physical masterplan was commissioned.
@@ -224,10 +224,10 @@ const About = () => {
                 </div>
               </div>
               <div className="flex gap-4 items-start">
-                <div className="flex-shrink-0 w-10 h-10 rounded bg-[#138601]/10 dark:bg-[#138601]/25 flex items-center justify-center text-[#138601] dark:text-[#4bd043]">
+                <div className="flex-shrink-0 w-10 h-10 rounded-[var(--radius-control)] bg-[#138601]/10 dark:bg-[#138601]/25 flex items-center justify-center text-[#138601] dark:text-[#4bd043]">
                   <FaMapMarkerAlt />
                 </div>
-                <div className="bg-white dark:bg-[#083002] p-4 rounded border border-[#138601]/20 dark:border-[#138601]/30 flex-1 shadow-sm">
+                <div className="bg-white dark:bg-[#083002] p-5 rounded-[var(--radius-card)] border border-gray-200 dark:border-[#138601]/30 flex-1 shadow-[var(--shadow-xs)]">
                   <h4 className="font-bold text-sm text-black dark:text-white mb-1">The Permanent Site (Ihiagwa / Eziobodo)</h4>
                   <p className="text-xs text-black/75 dark:text-green-100/75 leading-relaxed">
                     Spanning over 4,000 hectares along the scenic Otamiri River basin, situated 25 kilometers south of Owerri metropolis.
@@ -240,7 +240,7 @@ const About = () => {
       </section>
 
       {/* 5. FUTO Mission & Vision */}
-      <section className="py-20 bg-white dark:bg-[#041801]">
+      <section className="py-16 lg:py-24 bg-white dark:bg-[#041801]">
         <div className="site-container">
           <div className="text-center mb-12">
             <h2 className="text-3xl sm:text-4xl font-extrabold text-black dark:text-white tracking-tight mb-3">
@@ -248,9 +248,9 @@ const About = () => {
             </h2>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-4xl mx-auto">
-            <div className="bg-white dark:bg-[#083002] p-8 rounded shadow-sm border border-[#138601]/20 dark:border-[#138601]/30 border-t-4 border-t-[#138601]">
+            <div className="bg-white dark:bg-[#083002] p-7 sm:p-8 rounded-[var(--radius-card)] shadow-[var(--shadow-xs)] border border-gray-200 dark:border-[#138601]/30 border-t-4 border-t-[#138601]">
               <h3 className="text-xl font-bold text-black dark:text-white mb-3 flex items-center">
-                <span className="w-7 h-7 bg-[#138601] rounded flex items-center justify-center text-white text-xs font-black mr-3">
+                <span className="w-7 h-7 bg-[#138601] rounded-[var(--radius-control)] flex items-center justify-center text-white text-xs font-black mr-3">
                   V
                 </span>
                 Our Vision
@@ -259,9 +259,9 @@ const About = () => {
                 To re-engineer and re-position the Federal University of Technology Owerri to be a truly world class university through nurturing uniquely promising students and exceptional staff in Science, Technology, and enterprise.
               </p>
             </div>
-            <div className="bg-white dark:bg-[#083002] p-8 rounded shadow-sm border border-[#138601]/20 dark:border-[#138601]/30 border-t-4 border-t-[#138601]">
+            <div className="bg-white dark:bg-[#083002] p-7 sm:p-8 rounded-[var(--radius-card)] shadow-[var(--shadow-xs)] border border-gray-200 dark:border-[#138601]/30 border-t-4 border-t-[#138601]">
               <h3 className="text-xl font-bold text-black dark:text-white mb-3 flex items-center">
-                <span className="w-7 h-7 bg-[#138601] rounded flex items-center justify-center text-white text-xs font-black mr-3">
+                <span className="w-7 h-7 bg-[#138601] rounded-[var(--radius-control)] flex items-center justify-center text-white text-xs font-black mr-3">
                   M
                 </span>
                 Our Mission
