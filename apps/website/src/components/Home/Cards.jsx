@@ -29,7 +29,7 @@ const Cards = () => {
     {
       icon: <FaRocket />,
       title: "Upskill Hub",
-      description: "Empower your technical growth with AI-generated curriculums, interactive video workshops, and hands-on developer tracks.",
+      description: "Empower your technical growth on an open-source platform with curriculums contributed by experts and interactive developer tracks.",
       link: upskillHubUrl,
       buttonText: "Launch Upskill Hub",
       isExternal: true
@@ -48,11 +48,11 @@ const Cards = () => {
     <section className="relative flex flex-col justify-center items-center min-h-[calc(100dvh-64px)] lg:h-[calc(100vh-64px)] py-16 lg:py-24 bg-white dark:bg-[#041801] border-b border-gray-200/80 dark:border-[#138601]/20 transition-colors duration-300 overflow-hidden">
       <div className="site-container w-full flex flex-col justify-center my-auto">
         <Reveal y={20} className="flex flex-col items-center mb-6 sm:mb-8 md:mb-10 text-center">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold text-black dark:text-white tracking-tight mb-2 sm:mb-3">
-            Academic & Community <span className="text-[#138601] dark:text-[#4bd043]">Gateways</span>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-black dark:text-white tracking-tight mb-3">
+            Academic <span className="text-[#138601] dark:text-[#4bd043]">Gateways</span>
           </h2>
-          <p className="text-gray-700 dark:text-gray-300 max-w-2xl text-xs sm:text-sm md:text-base leading-relaxed">
-            Essential tools, academic resources, and skill pathways tailored for our computing community.
+          <p className="text-gray-700 dark:text-gray-300 max-w-2xl text-base leading-relaxed">
+            Essential tools and learning pathways.
           </p>
         </Reveal>
 

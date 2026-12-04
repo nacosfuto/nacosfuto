@@ -32,7 +32,7 @@ const TechTeamSection = () => {
     ];
 
     return (
-        <section className="py-16 lg:py-24 bg-white dark:bg-[#041801] border-t border-gray-200/80 dark:border-[#138601]/30 transition-colors duration-300">
+        <section className="py-16 lg:py-24 bg-[#f8f9fa] dark:bg-[#061e02] transition-colors duration-300">
             <div className="site-container text-center">
                 <Reveal y={20}>
                     <h2 className="text-3xl sm:text-4xl font-extrabold text-black dark:text-white mb-3 tracking-tight leading-tight">

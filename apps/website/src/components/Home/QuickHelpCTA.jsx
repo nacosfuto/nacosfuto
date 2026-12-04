@@ -5,7 +5,7 @@ import { Reveal } from '@nacos/animations';
 
 const QuickHelpCTA = () => {
     return (
-        <section className="py-16 lg:py-24 transition-colors duration-300 bg-[#f8f9fa] dark:bg-[#061e02] border-t border-gray-200/80 dark:border-[#138601]/25">
+        <section className="py-16 lg:py-24 transition-colors duration-300 bg-white dark:bg-[#041801] border-b border-gray-200/80 dark:border-[#138601]/20">
             <div className="max-w-5xl mx-auto padding-global">
                 <Reveal y={20} className="relative overflow-hidden rounded-[var(--radius-card)] p-7 md:p-10 flex flex-col md:flex-row items-center justify-between gap-6 border bg-white dark:bg-[#083002] border-gray-200 dark:border-[#138601]/30 border-l-[3px] border-l-[#138601] shadow-[var(--shadow-xs)]">
                     

@@ -44,10 +44,10 @@ const HomeNewsSection = () => {
         <Reveal y={20} className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
           <div>
             <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-black dark:text-white">
-              Department <span className="text-[#138601] dark:text-[#4bd043]">News & Journal</span>
+              Department <span className="text-[#138601] dark:text-[#4bd043]">News</span>
             </h2>
             <p className="mt-2 text-base text-gray-700 dark:text-gray-300 max-w-xl">
-              Stay informed with recent achievements, research milestones, academic press releases, and computing innovations.
+              Latest department milestones and innovations.
             </p>
           </div>
 

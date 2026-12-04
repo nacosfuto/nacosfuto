@@ -102,7 +102,7 @@ const UpcomingEvents = () => {
             Featured <span className="text-[#138601] dark:text-[#4bd043]">Events</span>
           </h2>
           <p className="text-base text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl mx-auto">
-            Explore department spotlight hackathons, technical conferences, conventions, and networking sessions.
+            Upcoming hackathons, conferences, and workshops.
           </p>
         </Reveal>
 

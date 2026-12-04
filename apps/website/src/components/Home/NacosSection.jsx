@@ -260,12 +260,12 @@ const NacosSection = () => {
     <section className="relative flex flex-col justify-center items-center min-h-[calc(100dvh-64px)] md:h-[calc(100vh-64px)] py-6 sm:py-8 bg-[#f8f9fa] dark:bg-[#061e02] border-b border-gray-200/80 dark:border-[#138601]/25 text-black dark:text-white overflow-hidden transition-colors duration-300">
       <div className="site-container w-full flex flex-col justify-between items-center h-full max-h-[calc(100vh-80px)]">
         {/* Centered Introduction Header */}
-        <div className="text-center max-w-xl mx-auto mb-2 sm:mb-4">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-black dark:text-white mb-1.5">
+        <div className="text-center max-w-xl mx-auto mb-4 sm:mb-6">
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-black dark:text-white mb-3">
             <span className="text-[#138601] dark:text-[#4bd043]">NACOS</span> Executives
           </h2>
-          <p className="text-gray-700 dark:text-gray-300 text-xs sm:text-sm leading-snug">
-            Executive student leadership driving computing innovation, mentorship, and tech excellence across FUTO.
+          <p className="text-base text-gray-700 dark:text-gray-300 leading-relaxed">
+            Student leaders driving computing excellence.
           </p>
         </div>
 

@@ -5,7 +5,6 @@ import { supabase } from "@nacos/supabase";
 import ScrollToTopLink from "../components/ScrollToTopLink";
 import DepartmentStats from "../components/Home/DepartmentStats";
 import Cards from "../components/Home/Cards";
-import Analytics from "../components/Home/Analytics";
 import HomeNewsSection from "../components/Home/HomeNewsSection";
 import UpcomingEvents from "../components/Home/PastEvents";
 import NacosSection from "../components/Home/NacosSection";
@@ -75,14 +74,11 @@ const Home = () => {
         {/* 4. Upcoming Events */}
         <UpcomingEvents />
 
-        {/* 5. Academic & Community Gateways */}
+        {/* 5. Academic Gateways */}
         <Cards />
 
-        {/* 6. Educational Framework & Analytics */}
-        <Analytics />
-
-        {/* 7. Alumni Section */}
-        <section className="py-16 lg:py-24 bg-white dark:bg-[#041801] text-black dark:text-white transition-colors duration-300">
+        {/* 6. Alumni Section */}
+        <section className="py-16 lg:py-24 bg-[#f8f9fa] dark:bg-[#061e02] border-b border-gray-200/80 dark:border-[#138601]/25 text-black dark:text-white transition-colors duration-300">
           <Reveal y={24} className="site-container text-center">
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-3 text-black dark:text-white">
               Our Alumni <span className="text-[#138601] dark:text-[#4bd043]">Network</span>
