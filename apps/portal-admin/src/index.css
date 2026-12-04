@@ -39,6 +39,10 @@
   box-sizing: border-box;
 }
 
+html {
+  font-size: 17px;
+}
+
 html,
 body {
   margin: 0;
@@ -49,6 +53,10 @@ body {
   font-weight: 500;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+p, .font-normal {
+  font-weight: 500;
 }
 
 h1, h2 {

@@ -165,6 +165,7 @@ body {
 
 /* Global Base Typography Styles (Optical Balance & Consistent Sizing) */
 html {
+  font-size: 17px;
   scroll-behavior: smooth;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -222,7 +223,12 @@ h3, h4, h5, h6, .font-heading, .font-display {
 
 p {
   font-family: var(--font-sans);
+  font-weight: 500;
   line-height: 1.6;
+}
+
+.font-normal {
+  font-weight: 500;
 }
 
 [data-theme="dark"] body,
