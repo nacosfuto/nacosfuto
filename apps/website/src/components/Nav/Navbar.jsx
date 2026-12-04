@@ -18,7 +18,8 @@ const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
 
   const location = useLocation();
-  const isHome = location.pathname === '/';
+  const hasTransparentHero =
+    location.pathname === '/' || location.pathname === '/about/nacos-executives';
 
   useEffect(() => {
     const handleScroll = () => {
@@ -29,7 +30,7 @@ const Navbar = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [location.pathname]);
 
-  const isHeroTransparent = isHome && !isScrolled;
+  const isHeroTransparent = hasTransparentHero && !isScrolled;
 
   const toggleDesktopResources = () => {
     setDesktopResourcesOpen(!desktopResourcesOpen);
@@ -50,7 +51,7 @@ const Navbar = () => {
     <>
       <header
         className={`top-0 left-0 right-0 z-50 w-full transition-all duration-300 ${
-          isHome ? 'fixed' : 'sticky'
+          hasTransparentHero ? 'fixed' : 'sticky'
         } ${
           isHeroTransparent
             ? 'bg-transparent border-b border-transparent shadow-none text-white'

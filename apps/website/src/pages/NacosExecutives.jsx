@@ -91,14 +91,14 @@ const NacosExecutives = () => {
       
       <main className="flex-grow">
         {/* Hero section with group photo - edge-to-edge & fully editable via dashboard */}
-        <div className="relative w-full h-[55vh] min-h-[450px] md:min-h-[550px] bg-gray-950 overflow-hidden shadow-2xl mb-16">
+        <div className="relative w-full h-[65vh] min-h-[480px] md:min-h-[580px] bg-gray-950 overflow-hidden shadow-2xl mb-16">
           <img 
             src={pageSettings.heroImage || execGroupImg} 
             alt="NACOS Executives Group" 
             className="w-full h-full object-cover object-[center_30%] md:object-[center_25%] animate-fade-in" 
           />
           {/* Dark gradient overlay that blends at the bottom and top for navbar readability */}
-          <div className="absolute inset-0 bg-gradient-to-t from-gray-950 via-gray-950/30 to-black/45"></div>
+          <div className="absolute inset-0 bg-gradient-to-t from-gray-950 via-gray-950/35 to-black/60"></div>
           
           {/* Text content overlaid on the bottom */}
           <div className="absolute bottom-0 left-0 right-0 w-full p-8 md:p-12 text-white">
