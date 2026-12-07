@@ -10,7 +10,6 @@ import {
   Zap,
   BarChart3,
   ArrowLeft,
-  Download,
   Calendar
 } from 'lucide-react';
 import { 
@@ -21,8 +20,6 @@ import {
   getAllElections,
   fetchLiveElectraData 
 } from '@nacos/supabase/electraService';
-import { generateElectionResultsPdf } from '@nacos/config/electionResultsPdf';
-import logoLight from '../assets/full-logo-light.png';
 
 export default function LiveResultsPage() {
   const [electionsList, setElectionsList] = useState(() => {
@@ -42,7 +39,6 @@ export default function LiveResultsPage() {
 
   const [resultsData, setResultsData] = useState(() => getLiveElectionResults(electionId));
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState('connecting'); // 'connected' | 'connecting' | 'disconnected'
   const [recentUpdates, setRecentUpdates] = useState({}); // { [candidateId]: timestamp }
   const [lastLivePing, setLastLivePing] = useState(null);
@@ -86,22 +82,6 @@ export default function LiveResultsPage() {
       if (showSpinner) setIsRefreshing(false);
     }
   }, [electionId, selectedElectionId]);
-
-  const handleDownloadPdf = async () => {
-    if (!selectedElection) return;
-    setIsDownloadingPdf(true);
-    try {
-      await generateElectionResultsPdf({
-        election: selectedElection,
-        resultsData,
-        logoUrl: logoLight
-      });
-    } catch (err) {
-      console.error('Failed to generate election results PDF:', err);
-    } finally {
-      setIsDownloadingPdf(false);
-    }
-  };
 
   // In-place real-time atomic update handler (prevents full reload / UI flickering)
   const handleRealtimeUpdate = useCallback((payload) => {
@@ -272,18 +252,6 @@ export default function LiveResultsPage() {
                     ))}
                   </select>
                 </div>
-              )}
-
-              {selectedElection && (
-                <button
-                  type="button"
-                  onClick={handleDownloadPdf}
-                  disabled={isDownloadingPdf}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-colors shadow-xs cursor-pointer disabled:opacity-50"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>{isDownloadingPdf ? 'Generating PDF...' : 'Download Results (PDF)'}</span>
-                </button>
               )}
             </div>
           </div>

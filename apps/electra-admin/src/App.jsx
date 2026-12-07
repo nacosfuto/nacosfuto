@@ -756,6 +756,7 @@ export default function App() {
     { id: 'contestants', label: 'Certified Contestants', icon: Award, badge: contestants?.length || 0 },
     { id: 'offices', label: 'Executive Offices', icon: Layers, badge: posts?.length || 0 },
     { id: 'news', label: 'News & Press Releases', icon: Newspaper, badge: newsList?.length || 0 },
+    { id: 'results', label: 'Election Results', icon: BarChart3, badge: results?.totalBallots || 0 },
     { id: 'audit', label: 'Cryptographic Tallies', icon: ShieldCheck, badge: results?.totalBallots || 0 },
   ];
 
@@ -1656,6 +1657,167 @@ export default function App() {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* ========================================================
+            TAB: ELECTION RESULTS (OFFICIAL RESULTS & LETTERHEAD PDF)
+           ======================================================== */}
+        {activeTab === 'results' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-black font-display tracking-tight">
+                  Election Results ({currentElection?.session || currentElection?.year || 'Session'})
+                </h2>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  Official results breakdown for the selected election. Export on the NACOS FUTO letterhead as a PDF.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                {allElections?.length > 0 && (
+                  <select
+                    aria-label="Select election year"
+                    value={selectedElectionId || ''}
+                    onChange={(e) => setSelectedElectionId(e.target.value)}
+                    className={`px-3 py-1.5 rounded-[var(--radius-control)] text-xs font-bold border shadow-xs cursor-pointer focus:outline-none ${
+                      isDark
+                        ? 'bg-[#083002] border-[#138601]/30 text-white'
+                        : 'bg-white border-gray-200 text-gray-800'
+                    }`}
+                  >
+                    {allElections.map((el) => (
+                      <option key={el.id} value={el.id}>
+                        {el.session || `${el.year - 1}/${el.year}`} ({el.year}) {el.status === 'active' ? '• Active' : ''}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => generateElectionResultsPdf({ election: currentElection, resultsData: results, logoUrl: logoLight })}
+                  className="px-3.5 py-1.5 rounded-[var(--radius-control)] text-xs font-bold bg-[#138601] text-white hover:bg-[#0f6c01] shadow-xs flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download Results (PDF)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={reloadData}
+                  className={`px-3.5 py-1.5 rounded-[var(--radius-control)] text-xs font-bold border shadow-xs flex items-center gap-1.5 cursor-pointer ${
+                    isDark
+                      ? 'bg-[#083002] text-gray-200 border-[#138601]/30 hover:bg-[#041801]'
+                      : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                  }`}
+                >
+                  <RefreshCw className="w-3.5 h-3.5 text-[#138601]" />
+                  <span>Refresh</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Summary Strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className={`p-4 rounded-[var(--radius-card)] border shadow-xs ${
+                isDark ? 'bg-[#083002]/60 border-[#138601]/25 text-white' : 'bg-white border-gray-200 text-gray-900'
+              }`}>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-green-200/70 block">
+                  Total Ballots Cast
+                </span>
+                <span className="text-2xl font-black font-display mt-1 block">
+                  {(results?.totalBallots || 0).toLocaleString()}
+                </span>
+              </div>
+              <div className={`p-4 rounded-[var(--radius-card)] border shadow-xs ${
+                isDark ? 'bg-[#083002]/60 border-[#138601]/25 text-white' : 'bg-white border-gray-200 text-gray-900'
+              }`}>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-green-200/70 block">
+                  Contested Offices
+                </span>
+                <span className="text-2xl font-black font-display mt-1 block">
+                  {results?.resultsByPost?.length || 0}
+                </span>
+              </div>
+              <div className={`p-4 rounded-[var(--radius-card)] border shadow-xs ${
+                isDark ? 'bg-[#083002]/60 border-[#138601]/25 text-white' : 'bg-white border-gray-200 text-gray-900'
+              }`}>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-green-200/70 block">
+                  Election Status
+                </span>
+                <span className="text-sm font-bold uppercase tracking-wide text-[#138601] dark:text-[#4bd043] mt-2 inline-block">
+                  {currentElection?.status || 'Active'}
+                </span>
+              </div>
+            </div>
+
+            {/* Results By Office */}
+            <div className="space-y-4">
+              {(!results?.resultsByPost || results.resultsByPost.length === 0) ? (
+                <div className={`p-10 text-center rounded-[var(--radius-card)] border ${
+                  isDark ? 'bg-[#083002]/40 border-[#138601]/25 text-gray-300' : 'bg-white border-gray-200 text-gray-500'
+                }`}>
+                  <BarChart3 className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm font-semibold">No results recorded for this election yet.</p>
+                </div>
+              ) : (
+                results.resultsByPost.map(({ post, totalVotes, candidates }) => (
+                  <div
+                    key={post.id}
+                    className={`p-5 sm:p-6 rounded-[var(--radius-card)] border space-y-4 shadow-xs ${
+                      isDark ? 'bg-[#083002]/60 border-[#138601]/25 text-white' : 'bg-white border-gray-200 text-gray-900'
+                    }`}
+                  >
+                    <div className="flex flex-wrap justify-between items-center gap-2 pb-3 border-b border-gray-100 dark:border-white/10">
+                      <div className="flex items-center gap-2">
+                        {post.code && (
+                          <span className="px-2 py-0.5 rounded-[var(--radius-control)] text-xs font-bold font-mono bg-green-50 dark:bg-green-950/40 text-[#138601] dark:text-[#4bd043] border border-green-200 dark:border-green-800/40">
+                            {post.code}
+                          </span>
+                        )}
+                        <h3 className="text-base font-bold">{post.title}</h3>
+                      </div>
+                      <span className="text-xs font-mono text-[#138601] dark:text-[#4bd043] font-bold">
+                        {totalVotes} {totalVotes === 1 ? 'Vote Cast' : 'Total Votes'}
+                      </span>
+                    </div>
+
+                    <div className="space-y-3">
+                      {candidates.length > 0 ? (
+                        candidates.map((cnd, idx) => (
+                          <div key={cnd.id} className="space-y-1.5">
+                            <div className="flex justify-between items-center text-xs gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="font-mono font-bold text-gray-400 w-5">#{idx + 1}</span>
+                                <span className="font-semibold truncate">{cnd.name}</span>
+                                {idx === 0 && cnd.votesCount > 0 && (
+                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-green-50 dark:bg-[#138601]/25 text-[#138601] dark:text-[#4bd043] border border-green-200 dark:border-[#138601]/40">
+                                    Leading
+                                  </span>
+                                )}
+                              </div>
+                              <span className="font-mono text-[#138601] dark:text-[#4bd043] font-bold shrink-0">
+                                {cnd.votesCount || 0} ({cnd.percentage}%)
+                              </span>
+                            </div>
+                            <div className="h-2.5 w-full bg-gray-100 dark:bg-black/40 rounded-full overflow-hidden border border-gray-200 dark:border-white/5">
+                              <div
+                                className="h-full bg-gradient-to-r from-[#138601] to-[#4bd043] rounded-full transition-all duration-500"
+                                style={{ width: `${cnd.percentage}%` }}
+                              />
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-xs text-gray-400 italic">No candidates registered</p>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         )}
 

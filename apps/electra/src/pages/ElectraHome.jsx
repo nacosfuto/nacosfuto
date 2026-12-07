@@ -1,5 +1,15 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  ClipboardCheck,
+  Vote,
+  BarChart3,
+  BookOpenCheck,
+  FileText,
+  Users,
+  MapPin,
+  Newspaper
+} from 'lucide-react';
 import { getActiveElection } from '@nacos/supabase/electraService';
 import { Stagger, StaggerItem, FadeIn } from '@nacos/animations';
 
@@ -17,119 +27,59 @@ export default function ElectraHome({
       id: 'accreditation',
       title: 'Accreditation',
       step: 1,
-      icon: (
-        <svg className="w-12 h-12 text-[#138601]" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 8h16l10 10v22H12z" />
-          <path d="M28 8v10h10" />
-          <path d="M18 24h12" />
-          <path d="M18 30h12" />
-          <path d="M18 36h6" />
-          <path d="M30 32l6-6 3 3-6 6h-3v-3z" stroke="currentColor" fill="#f0fdf4" />
-        </svg>
-      ),
+      badgeBg: 'bg-[#0B66FF]',
+      icon: <ClipboardCheck className="w-7 h-7 text-white" strokeWidth={2.2} />,
       action: () => navigate('/accreditation')
     },
     {
       id: 'vote-now',
       title: 'Vote Now',
       step: 2,
-      icon: (
-        <svg className="w-12 h-12 text-[#138601]" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M14 10h20v30H14z" />
-          <path d="M20 6h8v4h-8z" rx="1" fill="#f0fdf4" />
-          <path d="M18 18h2v2h-2z" />
-          <path d="M23 19h7" />
-          <path d="M18 24h2v2h-2z" />
-          <path d="M23 25h7" />
-          <path d="M18 30h2v2h-2z" />
-          <path d="M23 31h7" />
-        </svg>
-      ),
+      badgeBg: 'bg-[#12B76A]',
+      icon: <Vote className="w-7 h-7 text-white" strokeWidth={2.2} />,
       action: () => navigate('/vote')
     },
     {
       id: 'election-results',
       title: 'Results',
       step: 3,
-      icon: (
-        <svg className="w-12 h-12 text-[#138601]" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="8" y="8" width="32" height="22" rx="2" />
-          <path d="M14 24l5-6 6 4 9-8" />
-          <circle cx="34" cy="14" r="2" fill="currentColor" />
-          <path d="M18 30l-4 12" />
-          <path d="M30 30l4 12" />
-          <path d="M24 30v12" />
-        </svg>
-      ),
+      badgeBg: 'bg-[#F7B900]',
+      icon: <BarChart3 className="w-7 h-7 text-white" strokeWidth={2.2} />,
       action: () => navigate('/results')
     },
     {
       id: 'how-to-vote',
       title: 'How to Vote Online',
-      icon: (
-        <svg className="w-12 h-12 text-[#138601]" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="8" y="14" width="32" height="24" rx="2" />
-          <path d="M8 18l16 12 16-12" />
-          <path d="M16 14V8h16v6" fill="#f0fdf4" />
-          <path d="M21 11h6" />
-        </svg>
-      ),
+      badgeBg: 'bg-[#FF5A1F]',
+      icon: <BookOpenCheck className="w-7 h-7 text-white" strokeWidth={2.2} />,
       action: () => navigate('/guidelines')
     },
     {
       id: 'candidate-manifestos',
       title: 'Candidate Manifestos',
-      icon: (
-        <svg className="w-12 h-12 text-[#138601]" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="24" cy="20" r="10" />
-          <path d="M20 20l3 3 5-5" />
-          <path d="M18 28l-3 12 9-4 9 4-3-12" fill="#f0fdf4" />
-        </svg>
-      ),
+      badgeBg: 'bg-[#F7B900]',
+      icon: <FileText className="w-7 h-7 text-white" strokeWidth={2.2} />,
       action: () => navigate('/manifestos')
     },
     {
       id: 'candidates',
       title: 'Candidates',
-      icon: (
-        <svg className="w-12 h-12 text-[#138601]" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="24" cy="16" r="8" fill="#f0fdf4" />
-          <path d="M12 38c0-6.627 5.373-12 12-12s12 5.373 12 12" />
-          <path d="M6 38c0-4.418 3.582-8 8-8" />
-          <path d="M42 38c0-4.418-3.582-8-8-8" />
-          <circle cx="14" cy="18" r="5" />
-          <circle cx="34" cy="18" r="5" />
-        </svg>
-      ),
+      badgeBg: 'bg-[#FF5A1F]',
+      icon: <Users className="w-7 h-7 text-white" strokeWidth={2.2} />,
       action: () => navigate('/contestants')
     },
     {
       id: 'where-to-vote',
       title: 'Where to Vote in Person',
-      icon: (
-        <svg className="w-12 h-12 text-[#138601]" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M10 20h28v20H10z" />
-          <path d="M24 8l16 12H8L24 8z" fill="#f0fdf4" />
-          <path d="M16 26v8" />
-          <path d="M24 26v8" />
-          <path d="M32 26v8" />
-          <path d="M24 8V4m0 0l4 2-4 2" />
-        </svg>
-      ),
+      badgeBg: 'bg-[#0B66FF]',
+      icon: <MapPin className="w-7 h-7 text-white" strokeWidth={2.2} />,
       action: () => navigate('/where-to-vote')
     },
     {
       id: 'news-releases',
       title: 'News & Press Releases',
-      icon: (
-        <svg className="w-12 h-12 text-[#138601]" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M8 12h26v26H8z" />
-          <path d="M34 18h6v20H14v-4" />
-          <path d="M13 18h16" />
-          <path d="M13 24h16" />
-          <path d="M13 30h8" />
-        </svg>
-      ),
+      badgeBg: 'bg-[#12B76A]',
+      icon: <Newspaper className="w-7 h-7 text-white" strokeWidth={2.2} />,
       action: () => navigate('/news-and-press')
     }
   ];
@@ -188,7 +138,9 @@ export default function ElectraHome({
                 </div>
               )}
 
-              <div className="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center transition-transform group-hover:scale-105 shrink-0">
+              <div
+                className={`w-16 h-16 aspect-square rounded-[18px] ${card.badgeBg} flex items-center justify-center shadow-sm transition-transform group-hover:scale-105 shrink-0`}
+              >
                 {card.icon}
               </div>
               <span className="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-[#138601] transition-colors leading-snug">
