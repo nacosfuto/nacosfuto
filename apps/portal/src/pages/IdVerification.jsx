@@ -86,11 +86,11 @@ const IdVerification = () => {
               {/* Student Details Card */}
               <div className="px-6 pb-6 space-y-5">
                 
-                {/* Photo & Name */}
+              {/* Photo & Name */}
                 <div className="flex items-center gap-4 p-4 rounded bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-[#138601]/20">
-                  {result.card?.passport_url ? (
+                  {(result.card?.passport_url || result.card?.passport_photo_url) ? (
                     <img
-                      src={result.card.passport_url}
+                      src={result.card.passport_url || result.card.passport_photo_url}
                       alt="Student"
                       className="w-16 h-20 object-cover rounded border border-[#138601]"
                     />
@@ -102,7 +102,7 @@ const IdVerification = () => {
 
                   <div className="space-y-1 text-xs">
                     <div className="font-bold text-base text-gray-900 dark:text-white uppercase">
-                      {result.student?.name}
+                      {result.student?.name || result.card?.full_name || 'NACOS Member'}
                     </div>
                     <div className="font-mono font-bold text-[#138601] dark:text-[#4bd043]">
                       REG NO: {result.student?.matric}
@@ -192,6 +192,44 @@ const IdVerification = () => {
                 </div>
               </div>
 
+            </div>
+          ) : result?.status === 'pending' ? (
+            /* PENDING / REGISTERED WITHOUT GENERATED CARD */
+            <div className="rounded bg-white dark:bg-[#083002] border-2 border-amber-500 overflow-hidden shadow-2xl space-y-6">
+              <div className="bg-amber-500 text-white p-6 text-center space-y-2">
+                <div className="w-14 h-14 rounded-full bg-white/15 backdrop-blur-sm text-white flex items-center justify-center mx-auto border border-white/30">
+                  <AlertCircle className="w-8 h-8" />
+                </div>
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-widest text-amber-100">
+                    Verification Status
+                  </div>
+                  <h1 className="text-2xl font-black tracking-tight">STATUS: PROCESSING</h1>
+                </div>
+              </div>
+
+              <div className="px-6 pb-6 space-y-4">
+                <div className="p-4 rounded bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 text-center">
+                  {result.message || 'This student record is registered, and the official ID card is currently being processed.'}
+                </div>
+
+                {result.student && (
+                  <div className="text-xs p-4 rounded bg-gray-50 dark:bg-[#041801] border border-gray-200 dark:border-[#138601]/20 space-y-2">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Student Name:</span>
+                      <span className="font-bold text-gray-900 dark:text-white">{result.student.name}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Reg Number:</span>
+                      <span className="font-mono text-gray-800 dark:text-gray-200">{result.student.matric}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Academic Level:</span>
+                      <span className="font-semibold text-gray-800 dark:text-gray-200">{result.student.level}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           ) : (
             /* NOT FOUND / UNREGISTERED */

@@ -98,6 +98,15 @@ export default function ElectraVoterRollTab({
 
   useEffect(() => {
     loadRosterData();
+
+    const handleSync = () => loadRosterData(true);
+    window.addEventListener('nacos_electra_election_updated', handleSync);
+    const intervalId = setInterval(() => loadRosterData(true), 20000);
+
+    return () => {
+      window.removeEventListener('nacos_electra_election_updated', handleSync);
+      clearInterval(intervalId);
+    };
   }, [selectedElectionId]);
 
   // Merge students with accreditation state
@@ -112,20 +121,44 @@ export default function ElectraVoterRollTab({
   }, [accreditations]);
 
   const mergedRoster = useMemo(() => {
-    return students.map(student => {
+    const seenRegs = new Set();
+    const resolveStatus = (acc) => {
+      if (!acc) return 'pending';
+      const st = String(acc.status || '').toLowerCase();
+      if (st === 'voted') return 'voted';
+      if (st === 'verified' || st === 'accredited' || acc.accredited_at) return 'accredited';
+      return 'pending';
+    };
+
+    const rosterFromStudents = students.map(student => {
       const reg = (student.registration_number || '').toUpperCase().trim();
+      if (reg) seenRegs.add(reg);
       const acc = accMap.get(reg);
-      let status = 'pending';
-      if (acc) {
-        status = acc.status === 'voted' ? 'voted' : 'accredited';
-      }
       return {
         ...student,
-        accreditationStatus: status,
+        accreditationStatus: resolveStatus(acc),
         accreditedRecord: acc || null
       };
     });
-  }, [students, accMap]);
+
+    // Include any accredited/voted records not present in verified_students so counts never drop to 0
+    const extraFromAccreditations = [];
+    accreditations.forEach(acc => {
+      const reg = (acc.registration_number || '').toUpperCase().trim();
+      if (!reg || seenRegs.has(reg)) return;
+      seenRegs.add(reg);
+      extraFromAccreditations.push({
+        id: acc.id || `acc-${reg}`,
+        registration_number: reg,
+        full_name: acc.student_name || reg,
+        level: acc.student_level || '100 Level',
+        accreditationStatus: resolveStatus(acc),
+        accreditedRecord: acc
+      });
+    });
+
+    return [...extraFromAccreditations, ...rosterFromStudents];
+  }, [students, accMap, accreditations]);
 
   // Filtered Roster
   const filteredRoster = useMemo(() => {

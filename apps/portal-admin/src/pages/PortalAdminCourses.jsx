@@ -816,6 +816,7 @@ export default function PortalAdminCourses() {
                       onChange={(e) => setFormData({ ...formData, academic_session: e.target.value })}
                       className="w-full p-2.5 rounded-lg border border-gray-200 dark:border-[#138601]/30 bg-gray-50 dark:bg-[#041801] text-gray-900 dark:text-white font-medium"
                     >
+                      <option value="All">All Sessions (Curriculum Standard)</option>
                       {sessionOptions.map(sess => (
                         <option key={sess} value={sess}>{sess}</option>
                       ))}

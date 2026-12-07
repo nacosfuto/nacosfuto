@@ -37,15 +37,25 @@ import {
   initAcademicSessionSync,
   getCachedStudentClearance,
   getStudentClearanceSummary,
-  invalidateStudentDataCache
+  invalidateStudentDataCache,
+  fetchStudentSavedResults,
+  saveStudentCourseResult,
+  fetchAcademicSettingsFromDatabase,
+  getMatchingCoursesForRecord
 } from '@nacos/supabase';
 import { enrichStudentProfile } from '@nacos/supabase/auth';
 import { 
   calculateAcademicProgression, 
   getActiveAcademicSession, 
+  getActiveAcademicSemester,
   getStudentApplicableLevelSessions,
+  getEligibleAcademicRecords,
   onAcademicSessionChange 
 } from '@nacos/config/academic';
+import {
+  calculateCumulativeCGPA,
+  SUPPORTED_LETTER_GRADES
+} from '@nacos/config/grading';
 
 const Dashboard = () => {
   const [user, setUser] = useState(() => {
@@ -74,6 +84,17 @@ const Dashboard = () => {
   const [resultsPublishedCount, setResultsPublishedCount] = useState(() => initialCache?.resultsPublishedCount ?? null);
   const [statsLoading, setStatsLoading] = useState(() => !initialCache);
   const [statsError, setStatsError] = useState(false);
+
+  // Assigned courses & inline grade entry state
+  const [activeSession, setActiveSession] = useState(getActiveAcademicSession);
+  const [activeSemester, setActiveSemester] = useState(getActiveAcademicSemester);
+  const [coursesList, setCoursesList] = useState([]);
+  const [savedResultsMap, setSavedResultsMap] = useState({});
+  const [savedResultsByCode, setSavedResultsByCode] = useState({});
+  const [coursesLoading, setCoursesLoading] = useState(true);
+  const [savingCourseKey, setSavingCourseKey] = useState(null);
+  const [selectedCourseLevelFilter, setSelectedCourseLevelFilter] = useState('current');
+  const [gradeSaveFeedback, setGradeSaveFeedback] = useState(null);
 
   const [levelClearanceMatrix, setLevelClearanceMatrix] = useState(() => initialCache?.levelClearanceMatrix ?? {
     '100': { dues: false, duesAmount: 0, idCard: false },
@@ -203,6 +224,29 @@ const Dashboard = () => {
     }
   };
 
+  // Load assigned courses & student saved grades for Dashboard
+  const loadAssignedCoursesAndGrades = async (currentUser) => {
+    const u = currentUser || user;
+    const regNo = u?.registration_number || u?.matric_number || u?.matric || u?.id || '';
+    try {
+      setCoursesLoading(true);
+      const [settingsRes, cRes, rRes] = await Promise.all([
+        fetchAcademicSettingsFromDatabase().catch(() => null),
+        fetchCourses(),
+        regNo ? fetchStudentSavedResults(regNo) : Promise.resolve({ mapByCourseId: {}, mapByCourseCode: {} })
+      ]);
+      if (settingsRes?.academicSession) setActiveSession(settingsRes.academicSession);
+      if (settingsRes?.activeSemester) setActiveSemester(settingsRes.activeSemester);
+      if (cRes?.data) setCoursesList(cRes.data);
+      if (rRes?.mapByCourseId) setSavedResultsMap(rRes.mapByCourseId);
+      if (rRes?.mapByCourseCode) setSavedResultsByCode(rRes.mapByCourseCode);
+    } catch (err) {
+      console.warn('Dashboard loadAssignedCoursesAndGrades notice:', err);
+    } finally {
+      setCoursesLoading(false);
+    }
+  };
+
   useEffect(() => {
     initAcademicSessionSync();
     const handleUserUpdate = async () => {
@@ -214,6 +258,7 @@ const Dashboard = () => {
       try {
         const parsed = JSON.parse(stored);
         await verifyStudentInDatabase(parsed);
+        loadAssignedCoursesAndGrades(parsed);
       } catch (e) {
         console.error(e);
       }
@@ -222,6 +267,10 @@ const Dashboard = () => {
     handleUserUpdate();
     window.addEventListener('storage', handleUserUpdate);
     window.addEventListener('nacos_user_updated', handleUserUpdate);
+
+    const handleCoursesOrResultsUpdate = () => loadAssignedCoursesAndGrades();
+    window.addEventListener('nacos_courses_updated', handleCoursesOrResultsUpdate);
+    window.addEventListener('nacos_results_updated', handleCoursesOrResultsUpdate);
 
     const handleCacheInvalidated = () => {
       const stored = localStorage.getItem('nacos_user');
@@ -242,6 +291,8 @@ const Dashboard = () => {
     return () => {
       window.removeEventListener('storage', handleUserUpdate);
       window.removeEventListener('nacos_user_updated', handleUserUpdate);
+      window.removeEventListener('nacos_courses_updated', handleCoursesOrResultsUpdate);
+      window.removeEventListener('nacos_results_updated', handleCoursesOrResultsUpdate);
       window.removeEventListener('nacos_student_cache_invalidated', handleCacheInvalidated);
       if (unsubSession) unsubSession();
     };
@@ -264,20 +315,113 @@ const Dashboard = () => {
 
   const firstName = getFirstName();
 
+  // Compute eligible assigned courses & live CGPA
+  const eligibleRecords = React.useMemo(() => {
+    return getEligibleAcademicRecords(user, {
+      currentYearStart: activeSession,
+      currentSemester: activeSemester
+    });
+  }, [user, activeSession, activeSemester]);
+
+  const assignedCourseEntries = React.useMemo(() => {
+    const list = [];
+    eligibleRecords.forEach((rec) => {
+      const matching = getMatchingCoursesForRecord(coursesList, rec);
+      matching.forEach((c) => {
+        const saved = savedResultsMap[c.id] || savedResultsByCode[c.code];
+        list.push({
+          ...c,
+          termKey: rec.key,
+          termLevel: rec.level,
+          numericLevel: rec.numericLevel,
+          termSemester: rec.semester,
+          termSession: rec.academicSession,
+          isCurrentTerm: rec.isCurrent,
+          grade: saved?.grade || '',
+          score: saved?.score ?? '',
+          gradePoint: saved?.grade_point ?? null,
+          qualityPoints: saved?.quality_points ?? null,
+          isSaved: Boolean(saved?.grade)
+        });
+      });
+    });
+    return list;
+  }, [eligibleRecords, coursesList, savedResultsMap, savedResultsByCode]);
+
+  const cumulativeCgpaStats = React.useMemo(() => {
+    return calculateCumulativeCGPA(assignedCourseEntries);
+  }, [assignedCourseEntries]);
+
+  const visibleDashboardCourses = React.useMemo(() => {
+    if (selectedCourseLevelFilter === 'all') return assignedCourseEntries;
+    const targetLvl = Number(studentLevelNum) || 100;
+    return assignedCourseEntries.filter((c) => c.numericLevel === targetLvl);
+  }, [assignedCourseEntries, selectedCourseLevelFilter, studentLevelNum]);
+
+  const handleQuickGradeChange = async (courseEntry, newGrade) => {
+    if (!newGrade) return;
+    const regNo = user?.registration_number || user?.matric_number || user?.matric || '';
+    if (!regNo) return;
+
+    const courseKey = `${courseEntry.id || courseEntry.code}__${courseEntry.termSemester}`;
+    setSavingCourseKey(courseKey);
+    setGradeSaveFeedback(null);
+
+    try {
+      const res = await saveStudentCourseResult({
+        registrationNumber: regNo,
+        studentName: user.fullName || user.full_name || 'Student',
+        userId: user.id || null,
+        courseId: courseEntry.id,
+        courseCode: courseEntry.code,
+        courseTitle: courseEntry.title,
+        creditUnits: courseEntry.credit_units || 3,
+        level: courseEntry.termLevel || `${studentLevelNum} Level`,
+        semester: courseEntry.termSemester || courseEntry.semester,
+        academicSession: courseEntry.termSession || activeSession,
+        entryMode: 'grade',
+        grade: newGrade
+      });
+
+      if (res?.success && res.data) {
+        if (res.data.course_id) {
+          setSavedResultsMap((prev) => ({ ...prev, [res.data.course_id]: res.data }));
+        }
+        if (res.data.course_code) {
+          setSavedResultsByCode((prev) => ({ ...prev, [res.data.course_code]: res.data }));
+        }
+        setGradeSaveFeedback({ type: 'success', text: `Saved ${newGrade} for ${courseEntry.code}` });
+        setTimeout(() => setGradeSaveFeedback(null), 3000);
+      } else {
+        setGradeSaveFeedback({ type: 'error', text: res?.error || 'Could not save grade.' });
+      }
+    } catch (err) {
+      setGradeSaveFeedback({ type: 'error', text: 'Failed to save grade.' });
+    } finally {
+      setSavingCourseKey(null);
+    }
+  };
+
   // Dynamic course display
   const getCoursesCount = () => {
     if (isGraduated) return 'Degree Conferred (B.Tech)';
+    if (!coursesLoading && assignedCourseEntries.length > 0) {
+      return `${assignedCourseEntries.length} ${assignedCourseEntries.length === 1 ? 'Course' : 'Courses'} Assigned`;
+    }
     if (coursesCount !== null && coursesCount > 0) return `${coursesCount} Courses Synced`;
     return 'FUTO Portal Enrolment';
   };
 
-  // Dynamic published results display
+  // Dynamic published results / CGPA display
   const getResultsCount = () => {
     if (isGraduated) return 'Complete Graduate Record';
+    if (cumulativeCgpaStats?.isCalculated) {
+      return `CGPA: ${cumulativeCgpaStats.cgpaDisplay} / 5.00`;
+    }
     if (resultsPublishedCount !== null && resultsPublishedCount > 0) {
       return `${resultsPublishedCount} ${resultsPublishedCount === 1 ? 'Semester' : 'Semesters'} Published`;
     }
-    return 'Awaiting Senate Release';
+    return 'Enter Course Grades';
   };
 
   const progression = calculateAcademicProgression(user);
@@ -436,6 +580,152 @@ const Dashboard = () => {
         </div>
 
 
+
+        {/* Assigned Courses & Quick Grade Entry */}
+        <div className="rounded-2xl bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-xs overflow-hidden">
+          <div className="p-4 sm:p-5 border-b border-gray-100 dark:border-[#138601]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gray-50/60 dark:bg-[#041801]/40">
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white">
+                  My Assigned Courses & Grade Entry
+                </h3>
+                {cumulativeCgpaStats?.isCalculated && (
+                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-green-50 dark:bg-[#138601]/25 text-[#138601] dark:text-[#4bd043] border border-[#138601]/25">
+                    CGPA: {cumulativeCgpaStats.cgpaDisplay} / 5.00
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-gray-500 dark:text-green-200/75 mt-0.5">
+                Courses assigned to your level. Select your received grade for each course to update your CGPA.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="inline-flex rounded-xl bg-gray-100 dark:bg-[#041801] p-1 border border-gray-200/70 dark:border-[#138601]/25">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCourseLevelFilter('current')}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    selectedCourseLevelFilter === 'current'
+                      ? 'bg-white dark:bg-[#138601] text-gray-900 dark:text-white shadow-2xs'
+                      : 'text-gray-600 dark:text-green-200/70 hover:text-gray-900 dark:hover:text-white'
+                  }`}
+                >
+                  {studentLevelNum} Level
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCourseLevelFilter('all')}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    selectedCourseLevelFilter === 'all'
+                      ? 'bg-white dark:bg-[#138601] text-gray-900 dark:text-white shadow-2xs'
+                      : 'text-gray-600 dark:text-green-200/70 hover:text-gray-900 dark:hover:text-white'
+                  }`}
+                >
+                  All Reached Levels
+                </button>
+              </div>
+
+              <Link
+                to="/results"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-[#138601] dark:text-[#4bd043] bg-green-50 dark:bg-[#138601]/20 hover:bg-green-100 dark:hover:bg-[#138601]/30 border border-[#138601]/20 transition-colors"
+              >
+                <span>Full CGPA View</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+
+          {gradeSaveFeedback && (
+            <div className={`px-4 py-2 text-xs font-medium flex items-center gap-2 border-b ${
+              gradeSaveFeedback.type === 'error'
+                ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-900/40'
+                : 'bg-green-50 dark:bg-[#138601]/20 text-[#138601] dark:text-[#4bd043] border-green-200 dark:border-[#138601]/30'
+            }`}>
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span>{gradeSaveFeedback.text}</span>
+            </div>
+          )}
+
+          {coursesLoading ? (
+            <div className="p-6 space-y-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-12 bg-gray-100 dark:bg-green-900/20 rounded-xl animate-pulse" />
+              ))}
+            </div>
+          ) : visibleDashboardCourses.length === 0 ? (
+            <div className="p-8 text-center space-y-2">
+              <BookOpen className="w-8 h-8 mx-auto text-gray-300 dark:text-green-800" />
+              <p className="text-sm font-semibold text-gray-700 dark:text-green-100">
+                No courses assigned for this level yet
+              </p>
+              <p className="text-xs text-gray-500 dark:text-green-200/70 max-w-md mx-auto">
+                Once your department admin adds courses for your level, they will appear here so you can view them and enter your grades.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-100 dark:divide-[#138601]/20">
+              {visibleDashboardCourses.map((c) => {
+                const courseKey = `${c.id || c.code}__${c.termSemester}`;
+                const isSavingThis = savingCourseKey === courseKey;
+                return (
+                  <div
+                    key={courseKey}
+                    className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-gray-50/70 dark:hover:bg-[#041801]/40 transition-colors"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-gray-100 dark:bg-[#041801] text-gray-900 dark:text-[#4bd043] border border-gray-200 dark:border-[#138601]/30">
+                          {c.code}
+                        </span>
+                        <span className="text-sm font-semibold text-gray-900 dark:text-white truncate">
+                          {c.title}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-[11px] text-gray-500 dark:text-green-200/70 flex-wrap">
+                        <span>{c.termLevel}</span>
+                        <span>•</span>
+                        <span>{c.termSemester}</span>
+                        <span>•</span>
+                        <span>{c.credit_units} Units</span>
+                        {c.score !== '' && c.score !== null && (
+                          <>
+                            <span>•</span>
+                            <span className="font-medium text-gray-700 dark:text-green-200">Score: {c.score}%</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      {c.isSaved && (
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-green-50 dark:bg-[#138601]/20 text-[#138601] dark:text-[#4bd043] border border-[#138601]/20">
+                          Saved: {c.grade}
+                        </span>
+                      )}
+                      <select
+                        aria-label={`Select grade for ${c.code}`}
+                        value={c.grade || ''}
+                        disabled={isSavingThis}
+                        onChange={(e) => handleQuickGradeChange(c, e.target.value)}
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200 dark:border-[#138601]/40 bg-white dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#138601] cursor-pointer disabled:opacity-50"
+                      >
+                        <option value="" disabled>
+                          {isSavingThis ? 'Saving...' : 'Enter Grade'}
+                        </option>
+                        {SUPPORTED_LETTER_GRADES.map((g) => (
+                          <option key={g} value={g}>
+                            Grade {g}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         {/* Quick Student Actions */}
         <div className="space-y-3">

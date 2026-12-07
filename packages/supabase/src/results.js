@@ -684,8 +684,8 @@ export async function fetchStudentSavedResults(studentIdentifier) {
       // First attempt full column selection
       let queryResult = await supabase
         .from('student_results')
-        .select('id, student_id, user_id, registration_number, student_name, course_id, course_code, course_title, credit_units, level, semester, academic_session, entry_mode, score, grade, grade_point, quality_points, grading_scale_version, created_at, updated_at')
-        .or(`registration_number.ilike.${cleanId},student_id.eq.${cleanId}`)
+        .select('id, student_id, user_id, registration_number, matric_number, student_name, course_id, course_code, course_title, credit_units, level, semester, academic_session, entry_mode, score, grade, grade_point, quality_points, grading_scale_version, created_at, updated_at')
+        .or(`registration_number.ilike.${cleanId},matric_number.ilike.${cleanId},student_id.eq.${cleanId}`)
         .order('created_at', { ascending: true });
 
       // If schema lacks newly proposed columns, fallback to existing base columns
@@ -821,11 +821,11 @@ export async function saveStudentCourseResult(payload) {
   const recordToPersist = {
     id: isValidUuid(payload.id) ? payload.id : generateUuid(),
     student_id: payload.userId || payload.studentId || regNo,
-    user_id: payload.userId || null,
+    user_id: isValidUuid(payload.userId) ? payload.userId : null,
     registration_number: regNo,
     matric_number: regNo,
     student_name: payload.studentName || payload.student_name || 'Student',
-    course_id: courseId || null,
+    course_id: isValidUuid(courseId) ? courseId : null,
     course_code: courseCode,
     course_title: String(payload.courseTitle || payload.course_title || courseCode).trim(),
     credit_units: units,
@@ -919,6 +919,9 @@ export async function saveStudentCourseResult(payload) {
         }
       }
 
+      if (saveRes.error) {
+        console.warn('[Results] Supabase save warning:', saveRes.error.message || saveRes.error);
+      }
       if (saveRes.data) {
         savedRecord = normalizeStudentResult(saveRes.data);
       }

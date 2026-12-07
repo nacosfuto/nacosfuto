@@ -1738,59 +1738,137 @@ export async function verifyIdCardPublic(idCardNumber) {
     return { status: 'not_found', message: 'No ID card number specified.' };
   }
 
-  const cleanNum = idCardNumber.trim().toUpperCase();
-
-  // 1. Try remote Supabase query
+  let decoded = String(idCardNumber);
   try {
-    const { data, error } = await supabase
-      .from('id_card_applications')
-      .select(`
-        id, student_id, matric_number, registration_number, id_card_number, application_number, full_name, level, card_expiry_date, status, payment_status, passport_url, passport_photo_url, cloudinary_public_id, qr_verification_code, revocation_reason, created_at,
-        profiles:student_id(id, full_name, registration_number, matric_number, department, faculty, level, admission_year)
-      `)
-      .or(`id_card_number.eq.${cleanNum},application_number.eq.${cleanNum}`)
-      .maybeSingle();
+    decoded = decodeURIComponent(decoded);
+  } catch (_) {}
+  const cleanNum = decoded.trim().toUpperCase();
+  if (!cleanNum) {
+    return { status: 'not_found', message: 'No ID card number specified.' };
+  }
 
-    if (!error && data) {
-      const student = data.profiles || {};
-      if (data.status === 'revoked') {
-        return {
-          status: 'revoked',
-          card: data,
-          student: {
-            name: student.full_name,
-            matric: data.matric_number,
-            department: student.department || 'Computer Science',
-            faculty: student.faculty || 'SICT',
-            level: calculateAcademicProgression(student?.registration_number ? student : { registration_number: data.matric_number }).levelString || student.level || '100 Level'
-          },
-          revocation_reason: data.revocation_reason || 'Card revoked by departmental authority.'
-        };
-      }
+  const isUuid = (v) => typeof v === 'string' && /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(v);
 
-      if (data.status === 'generated' || data.status === 'approved') {
-        const studentProg = calculateAcademicProgression(student?.registration_number ? student : { registration_number: data.matric_number });
-        return {
-          status: 'valid',
-          card: data,
-          student: {
-            name: student.full_name,
-            matric: data.matric_number,
-            department: student.department || 'Computer Science',
-            faculty: student.faculty || 'SICT',
-            level: studentProg.levelString || student.level || '100 Level',
-            session: studentProg.academicSession || getActiveAcademicSession()
+  // 1. Try remote Supabase query (without fragile FK join)
+  if (supabase) {
+    try {
+      const { data: rows, error } = await supabase
+        .from('id_card_applications')
+        .select('id, student_id, matric_number, registration_number, id_card_number, application_number, full_name, level, card_expiry_date, status, payment_status, passport_url, passport_photo_url, cloudinary_public_id, qr_verification_code, revocation_reason, created_at')
+        .or(`id_card_number.ilike.${cleanNum},application_number.ilike.${cleanNum},matric_number.ilike.${cleanNum},registration_number.ilike.${cleanNum},qr_verification_code.ilike.${cleanNum}`)
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      const data = !error && Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+
+      if (data) {
+        // Fetch profile separately with safe explicit columns
+        let student = {};
+        try {
+          const regLookup = data.registration_number || data.matric_number || cleanNum;
+          let profQuery = supabase
+            .from('profiles')
+            .select('id, full_name, first_name, middle_name, last_name, registration_number, matric_number, department, faculty, admission_year, profile_photo_url, avatar_url');
+
+          if (isUuid(data.student_id)) {
+            profQuery = profQuery.or(`id.eq.${data.student_id},registration_number.ilike.${regLookup},matric_number.ilike.${regLookup}`);
+          } else {
+            profQuery = profQuery.or(`registration_number.ilike.${regLookup},matric_number.ilike.${regLookup}`);
           }
+
+          const { data: profRows } = await profQuery.limit(1);
+          if (Array.isArray(profRows) && profRows.length > 0) {
+            student = profRows[0];
+          }
+        } catch (_) {}
+
+        const resolvedMatric = data.matric_number || data.registration_number || student.registration_number || student.matric_number || cleanNum;
+        const resolvedName = student.full_name || data.full_name || `${student.first_name || ''} ${student.last_name || ''}`.trim() || 'Student Member';
+        const studentProg = calculateAcademicProgression(student?.registration_number ? student : { registration_number: resolvedMatric });
+        const normalizedCard = {
+          ...data,
+          passport_url: data.passport_url || data.passport_photo_url || student.profile_photo_url || student.avatar_url || null
+        };
+        const statusLower = String(data.status || '').toLowerCase();
+
+        if (statusLower === 'revoked') {
+          return {
+            status: 'revoked',
+            card: normalizedCard,
+            student: {
+              name: resolvedName,
+              matric: resolvedMatric,
+              department: student.department || 'Computer Science',
+              faculty: student.faculty || 'SICT',
+              level: studentProg.levelString || data.level || '100 Level',
+              session: studentProg.academicSession || getActiveAcademicSession()
+            },
+            revocation_reason: data.revocation_reason || 'Card revoked by departmental authority.'
+          };
+        }
+
+        if (['generated', 'approved', 'issued', 'active'].includes(statusLower)) {
+          return {
+            status: 'valid',
+            card: normalizedCard,
+            student: {
+              name: resolvedName,
+              matric: resolvedMatric,
+              department: student.department || 'Computer Science',
+              faculty: student.faculty || 'SICT',
+              level: studentProg.levelString || data.level || '100 Level',
+              session: studentProg.academicSession || getActiveAcademicSession()
+            }
+          };
+        }
+
+        return {
+          status: 'pending',
+          card: normalizedCard,
+          student: {
+            name: resolvedName,
+            matric: resolvedMatric,
+            department: student.department || 'Computer Science',
+            faculty: student.faculty || 'SICT',
+            level: studentProg.levelString || data.level || '100 Level',
+            session: studentProg.academicSession || getActiveAcademicSession()
+          },
+          message: 'This ID card application is currently undergoing processing.'
         };
       }
 
-      return {
-        status: 'pending',
-        card: data,
-        message: 'This application is currently undergoing processing.'
-      };
+      // Fallback: Check if the identifier belongs to a registered student in profiles even if no ID card row exists yet
+      const { data: profFallbackRows } = await supabase
+        .from('profiles')
+        .select('id, full_name, first_name, last_name, registration_number, matric_number, department, faculty, admission_year, profile_photo_url, avatar_url')
+        .or(`registration_number.ilike.${cleanNum},matric_number.ilike.${cleanNum}`)
+        .limit(1);
+
+      if (Array.isArray(profFallbackRows) && profFallbackRows.length > 0) {
+        const prof = profFallbackRows[0];
+        const regNo = prof.registration_number || prof.matric_number || cleanNum;
+        const prog = calculateAcademicProgression(prof);
+        return {
+          status: 'pending',
+          card: {
+            id_card_number: 'Pending Generation',
+            passport_url: prof.profile_photo_url || prof.avatar_url || null
+          },
+          student: {
+            name: prof.full_name || `${prof.first_name || ''} ${prof.last_name || ''}`.trim() || 'Student Member',
+            matric: regNo,
+            department: prof.department || 'Computer Science',
+            faculty: prof.faculty || 'SICT',
+            level: prog.levelString || '100 Level',
+            session: prog.academicSession || getActiveAcademicSession()
+          },
+          message: 'Student is registered in NACOS FUTO, but their official ID card has not been generated yet.'
+        };
+      }
+    } catch (e) {
+      console.warn('[verifyIdCardPublic] Supabase lookup notice:', e?.message || e);
     }
-  } catch (e) { }
+  }
 
   // 2. Fallback to local storage
   const apps = getLocalIdApplicationsDatabase();

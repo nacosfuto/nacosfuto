@@ -131,13 +131,13 @@ export function scrollToTarget(target = 0, opts = {}) {
       if (typeof activeLenis.resize === 'function') {
         activeLenis.resize();
       }
-      window.scrollTo(0, 0);
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
     return;
   }
 
   if (typeof target === 'number') {
-    window.scrollTo({ top: target, behavior: opts.immediate ? 'auto' : 'smooth' });
+    window.scrollTo({ top: target, left: 0, behavior: opts.immediate ? 'instant' : 'smooth' });
   } else if (typeof target === 'string') {
     const el = document.querySelector(target);
     if (el) {

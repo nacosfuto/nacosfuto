@@ -43,18 +43,20 @@ const PortalLayout = ({ children }) => {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   
-  // Off-canvas navigation sidebar drawer state
+  // Navigation sidebar state (desktop: collapsed icon rail vs expanded sidebar; mobile: off-canvas drawer)
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Close sidebar drawer on route navigation
+  // Close mobile sidebar drawer on route navigation (keep desktop state intact)
   useEffect(() => {
-    setSidebarOpen(false);
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
   }, [location.pathname]);
 
-  // Close sidebar drawer on Escape key
+  // Close mobile sidebar drawer on Escape key
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && sidebarOpen) {
+      if (e.key === 'Escape' && sidebarOpen && typeof window !== 'undefined' && window.innerWidth < 768) {
         setSidebarOpen(false);
       }
     };
@@ -398,18 +400,23 @@ const PortalLayout = ({ children }) => {
   return (
     <div className="min-h-screen bg-[#f8fafc] dark:bg-[#041801] text-gray-900 dark:text-white flex flex-col font-sans selection:bg-[#138601] selection:text-white print:pl-0">
 
-      {/* ─── Collapsed Vertical Icon Rail (Starts below header at top-16) ─── */}
+      {/* ─── Desktop Collapsible Sidebar (Icon Rail <-> Expanded Sidebar) ─── */}
       <aside
-        className={`hidden md:flex fixed left-0 top-16 bottom-0 w-16 flex-col justify-between items-center py-3.5 border-r z-30 select-none print:hidden transition-colors ${
+        className={`hidden md:flex fixed left-0 top-16 bottom-0 flex-col justify-between py-3.5 border-r z-30 select-none print:hidden transition-all duration-300 ease-in-out ${
+          sidebarOpen ? 'w-64' : 'w-16 items-center'
+        } ${
           isDark
             ? 'bg-[#083002] border-[#138601]/25 text-white'
             : 'bg-white border-gray-200 text-gray-900'
         }`}
-        aria-label="Collapsed navigation rail"
+        aria-label="Portal navigation sidebar"
       >
-        {/* Navigation Items Column (Starts directly with navigation icons) */}
-        <div className="flex flex-col items-center gap-1.5 w-full">
-          <nav className="flex flex-col items-center gap-1.5 w-full px-2" aria-label="Quick Navigation">
+        {/* Navigation Items Column */}
+        <div className="flex-1 overflow-y-auto overflow-x-hidden sidebar-scroll w-full">
+          <nav
+            className={`flex flex-col gap-1.5 w-full ${sidebarOpen ? 'px-3' : 'items-center px-2'}`}
+            aria-label="Quick Navigation"
+          >
             {navItems.map((item) => {
               const active = isItemActive(item.path);
               const Icon = item.icon;
@@ -417,23 +424,31 @@ const PortalLayout = ({ children }) => {
                 <Link
                   key={item.path}
                   to={item.path}
-                  title={item.label}
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all relative group cursor-pointer ${
+                  title={!sidebarOpen ? item.label : undefined}
+                  className={`rounded-xl flex items-center transition-all relative group cursor-pointer ${
+                    sidebarOpen
+                      ? 'w-full justify-between px-3.5 py-2.5 text-sm font-medium'
+                      : 'w-10 h-10 justify-center'
+                  } ${
                     active
-                      ? isDark
-                        ? 'bg-[#138601] text-white shadow-xs font-semibold'
-                        : 'bg-[#138601] text-white shadow-xs font-semibold'
+                      ? 'bg-[#138601] text-white shadow-xs font-semibold'
                       : isDark
-                      ? 'text-green-100/70 hover:text-white hover:bg-[#041801]/70 border border-transparent hover:border-[#138601]/20'
-                      : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100 border border-transparent'
+                      ? 'text-green-100/80 hover:text-white hover:bg-[#041801]/70 border border-transparent hover:border-[#138601]/20'
+                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100 border border-transparent'
                   }`}
                 >
-                  <Icon className="w-5 h-5 shrink-0" />
-                  
-                  {/* Tooltip on hover */}
-                  <span className="absolute left-full ml-2.5 px-2.5 py-1 rounded bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-xs font-medium whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 shadow-lg">
-                    {item.label}
-                  </span>
+                  <div className={`flex items-center ${sidebarOpen ? 'gap-3 min-w-0' : 'justify-center'}`}>
+                    <Icon className="w-5 h-5 shrink-0" />
+                    {sidebarOpen && <span className="truncate">{item.label}</span>}
+                  </div>
+                  {sidebarOpen && active && <ChevronRight className="w-4 h-4 text-white shrink-0" />}
+
+                  {/* Tooltip on hover when collapsed */}
+                  {!sidebarOpen && (
+                    <span className="absolute left-full ml-2.5 px-2.5 py-1 rounded bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-xs font-medium whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 shadow-lg">
+                      {item.label}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -441,44 +456,63 @@ const PortalLayout = ({ children }) => {
         </div>
 
         {/* Bottom Tools Column: Theme, Settings, Sign Out */}
-        <div className="flex flex-col items-center gap-2 w-full px-2 pt-3 border-t border-gray-100 dark:border-[#138601]/20">
+        <div
+          className={`flex flex-col gap-1.5 w-full pt-3 mt-2 border-t border-gray-100 dark:border-[#138601]/20 shrink-0 ${
+            sidebarOpen ? 'px-3' : 'items-center px-2'
+          }`}
+        >
           {/* Theme Toggle */}
           <button
             type="button"
             onClick={toggleTheme}
-            title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-            className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 dark:text-green-200/70 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#041801]/70 transition-all cursor-pointer relative group"
+            title={!sidebarOpen ? (isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode') : undefined}
+            className={`rounded-xl flex items-center text-gray-600 dark:text-green-200/80 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#041801]/70 transition-all cursor-pointer relative group ${
+              sidebarOpen ? 'w-full gap-3 px-3.5 py-2.5 text-sm font-medium' : 'w-10 h-10 justify-center'
+            }`}
           >
-            {isDark ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5" />}
-            <span className="absolute left-full ml-2.5 px-2.5 py-1 rounded bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-xs font-medium whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 shadow-lg">
-              {isDark ? "Light Mode" : "Dark Mode"}
-            </span>
+            {isDark ? <Sun className="w-5 h-5 text-amber-400 shrink-0" /> : <Moon className="w-5 h-5 shrink-0" />}
+            {sidebarOpen && <span className="truncate">{isDark ? 'Light Mode' : 'Dark Mode'}</span>}
+            {!sidebarOpen && (
+              <span className="absolute left-full ml-2.5 px-2.5 py-1 rounded bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-xs font-medium whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 shadow-lg">
+                {isDark ? 'Light Mode' : 'Dark Mode'}
+              </span>
+            )}
           </button>
 
           {/* Manage Password / Settings */}
           <button
             type="button"
             onClick={() => setIsSettingsOpen(true)}
-            title="Manage Password / Settings"
-            className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 dark:text-green-200/70 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#041801]/70 transition-all cursor-pointer relative group"
+            title={!sidebarOpen ? 'Manage Password / Settings' : undefined}
+            className={`rounded-xl flex items-center text-gray-600 dark:text-green-200/80 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#041801]/70 transition-all cursor-pointer relative group ${
+              sidebarOpen ? 'w-full gap-3 px-3.5 py-2.5 text-sm font-medium' : 'w-10 h-10 justify-center'
+            }`}
           >
-            <Settings className="w-5 h-5" />
-            <span className="absolute left-full ml-2.5 px-2.5 py-1 rounded bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-xs font-medium whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 shadow-lg">
-              Settings
-            </span>
+            <Settings className="w-5 h-5 shrink-0" />
+            {sidebarOpen && <span className="truncate">Settings</span>}
+            {!sidebarOpen && (
+              <span className="absolute left-full ml-2.5 px-2.5 py-1 rounded bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-xs font-medium whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 shadow-lg">
+                Settings
+              </span>
+            )}
           </button>
 
           {/* Sign Out */}
           <button
             type="button"
             onClick={handleLogout}
-            title="Sign Out"
-            className="w-10 h-10 rounded-xl flex items-center justify-center text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-all cursor-pointer relative group"
+            title={!sidebarOpen ? 'Sign Out' : undefined}
+            className={`rounded-xl flex items-center text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-all cursor-pointer relative group ${
+              sidebarOpen ? 'w-full gap-3 px-3.5 py-2.5 text-sm font-medium' : 'w-10 h-10 justify-center'
+            }`}
           >
-            <CirclePower className="w-5 h-5" />
-            <span className="absolute left-full ml-2.5 px-2.5 py-1 rounded bg-red-600 text-white text-xs font-medium whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 shadow-lg">
-              Sign Out
-            </span>
+            <CirclePower className="w-5 h-5 shrink-0" />
+            {sidebarOpen && <span className="truncate">Sign Out</span>}
+            {!sidebarOpen && (
+              <span className="absolute left-full ml-2.5 px-2.5 py-1 rounded bg-red-600 text-white text-xs font-medium whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 shadow-lg">
+                Sign Out
+              </span>
+            )}
           </button>
         </div>
       </aside>
@@ -859,7 +893,7 @@ const PortalLayout = ({ children }) => {
         )}
       </AnimatePresence>
 
-      {/* Off-Canvas Navigation Sidebar Drawer & Backdrop (Stationary Navbar Untouched) */}
+      {/* Mobile Off-Canvas Navigation Sidebar Drawer & Backdrop (< md only) */}
       <AnimatePresence>
         {sidebarOpen && (
           <motion.div
@@ -867,7 +901,7 @@ const PortalLayout = ({ children }) => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-x-0 top-16 bottom-0 z-40 bg-black/50 backdrop-blur-xs print:hidden"
+            className="md:hidden fixed inset-x-0 top-16 bottom-0 z-40 bg-black/50 backdrop-blur-xs print:hidden"
             onClick={() => setSidebarOpen(false)}
             aria-hidden="true"
           />
@@ -875,7 +909,7 @@ const PortalLayout = ({ children }) => {
       </AnimatePresence>
 
       <aside
-        className={`fixed top-16 left-0 bottom-0 z-40 w-72 sm:w-80 max-w-[85vw] flex flex-col justify-between overflow-y-auto sidebar-scroll transition-transform duration-300 ease-in-out print:hidden ${
+        className={`md:hidden fixed top-16 left-0 bottom-0 z-40 w-72 max-w-[85vw] flex flex-col justify-between overflow-y-auto sidebar-scroll transition-transform duration-300 ease-in-out print:hidden ${
           isDark
             ? 'bg-[#083002] border-r border-[#138601]/30 text-white shadow-2xl'
             : 'bg-white border-r border-gray-200 text-gray-900 shadow-2xl'
@@ -895,11 +929,11 @@ const PortalLayout = ({ children }) => {
                   key={item.path}
                   to={item.path}
                   onClick={() => setSidebarOpen(false)}
-                  className={`flex items-center justify-between px-3.5 py-2.5 rounded text-sm font-medium transition-all cursor-pointer ${
+                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer ${
                     active
                       ? 'bg-[#138601] text-white shadow-xs font-semibold'
                       : isDark
-                      ? 'text-green-100/90 hover:text-white hover:bg-[#083002]/80 border border-transparent hover:border-[#138601]/20'
+                      ? 'text-green-100/90 hover:text-white hover:bg-[#041801]/70 border border-transparent hover:border-[#138601]/20'
                       : 'text-gray-700 hover:text-gray-900 hover:bg-[#f1f3f5] border border-transparent'
                   }`}
                 >
@@ -913,11 +947,46 @@ const PortalLayout = ({ children }) => {
             })}
           </nav>
         </div>
+
+        {/* Mobile Bottom Tools */}
+        <div className="p-4 border-t border-gray-100 dark:border-[#138601]/20 space-y-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-green-200/80 hover:bg-gray-100 dark:hover:bg-[#041801]/70 transition-colors cursor-pointer"
+          >
+            {isDark ? <Sun className="w-4.5 h-4.5 text-amber-400 shrink-0" /> : <Moon className="w-4.5 h-4.5 shrink-0" />}
+            <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSidebarOpen(false);
+              setIsSettingsOpen(true);
+            }}
+            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-green-200/80 hover:bg-gray-100 dark:hover:bg-[#041801]/70 transition-colors cursor-pointer"
+          >
+            <Settings className="w-4.5 h-4.5 shrink-0" />
+            <span>Settings</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+          >
+            <CirclePower className="w-4.5 h-4.5 shrink-0" />
+            <span>Sign Out</span>
+          </button>
+        </div>
       </aside>
 
-      {/* MAIN BODY VIEW - Responsive container clearing left icon rail on desktop */}
-      <div className="flex-1 site-container w-full min-h-0 md:pl-16 print:p-0 print:m-0 print:max-w-none print:w-full">
-        <main className="w-full py-5 sm:py-6 overflow-x-hidden print:py-0 print:m-0 print:w-full">
+      {/* MAIN BODY VIEW - Smoothly adjusts to sidebar width on desktop without overlapping */}
+      <div
+        className={`flex-1 w-full min-w-0 min-h-0 transition-all duration-300 ease-in-out print:pl-0 ${
+          sidebarOpen ? 'md:pl-64' : 'md:pl-16'
+        }`}
+      >
+        <main className="w-full max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 overflow-x-hidden print:p-0 print:m-0 print:max-w-none print:w-full">
           {children}
         </main>
       </div>

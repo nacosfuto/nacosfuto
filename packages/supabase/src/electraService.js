@@ -1634,17 +1634,97 @@ export async function getElectionAccreditations(electionId = null) {
   const targetElectionId = electionId || getActiveElection()?.id;
   if (!targetElectionId) return [];
 
+  const statusRank = {
+    voted: 4,
+    verified: 3,
+    accredited: 3,
+    code_sent: 2,
+    pending_verification: 1
+  };
+
+  const mergedByReg = new Map();
+  const mergeRecord = (rec) => {
+    if (!rec || !rec.registration_number) return;
+    const regKey = String(rec.registration_number).trim().toUpperCase();
+    if (!regKey) return;
+    const existing = mergedByReg.get(regKey);
+    const incomingStatus = String(rec.status || '').toLowerCase();
+    const existingStatus = String(existing?.status || '').toLowerCase();
+    const incomingRank = statusRank[incomingStatus] || 0;
+    const existingRank = statusRank[existingStatus] || 0;
+
+    if (!existing || incomingRank >= existingRank) {
+      mergedByReg.set(regKey, {
+        ...(existing || {}),
+        ...rec,
+        registration_number: regKey
+      });
+    }
+  };
+
   if (supabase) {
+    // 1. Query electra_accreditations table (with safe fallback columns)
     try {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('electra_accreditations')
         .select('id, election_id, registration_number, student_name, student_level, status, accredited_at, voted_at, created_at')
         .eq('election_id', targetElectionId)
         .order('created_at', { ascending: false });
 
-      if (data && !error) return data;
+      if (error && (error.code === '42703' || error.code === 'PGRST204' || error.message?.includes('does not exist'))) {
+        const fallback = await supabase
+          .from('electra_accreditations')
+          .select('id, election_id, registration_number, status, created_at')
+          .eq('election_id', targetElectionId)
+          .order('created_at', { ascending: false });
+        data = fallback.data;
+        error = fallback.error;
+      }
+
+      if (!error && Array.isArray(data)) {
+        data.forEach(mergeRecord);
+      }
+    } catch (_) {}
+
+    // 2. Merge persistent snapshot from id_card_settings (store_electra_accreditations_db)
+    try {
+      const { data: snap } = await supabase
+        .from('id_card_settings')
+        .select('academic_session')
+        .eq('id', 'store_electra_accreditations_db')
+        .maybeSingle();
+
+      if (snap?.academic_session) {
+        const list = JSON.parse(snap.academic_session);
+        if (Array.isArray(list)) {
+          list
+            .filter((r) => !r.election_id || r.election_id === targetElectionId)
+            .forEach(mergeRecord);
+        }
+      }
+    } catch (_) {}
+
+    // 3. Cross-check electra_votes so every voter with a cast ballot is counted as 'voted'
+    try {
+      const { data: voteRows } = await supabase
+        .from('electra_votes')
+        .select('voter_matric, created_at')
+        .eq('election_id', targetElectionId);
+
+      if (Array.isArray(voteRows)) {
+        voteRows.forEach((v) => {
+          if (v.voter_matric) {
+            mergeRecord({
+              election_id: targetElectionId,
+              registration_number: v.voter_matric,
+              status: 'voted',
+              voted_at: v.created_at
+            });
+          }
+        });
+      }
     } catch (_) {}
   }
 
-  return [];
+  return Array.from(mergedByReg.values());
 }

@@ -37,7 +37,8 @@ import {
   UserCheck,
   PanelLeftClose,
   PanelLeftOpen,
-  LogOut
+  LogOut,
+  Download
 } from 'lucide-react';
 import { 
   getAllElections,
@@ -61,10 +62,12 @@ import {
 import { MediaUpload, CLOUDINARY_FOLDERS } from '@nacos/media';
 import { storageService } from '@nacos/supabase/storageService';
 import { getAppUrls } from '@nacos/config/urls';
+import { generateElectionResultsPdf } from '@nacos/config/electionResultsPdf';
 import { getPortalAdminSession, logoutPortalAdmin } from '@nacos/auth';
 import { useTheme } from './context/ThemeContext';
 import { NacosAnimationProvider } from '@nacos/animations';
 import electraLogo from './assets/electra-logo.png';
+import logoLight from './assets/full-logo-light.png';
 import ElectraAdminLogin from './components/ElectraAdminLogin';
 import ElectraVoterRollTab from './components/ElectraVoterRollTab';
 
@@ -1670,14 +1673,24 @@ export default function App() {
                   Immutable vote tallies verified directly from authenticated voter signatures.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={reloadData}
-                className="px-3.5 py-1.5 rounded-[var(--radius-control)] text-xs font-bold bg-white dark:bg-[#083002] text-gray-700 dark:text-gray-200 hover:bg-gray-50 border border-gray-200 dark:border-[#138601]/30 shadow-xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
-              >
-                <RefreshCw className="w-3.5 h-3.5 text-[#138601]" />
-                <span>Refresh Tallies</span>
-              </button>
+              <div className="flex items-center gap-2 self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => generateElectionResultsPdf({ election: currentElection, resultsData: results, logoUrl: logoLight })}
+                  className="px-3.5 py-1.5 rounded-[var(--radius-control)] text-xs font-bold bg-[#138601] text-white hover:bg-[#0f6c01] shadow-xs flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download Results (PDF)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={reloadData}
+                  className="px-3.5 py-1.5 rounded-[var(--radius-control)] text-xs font-bold bg-white dark:bg-[#083002] text-gray-700 dark:text-gray-200 hover:bg-gray-50 border border-gray-200 dark:border-[#138601]/30 shadow-xs flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5 text-[#138601]" />
+                  <span>Refresh Tallies</span>
+                </button>
+              </div>
             </div>
 
             <div className="space-y-6">

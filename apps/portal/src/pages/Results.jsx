@@ -29,7 +29,8 @@ import {
   fetchStudentSavedResults,
   saveStudentCourseResult,
   batchSaveStudentCourseResults,
-  deleteStudentCourseResult
+  deleteStudentCourseResult,
+  getMatchingCoursesForRecord
 } from '@nacos/supabase';
 import {
   scoreToGrade,
@@ -237,16 +238,7 @@ const Results = () => {
   const enrichedSemesters = useMemo(() => {
     return eligibleRecords.map((rec) => {
       // Find matching courses for this level, session, and semester
-      const matchingCourses = coursesList.filter((c) => {
-        const matchesLevel = (c.level || '').includes(String(rec.numericLevel));
-        const matchesSession = !c.academic_session || c.academic_session === 'All' || c.academic_session === rec.academicSession;
-        const cSem = (c.semester || '').toLowerCase();
-        const recSem = (rec.semester || '').toLowerCase();
-        const matchesSemester = cSem === recSem || 
-          (recSem.includes('first') && (cSem.includes('first') || cSem.includes('harmattan'))) ||
-          (recSem.includes('second') && (cSem.includes('second') || cSem.includes('rain')));
-        return matchesLevel && matchesSession && matchesSemester;
-      });
+      const matchingCourses = getMatchingCoursesForRecord(coursesList, rec);
 
       // Enrich each course with draft or saved grade
       const coursesWithResults = matchingCourses.map((c) => {

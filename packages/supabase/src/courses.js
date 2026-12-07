@@ -200,6 +200,47 @@ export async function fetchCourses(options = {}) {
 }
 
 /**
+ * Match courses from the catalog to an eligible academic record (level, session, semester).
+ * Prefers exact session or 'All', and falls back to curriculum courses for that level & semester
+ * (deduplicated by course code) so courses added by admins for a level always appear for eligible students.
+ */
+export function getMatchingCoursesForRecord(coursesList = [], rec = {}) {
+  if (!Array.isArray(coursesList) || !rec) return [];
+  const recLvlNum = String(rec.numericLevel || (rec.level ? String(rec.level).match(/\d{3}/)?.[0] : '') || '');
+  const recSem = String(rec.semester || '').toLowerCase();
+  const recSession = String(rec.academicSession || rec.session || '').trim();
+
+  const levelAndSemMatches = coursesList.filter((c) => {
+    if (!c) return false;
+    const cLvl = String(c.level || c.numericLevel || '');
+    const matchesLevel = recLvlNum ? cLvl.includes(recLvlNum) : true;
+    const cSem = String(c.semester || '').toLowerCase();
+    const matchesSemester =
+      cSem === recSem ||
+      (recSem.includes('first') && (cSem.includes('first') || cSem.includes('harmattan'))) ||
+      (recSem.includes('second') && (cSem.includes('second') || cSem.includes('rain')));
+    return matchesLevel && matchesSemester;
+  });
+
+  // Prefer exact session match, then 'All', then any session for that level/semester (deduped by code)
+  const byCode = new Map();
+  for (const c of levelAndSemMatches) {
+    const codeKey = String(c.code || c.id || '').trim().toUpperCase();
+    const cSess = String(c.academic_session || '').trim();
+    const isExact = recSession && cSess === recSession;
+    const isAll = !cSess || cSess.toLowerCase() === 'all';
+    const rank = isExact ? 3 : isAll ? 2 : 1;
+
+    const existing = byCode.get(codeKey);
+    if (!existing || rank > existing.rank) {
+      byCode.set(codeKey, { course: c, rank });
+    }
+  }
+
+  return Array.from(byCode.values()).map((entry) => entry.course);
+}
+
+/**
  * Fetch and group courses by distinct (Level, Academic Session, Semester) combinations.
  * Used by the Admin Dashboard course management table and student overview.
  */
@@ -293,26 +334,29 @@ export async function adminCreateCourse(courseData) {
   const rawSem = String(courseData.semester || 'First Semester').trim();
   const semester = rawSem.toLowerCase().includes('second') ? 'Second Semester' : 'First Semester';
 
-  const session = String(courseData.academic_session || courseData.session || getActiveAcademicSession()).trim();
+  const rawSess = String(courseData.academic_session || courseData.session || getActiveAcademicSession()).trim();
+  const session = rawSess.toLowerCase() === 'all' ? 'All' : rawSess;
   const units = Math.max(1, parseInt(courseData.credit_units ?? courseData.units, 10) || 3);
   const courseType = String(courseData.course_type || courseData.type || 'Core / Compulsory').trim();
 
   // 1. Prevent duplicate entries for same course code, level, semester, and academic session
   let existing = null;
   try {
-    const checkQuery = supabase
+    const { data: dupRows } = await supabase
       .from('courses')
-      .select('id, code, level, semester')
+      .select('id, code, level, semester, academic_session')
       .eq('code', code)
-      .ilike('semester', `%${semester.replace(' Semester', '')}%`);
-    const { data: dupData } = await checkQuery.maybeSingle();
-    existing = dupData;
+      .ilike('level', `%${numLvl}%`)
+      .ilike('semester', `%${semester.replace(' Semester', '')}%`)
+      .eq('academic_session', session)
+      .limit(1);
+    existing = Array.isArray(dupRows) && dupRows.length > 0 ? dupRows[0] : null;
   } catch (_) {}
 
   if (existing) {
     return {
       success: false,
-      error: `Course code "${code}" is already registered (${level}, ${semester}). Please edit the existing entry or use a different course code.`
+      error: `Course code "${code}" is already registered for ${level}, ${semester} (${session}). Please edit the existing entry or use a different course code.`
     };
   }
 

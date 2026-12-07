@@ -2333,7 +2333,7 @@ const IdCard = ({ viewMode = false }) => {
                       </button>
 
                       <a
-                        href={`/verify/id/${application?.id_card_number || student?.matric || 'NACOS'}`}
+                        href={`/verify/id/${encodeURIComponent(application?.id_card_number || application?.application_number || student?.registration_number || student?.matric || 'NACOS')}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-gray-700 dark:text-green-200 bg-gray-100 dark:bg-[#041801] hover:bg-gray-200 border border-gray-200/80 dark:border-[#138601]/30 transition-colors"

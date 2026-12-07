@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import PortalLayout from '../components/PortalLayout';
 import { getAppUrls } from '@nacos/config/urls';
-import { fetchCourses, fetchAcademicSettingsFromDatabase } from '@nacos/supabase';
+import { fetchCourses, fetchAcademicSettingsFromDatabase, getMatchingCoursesForRecord } from '@nacos/supabase';
 import { 
   calculateAcademicProgression, 
   getActiveAcademicSession, 
@@ -147,23 +147,10 @@ const Courses = () => {
     return () => window.removeEventListener('nacos_courses_updated', handleUpdate);
   }, []);
 
-  // Helper to test if a course belongs to a specific level, session, and semester record
-  const isCourseMatchingRecord = (c, rec) => {
-    if (!c || !rec) return false;
-    const matchesLevel = (c.level || '').includes(String(rec.numericLevel));
-    const matchesSession = !c.academic_session || c.academic_session === 'All' || c.academic_session === rec.academicSession;
-    const cSem = (c.semester || '').toLowerCase();
-    const recSem = (rec.semester || '').toLowerCase();
-    const matchesSemester = cSem === recSem || 
-      (recSem.includes('first') && (cSem.includes('first') || cSem.includes('harmattan'))) ||
-      (recSem.includes('second') && (cSem.includes('second') || cSem.includes('rain')));
-    return matchesLevel && matchesSession && matchesSemester;
-  };
-
   // Map courses to each eligible record
   const recordsWithCourseCounts = useMemo(() => {
     return eligibleRecords.map((rec) => {
-      const matching = coursesList.filter((c) => isCourseMatchingRecord(c, rec));
+      const matching = getMatchingCoursesForRecord(coursesList, rec);
       const totalUnits = matching.reduce((acc, c) => acc + (Number(c.credit_units) || 0), 0);
 
       return {
