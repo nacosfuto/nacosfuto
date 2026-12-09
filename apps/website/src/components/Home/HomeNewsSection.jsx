@@ -41,23 +41,13 @@ const HomeNewsSection = () => {
     <section className="py-16 lg:py-24 bg-white dark:bg-[#041801] text-black dark:text-white transition-colors duration-300 border-b border-gray-200/80 dark:border-[#138601]/20">
       <div className="site-container">
         {/* Section Header */}
-        <Reveal y={20} className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
-          <div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-black dark:text-white">
-              Department <span className="text-[#138601] dark:text-[#4bd043]">News</span>
-            </h2>
-            <p className="mt-2 text-base text-gray-700 dark:text-gray-300 max-w-xl">
-              Latest department milestones and innovations.
-            </p>
-          </div>
-
-          <ScrollToTopLink
-            to="/news"
-            className="btn-primary inline-flex items-center gap-2 px-6 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-medium tracking-[-0.005em] text-sm rounded-[var(--radius-button)] shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all duration-300 active:scale-[0.99] w-fit min-h-[44px]"
-          >
-            <span>View All News</span>
-            <FaArrowRight className="text-xs" />
-          </ScrollToTopLink>
+        <Reveal y={20} className="text-center mb-12">
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-black dark:text-white">
+            Department <span className="text-[#138601] dark:text-[#4bd043]">News</span>
+          </h2>
+          <p className="mt-2 text-base text-gray-700 dark:text-gray-300 max-w-xl mx-auto">
+            Latest department milestones and innovations.
+          </p>
         </Reveal>
 
         {/* News Grid */}
@@ -129,6 +119,17 @@ const HomeNewsSection = () => {
               </article>
             );
           })}
+        </Reveal>
+
+        {/* View All News Button */}
+        <Reveal y={20} className="mt-10 flex justify-center">
+          <ScrollToTopLink
+            to="/news"
+            className="btn-primary inline-flex items-center gap-2 px-6 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-medium tracking-[-0.005em] text-sm rounded-[var(--radius-button)] shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all duration-300 active:scale-[0.99] w-fit min-h-[44px]"
+          >
+            <span>View All News</span>
+            <FaArrowRight className="text-xs" />
+          </ScrollToTopLink>
         </Reveal>
       </div>
 

@@ -52,7 +52,6 @@ const Footer = () => {
               <li><ScrollToTopLink to="/about/nacos-executives" className="text-white hover:text-[#4bd043] transition-colors">NACOS Executives</ScrollToTopLink></li>
               <li><ScrollToTopLink to="/news" className="text-white hover:text-[#4bd043] transition-colors">News & Journal</ScrollToTopLink></li>
               <li><ScrollToTopLink to="/events" className="text-white hover:text-[#4bd043] transition-colors">Department Events</ScrollToTopLink></li>
-              <li><ScrollToTopLink to="/hackathons/the-agentic-build" className="text-amber-300 font-semibold hover:text-white transition-colors">The Agentic Build (Hackathon)</ScrollToTopLink></li>
               <li><ScrollToTopLink to="/about/alumni" className="text-white hover:text-[#4bd043] transition-colors">Alumni Network</ScrollToTopLink></li>
             </ul>
           </div>
@@ -61,7 +60,7 @@ const Footer = () => {
           <div>
             <h4 className="text-base font-bold mb-4 text-white uppercase tracking-wider">Resources</h4>
             <ul className="space-y-2.5 text-sm text-white/90">
-              <li><a href='https://www.futo.edu.ng' target='_blank' rel="noopener noreferrer" className="text-white hover:text-[#4bd043] transition-colors">FUTO Main Portal</a></li>
+              <li><a href='https://www.futo.edu.ng' target='_blank' rel="noopener noreferrer" className="text-white hover:text-[#4bd043] transition-colors">FUTO Main Website</a></li>
               <li><a href={upskillHub} target="_blank" rel="noopener noreferrer" className="text-white hover:text-[#4bd043] transition-colors font-medium">Upskill Hub</a></li>
               <li><ScrollToTopLink to="/resources" className="text-white hover:text-[#4bd043] transition-colors">Academic Resources</ScrollToTopLink></li>
               <li><ScrollToTopLink to="/about/calendar" className="text-white hover:text-[#4bd043] transition-colors">Academic Calendar</ScrollToTopLink></li>

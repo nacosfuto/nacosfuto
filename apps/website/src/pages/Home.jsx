@@ -12,6 +12,7 @@ import QuickHelpCTA from "../components/Home/QuickHelpCTA";
 import TechTeamSection from "../components/TechTeamSection";
 import Footer from "../components/Footer";
 import HeroCarousel from "../components/Home/HeroCarousel";
+import AboutSection from "../components/Home/AboutSection";
 import { Reveal } from "@nacos/animations";
 
 const alumniHomeImg = getCloudinaryAssetUrl('alumni_home') || "https://res.cloudinary.com/a2mmcttn/image/upload/v1788569286/nacos/alumni/alumni_home.jpg";
@@ -23,7 +24,8 @@ const Home = () => {
     hero_subtext: "Join FUTO's vibrant CS community. Innovate, learn, and lead the future of global computing technology.",
     announcement_active: false,
     announcement_text: '',
-    announcement_link: '/news'
+    announcement_link: '/news',
+    glance_sparkles_enabled: true
   });
 
   useEffect(() => {
@@ -52,6 +54,49 @@ const Home = () => {
       }
     };
     loadCms();
+
+    const handleLocalCmsUpdate = (e) => {
+      if (e?.detail && typeof e.detail === 'object') {
+        setCmsContent(prev => ({ ...prev, ...e.detail }));
+      }
+    };
+    window.addEventListener('nacos_homepage_cms_updated', handleLocalCmsUpdate);
+
+    let channel = null;
+    if (supabase) {
+      channel = supabase
+        .channel('homepage_cms_realtime')
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'id_card_settings',
+            filter: 'id=eq.store_homepage_content',
+          },
+          (payload) => {
+            try {
+              const raw = payload?.new?.academic_session;
+              if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') {
+                  setCmsContent(prev => ({ ...prev, ...parsed }));
+                }
+              }
+            } catch (err) {
+              console.debug('Homepage CMS realtime parse notice:', err);
+            }
+          }
+        )
+        .subscribe();
+    }
+
+    return () => {
+      window.removeEventListener('nacos_homepage_cms_updated', handleLocalCmsUpdate);
+      if (channel && supabase) {
+        supabase.removeChannel(channel);
+      }
+    };
   }, []);
 
   return (
@@ -62,8 +107,11 @@ const Home = () => {
         {/* Dynamic Database-Driven Hero Carousel */}
         <HeroCarousel cmsContent={cmsContent} />
 
+        {/* About Us Section */}
+        <AboutSection />
+
         {/* 1. Department at a Glance */}
-        <DepartmentStats />
+        <DepartmentStats sparklesEnabled={cmsContent.glance_sparkles_enabled !== false} />
 
         {/* 2. NACOS Executives Section */}
         <NacosSection />

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { FaGraduationCap, FaUsers, FaChalkboardTeacher, FaAward } from 'react-icons/fa';
-import { Reveal } from '@nacos/animations';
+import { Reveal, SparkleEffect } from '@nacos/animations';
 
 const stats = [
     {
@@ -89,7 +89,7 @@ const StatCard = ({ icon, value, suffix, label, description, delay, isVisible })
     );
 };
 
-const DepartmentStats = () => {
+const DepartmentStats = ({ sparklesEnabled = true }) => {
     const { theme } = useTheme();
     const sectionRef = useRef(null);
     const [isVisible, setIsVisible] = useState(false);
@@ -117,7 +117,8 @@ const DepartmentStats = () => {
             ref={sectionRef}
             className="relative flex flex-col justify-center items-center min-h-[calc(100dvh-64px)] md:h-[calc(100vh-64px)] py-16 lg:py-24 md:py-0 transition-colors duration-300 bg-white dark:bg-[#041801] text-black dark:text-white border-b border-gray-200/80 dark:border-[#138601]/20 overflow-hidden"
         >
-            <div className="site-container w-full flex flex-col justify-center my-auto">
+            <SparkleEffect active={isVisible && sparklesEnabled} />
+            <div className="site-container w-full flex flex-col justify-center my-auto relative z-10">
                 {/* Section Header */}
                 <Reveal y={20} className="text-center mb-8 sm:mb-10 md:mb-12">
                     <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight mb-2 sm:mb-3 text-black dark:text-white">

@@ -80,9 +80,6 @@ const MoreDropdown = ({ theme, isHeroTransparent = false }) => {
     RESEARCH: [
       { name: "Research Overview", link: "/research" },
       { name: "Student Research", link: "/student-research" },
-      { name: "Collaboration", link: "/collaboration" },
-      { name: "Research Facilities", link: "/research-facilities" },
-      { name: "Research Grants", link: "/research-grants" },
     ],
     "HEALTH & SAFETY": [
       { name: "Guidance & Counselling", link: "/guidance-counselling" },

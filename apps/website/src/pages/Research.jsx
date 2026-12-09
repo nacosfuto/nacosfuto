@@ -1,218 +1,190 @@
-import React, { useState, useEffect, useRef } from "react";
+import React from "react";
 import Navbar from "../components/Nav/Navbar";
 import Footer from "../components/Footer";
-import {
-  FiCode,
-  FiCpu,
-  FiDatabase,
-  FiGlobe,
-  FiShield,
-  FiLayers,
-} from "react-icons/fi";
-import { FaGraduationCap, FaAward, FaBook, FaUsers } from "react-icons/fa";
+import { FiCpu, FiDatabase, FiShield, FiLayers } from "react-icons/fi";
 import ScrollToTopLink from "../components/ScrollToTopLink";
 import { getCloudinaryAssetUrl } from "@nacos/media";
-const researchImageFallback = '';
+import { Reveal } from "@nacos/animations";
+
+const researchImageFallback =
+  "https://res.cloudinary.com/a2mmcttn/image/upload/v1788569339/nacos/gallery/research.jpg";
+
+const researchAreas = [
+  {
+    title: "Artificial Intelligence & Machine Learning",
+    description:
+      "Neural architectures, computer vision, natural language processing for low-resource languages, and predictive analytics.",
+    icon: FiCpu,
+  },
+  {
+    title: "Cybersecurity & Cryptographic Systems",
+    description:
+      "Network defense mechanisms, intrusion detection systems, blockchain consensus, and threat intelligence.",
+    icon: FiShield,
+  },
+  {
+    title: "Distributed Systems & Cloud Computing",
+    description:
+      "High-throughput microservices, edge computing, distributed consensus algorithms, and fault-tolerant cloud architectures.",
+    icon: FiLayers,
+  },
+  {
+    title: "Data Engineering & Knowledge Graphs",
+    description:
+      "Big data pipelines, graph databases, semantic web architectures, and distributed querying engines.",
+    icon: FiDatabase,
+  },
+];
+
+const pathways = [
+  {
+    title: "Undergraduate Research & Final Year Projects",
+    description:
+      "Direct mentorship by departmental faculty on applied software engineering and computing research projects.",
+  },
+  {
+    title: "Postgraduate Programmes (PGD, M.Sc, Ph.D)",
+    description:
+      "Structured postgraduate research programmes advancing foundational and applied computer science.",
+  },
+  {
+    title: "Industry Partnerships & Tech Transfer",
+    description:
+      "Collaborate with faculty and student researchers on real-world software systems and R&D initiatives.",
+  },
+];
 
 const Research = () => {
-  const researchImage = getCloudinaryAssetUrl('research') || researchImageFallback;
-  const researchAreas = [
-    {
-      title: "Artificial Intelligence & Machine Learning",
-      description: "Neural architectures, computer vision, natural language processing for low-resource languages, and predictive analytics.",
-      icon: <FiCpu className="w-8 h-8 text-[#138601] dark:text-[#4bd043]" />,
-    },
-    {
-      title: "Cybersecurity & Cryptographic Systems",
-      description: "Network defense mechanisms, intrusion detection systems, blockchain consensus, and threat intelligence telemetry.",
-      icon: <FiShield className="w-8 h-8 text-[#138601] dark:text-[#4bd043]" />,
-    },
-    {
-      title: "Distributed Systems & Cloud Computing",
-      description: "High-throughput microservices, edge computing, distributed consensus algorithms, and fault-tolerant cloud infrastructures.",
-      icon: <FiLayers className="w-8 h-8 text-[#138601] dark:text-[#4bd043]" />,
-    },
-    {
-      title: "Data Engineering & Knowledge Graphs",
-      description: "Big data pipelines, graph databases, semantic web architectures, and distributed querying engines.",
-      icon: <FiDatabase className="w-8 h-8 text-[#138601] dark:text-[#4bd043]" />,
-    },
-  ];
-
-  const researchStats = [
-    {
-      value: "50+",
-      label: "Journal Publications / Year",
-      icon: <FaBook className="text-[#138601] dark:text-[#4bd043] text-2xl mx-auto" />
-    },
-    {
-      value: "15+",
-      label: "Active Research Grants",
-      icon: <FaAward className="text-[#138601] dark:text-[#4bd043] text-2xl mx-auto" />
-    },
-    {
-      value: "30+",
-      label: "PhD & MSc Researchers",
-      icon: <FaGraduationCap className="text-[#138601] dark:text-[#4bd043] text-2xl mx-auto" />
-    },
-    {
-      value: "10+",
-      label: "Industry Collaborations",
-      icon: <FaUsers className="text-[#138601] dark:text-[#4bd043] text-2xl mx-auto" />
-    }
-  ];
+  const researchImage =
+    getCloudinaryAssetUrl("research") || researchImageFallback;
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#041801] text-black dark:text-white transition-colors duration-300">
+    <div className="min-h-screen flex flex-col bg-white dark:bg-[#041801] text-black dark:text-white transition-colors duration-300">
       <Navbar />
 
-      {/* Hero Section */}
-      <section className="relative py-20 bg-white dark:bg-[#041801] border-b border-[#138601]/20 dark:border-[#138601]/30">
-        <div className="site-container">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <h1 className="text-4xl md:text-5xl font-extrabold mb-6 text-black dark:text-white tracking-tight leading-tight">
-                Research & <span className="text-[#138601] dark:text-[#4bd043]">Innovation Hub</span>
-              </h1>
-              <p className="text-base sm:text-lg text-black/75 dark:text-green-100/75 mb-8 leading-relaxed">
-                Advancing the frontiers of computing sciences through cutting-edge research, peer-reviewed publications, and scalable software solutions addressing local and continental challenges.
+      <main className="flex-grow">
+        {/* Hero Section */}
+        <section className="relative py-16 lg:py-24 bg-white dark:bg-[#041801] border-b border-gray-200/80 dark:border-[#138601]/20">
+          <div className="site-container">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+              <Reveal y={20}>
+                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold mb-5 text-black dark:text-white tracking-tight leading-tight">
+                  Research &{" "}
+                  <span className="text-[#138601] dark:text-[#4bd043]">
+                    Innovation Hub
+                  </span>
+                </h1>
+                <p className="text-base sm:text-lg text-gray-700 dark:text-gray-300 mb-8 leading-relaxed">
+                  Advancing the frontiers of computing sciences through academic
+                  research, student innovation, and practical software solutions
+                  addressing local and global challenges.
+                </p>
+                <ScrollToTopLink
+                  to="/contact"
+                  className="btn-primary inline-flex items-center justify-center px-6 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-medium tracking-[-0.005em] text-sm rounded-[var(--radius-button)] shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all duration-300 active:scale-[0.99] cursor-pointer min-h-[44px]"
+                >
+                  Collaborate With Us
+                </ScrollToTopLink>
+              </Reveal>
+
+              <Reveal
+                y={24}
+                className="rounded-[var(--radius-section)] overflow-hidden shadow-[var(--shadow-sm)] border border-gray-200 dark:border-[#138601]/30 aspect-[16/10] bg-gray-100 dark:bg-[#083002]"
+              >
+                <img
+                  src={researchImage}
+                  alt="FUTO Computer Science Research"
+                  className="w-full h-full object-cover object-center"
+                />
+              </Reveal>
+            </div>
+          </div>
+        </section>
+
+        {/* Research Clusters */}
+        <section className="py-16 lg:py-24 bg-[#f8f9fa] dark:bg-[#061e02] border-b border-gray-200/80 dark:border-[#138601]/20">
+          <div className="site-container">
+            <Reveal y={20} className="text-center mb-12">
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-black dark:text-white tracking-tight mb-3">
+                Research{" "}
+                <span className="text-[#138601] dark:text-[#4bd043]">
+                  Clusters
+                </span>
+              </h2>
+              <p className="text-base text-gray-700 dark:text-gray-300 max-w-xl mx-auto leading-relaxed">
+                Our research groups focus on core areas of theoretical and
+                applied computer science.
               </p>
-              <ScrollToTopLink
-                to="/contact"
-                className="inline-flex items-center justify-center px-7 py-2.5 bg-[#138601] hover:bg-[#0f6c01] text-white font-semibold text-sm rounded shadow-sm transition-colors cursor-pointer min-h-[42px]"
-              >
-                Collaborate With Us
-              </ScrollToTopLink>
-            </div>
-            <div className="rounded overflow-hidden shadow-lg border border-[#138601]/20 dark:border-[#138601]/30">
-              <img
-                src={researchImage}
-                alt="FUTO Computer Science Research"
-                className="w-full h-auto object-cover"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
+            </Reveal>
 
-      {/* Research Areas */}
-      <section className="py-20 bg-[#f8f9fa] dark:bg-[#041801] border-b border-[#138601]/20 dark:border-[#138601]/30">
-        <div className="site-container">
-          <div className="text-center mb-14">
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-black dark:text-white tracking-tight mb-3">
-              Research <span className="text-[#138601] dark:text-[#4bd043]">Clusters</span>
-            </h2>
-            <p className="text-base text-black/70 dark:text-green-100/70 max-w-xl mx-auto leading-relaxed">
-              Our multidisciplinary research groups push boundaries across theoretical and applied computer science.
-            </p>
+            <Reveal
+              staggerSelector=".research-cluster-card"
+              stagger={0.08}
+              y={24}
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
+            >
+              {researchAreas.map((area) => {
+                const Icon = area.icon;
+                return (
+                  <div
+                    key={area.title}
+                    className="research-cluster-card group bg-white dark:bg-[#083002] p-7 rounded-[var(--radius-card)] shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-md)] hover:border-[#138601]/60 dark:hover:border-[#4bd043]/60 border border-gray-200 dark:border-[#138601]/30 transform hover:-translate-y-1 transition-all duration-300 flex flex-col"
+                  >
+                    <div className="w-12 h-12 rounded-[var(--radius-control)] bg-[#138601]/10 dark:bg-[#138601]/25 border border-[#138601]/20 flex items-center justify-center text-[#138601] dark:text-[#4bd043] mb-5 group-hover:scale-105 transition-transform duration-300">
+                      <Icon className="w-6 h-6" />
+                    </div>
+                    <h3 className="text-lg font-bold text-black dark:text-white mb-2 leading-snug">
+                      {area.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+                      {area.description}
+                    </p>
+                  </div>
+                );
+              })}
+            </Reveal>
           </div>
+        </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {researchAreas.map((area, index) => (
-              <div
-                key={index}
-                className="bg-white dark:bg-[#083002] p-8 rounded-[var(--radius-card)] shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] border border-[#138601]/20 dark:border-[#138601]/30 transform hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="mb-4">{area.icon}</div>
-                  <h3 className="text-lg font-bold text-black dark:text-white mb-2 leading-snug">
-                    {area.title}
+        {/* Research Pathways & Opportunities */}
+        <section className="py-16 lg:py-24 bg-white dark:bg-[#041801]">
+          <div className="site-container">
+            <Reveal y={20} className="text-center mb-12">
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-black dark:text-white tracking-tight mb-3">
+                Research{" "}
+                <span className="text-[#138601] dark:text-[#4bd043]">
+                  Pathways & Opportunities
+                </span>
+              </h2>
+              <p className="text-base text-gray-700 dark:text-gray-300 max-w-xl mx-auto leading-relaxed">
+                Opportunities available for students, alumni, and external
+                academic or industry partners.
+              </p>
+            </Reveal>
+
+            <Reveal
+              staggerSelector=".research-pathway-card"
+              stagger={0.08}
+              y={24}
+              className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto"
+            >
+              {pathways.map((item) => (
+                <div
+                  key={item.title}
+                  className="research-pathway-card bg-white dark:bg-[#083002] p-7 rounded-[var(--radius-card)] shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-md)] border border-gray-200 dark:border-[#138601]/30 border-l-4 border-l-[#138601] transition-all duration-300"
+                >
+                  <h3 className="font-bold text-base text-black dark:text-white mb-2 leading-snug">
+                    {item.title}
                   </h3>
-                  <p className="text-xs text-black/75 dark:text-green-100/75 leading-relaxed">
-                    {area.description}
+                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+                    {item.description}
                   </p>
                 </div>
-              </div>
-            ))}
+              ))}
+            </Reveal>
           </div>
-        </div>
-      </section>
-
-      {/* Research Impact Stats */}
-      <section className="py-20 bg-white dark:bg-[#041801] border-b border-[#138601]/20 dark:border-[#138601]/30">
-        <div className="site-container">
-          <div className="text-center mb-14">
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-black dark:text-white tracking-tight mb-3">
-              Research <span className="text-[#138601] dark:text-[#4bd043]">Impact & Metrics</span>
-            </h2>
-            <p className="text-base text-black/70 dark:text-green-100/70 max-w-xl mx-auto leading-relaxed">
-              Tangible output from our academic faculty, research fellows, and graduate students.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {researchStats.map((stat, index) => (
-              <div
-                key={index}
-                className="bg-white dark:bg-[#083002] p-6 rounded-[var(--radius-card)] text-center shadow-sm hover:shadow-xl hover:border-[#138601] dark:hover:border-[#4bd043] border border-[#138601]/20 dark:border-[#138601]/30 border-b-4 border-b-[#138601] transform hover:-translate-y-1.5 transition-all duration-300"
-              >
-                {stat.icon}
-                <h4 className="text-3xl font-extrabold text-[#138601] dark:text-[#4bd043] mt-3 mb-1">
-                  {stat.value}
-                </h4>
-                <p className="text-xs font-semibold text-black/80 dark:text-green-200/80 uppercase tracking-wider">{stat.label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Facilities and Opportunities */}
-      <section className="py-20 bg-[#f8f9fa] dark:bg-[#041801]">
-        <div className="site-container">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-black dark:text-white mb-4 tracking-tight">
-                Specialized <span className="text-[#138601] dark:text-[#4bd043]">Research Facilities</span>
-              </h2>
-              <p className="text-sm text-black/75 dark:text-green-100/75 mb-6 leading-relaxed">
-                Our faculty labs provide enterprise-grade compute and testing infrastructure for high-level computing experiments:
-              </p>
-              <ul className="space-y-3 text-sm text-black/85 dark:text-green-100/85">
-                <li className="flex items-start gap-2">
-                  <span className="text-[#138601] dark:text-[#4bd043] font-bold">✓</span>
-                  <span>High-performance compute clusters with GPU acceleration for ML model training.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-[#138601] dark:text-[#4bd043] font-bold">✓</span>
-                  <span>Cybersecurity research testbed with isolated virtual routing topologies.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-[#138601] dark:text-[#4bd043] font-bold">✓</span>
-                  <span>IoT & embedded systems hardware prototyping benches.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-[#138601] dark:text-[#4bd043] font-bold">✓</span>
-                  <span>Direct repository access to international scientific journals (IEEE, ACM, Springer).</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="bg-white dark:bg-[#083002] p-8 rounded-[var(--radius-card)] shadow-sm border border-[#138601]/20 dark:border-[#138601]/30">
-              <h3 className="text-xl font-bold text-black dark:text-white mb-4">
-                Research Pathways & Opportunities
-              </h3>
-              <p className="text-xs text-black/75 dark:text-green-100/75 mb-6">
-                Opportunities available for students, alumni, and external academic or industrial partners:
-              </p>
-              <div className="space-y-4">
-                <div className="border-l-4 border-[#138601] pl-4">
-                  <h4 className="font-bold text-sm text-black dark:text-white">Undergraduate Research & Final Year Projects</h4>
-                  <p className="text-xs text-black/70 dark:text-green-100/70 mt-0.5">Direct mentorship by faculty on novel software engineering projects.</p>
-                </div>
-                <div className="border-l-4 border-[#138601] pl-4">
-                  <h4 className="font-bold text-sm text-black dark:text-white">Postgraduate Degrees (PGD, M.Sc, Ph.D)</h4>
-                  <p className="text-xs text-black/70 dark:text-green-100/70 mt-0.5">Rigorous research programs with global academic publication standards.</p>
-                </div>
-                <div className="border-l-4 border-[#138601] pl-4">
-                  <h4 className="font-bold text-sm text-black dark:text-white">Industry Partnerships & Tech Transfer</h4>
-                  <p className="text-xs text-black/70 dark:text-green-100/70 mt-0.5">Collaborate with department researchers on commercial R&D solutions.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
       <Footer />
     </div>
