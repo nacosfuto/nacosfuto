@@ -24,8 +24,7 @@ const Home = () => {
     hero_subtext: "Join FUTO's vibrant CS community. Innovate, learn, and lead the future of global computing technology.",
     announcement_active: false,
     announcement_text: '',
-    announcement_link: '/news',
-    glance_sparkles_enabled: true
+    announcement_link: '/news'
   });
 
   useEffect(() => {
@@ -111,7 +110,7 @@ const Home = () => {
         <AboutSection />
 
         {/* 1. Department at a Glance */}
-        <DepartmentStats sparklesEnabled={cmsContent.glance_sparkles_enabled !== false} />
+        <DepartmentStats />
 
         {/* 2. NACOS Executives Section */}
         <NacosSection />

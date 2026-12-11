@@ -9,33 +9,19 @@ import {
   Wifi,
   Zap,
   BarChart3,
-  ArrowLeft,
-  Calendar
+  ArrowLeft
 } from 'lucide-react';
 import { 
   getLiveElectionResults, 
   apiGetAuthoritativeResults, 
   subscribeToElectionResults,
   getActiveElection,
-  getAllElections,
   fetchLiveElectraData 
 } from '@nacos/supabase/electraService';
 
 export default function LiveResultsPage() {
-  const [electionsList, setElectionsList] = useState(() => {
-    const all = getAllElections();
-    return Array.isArray(all) ? [...all].sort((a, b) => (b.year || 0) - (a.year || 0)) : [];
-  });
   const [activeElection, setActiveElection] = useState(() => getActiveElection());
-  const [selectedElectionId, setSelectedElectionId] = useState(() => {
-    const active = getActiveElection();
-    if (active?.id) return active.id;
-    const all = getAllElections();
-    return Array.isArray(all) && all.length > 0 ? all[0].id : null;
-  });
-
-  const selectedElection = electionsList.find((e) => e.id === selectedElectionId) || activeElection;
-  const electionId = selectedElection?.id || null;
+  const electionId = activeElection?.id || null;
 
   const [resultsData, setResultsData] = useState(() => getLiveElectionResults(electionId));
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -48,25 +34,24 @@ export default function LiveResultsPage() {
   const fetchAuthoritative = useCallback(async (showSpinner = false) => {
     if (showSpinner) setIsRefreshing(true);
     try {
-      const liveData = await fetchLiveElectraData();
-      if (Array.isArray(liveData?.elections) && liveData.elections.length > 0) {
-        const sorted = [...liveData.elections].sort((a, b) => (b.year || 0) - (a.year || 0));
-        setElectionsList(sorted);
-        if (liveData.election) setActiveElection(liveData.election);
-        if (!selectedElectionId) {
-          const fallbackId = liveData.election?.id || sorted[0]?.id;
-          if (fallbackId) setSelectedElectionId(fallbackId);
+      if (!electionId) {
+        const { election: liveEl } = await fetchLiveElectraData();
+        if (liveEl) {
+          setActiveElection(liveEl);
+          const data = await apiGetAuthoritativeResults(liveEl.id);
+          if (data && data.success && data.resultsByPost) {
+            setResultsData({
+              totalBallots: data.totalBallots || 0,
+              resultsByPost: data.resultsByPost || [],
+              turnoutByLevel: data.turnoutByLevel || {},
+              lastUpdated: data.lastUpdated || new Date().toISOString()
+            });
+          }
         }
+        return;
       }
 
-      const targetId = electionId || liveData?.election?.id;
-      if (!targetId) return;
-
-      // Load local/cached results first for selected election
-      const localRes = getLiveElectionResults(targetId);
-      setResultsData(localRes);
-
-      const data = await apiGetAuthoritativeResults(targetId);
+      const data = await apiGetAuthoritativeResults(electionId);
       if (data && data.success && data.resultsByPost) {
         setResultsData(prev => ({
           totalBallots: data.totalBallots ?? prev.totalBallots,
@@ -81,7 +66,7 @@ export default function LiveResultsPage() {
     } finally {
       if (showSpinner) setIsRefreshing(false);
     }
-  }, [electionId, selectedElectionId]);
+  }, [electionId]);
 
   // In-place real-time atomic update handler (prevents full reload / UI flickering)
   const handleRealtimeUpdate = useCallback((payload) => {
@@ -221,39 +206,14 @@ export default function LiveResultsPage() {
       {/* Top Header Card */}
       <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 mb-8 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 sm:gap-6">
-          {/* Left Side: Title, Subtitle & Election Year Selector */}
-          <div className="space-y-2.5">
+          {/* Left Side: Title & Subtitle */}
+          <div className="space-y-1.5">
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight font-display">
-              {selectedElection?.title || 'Live Election Results'}
+              {activeElection?.title || 'Live Election Results'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 font-normal">
-              {selectedElection?.status === 'active'
-                ? 'Live results, updated in real time.'
-                : 'Official election results archive.'}
+              Live results, updated in real time.
             </p>
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              {electionsList.length > 0 && (
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                  <Calendar className="w-3.5 h-3.5 text-[#138601] shrink-0" />
-                  <select
-                    aria-label="Select election year"
-                    value={selectedElectionId || ''}
-                    onChange={(e) => {
-                      const nextId = e.target.value;
-                      setSelectedElectionId(nextId);
-                      setResultsData(getLiveElectionResults(nextId));
-                    }}
-                    className="bg-transparent font-semibold text-slate-800 focus:outline-none cursor-pointer"
-                  >
-                    {electionsList.map((el) => (
-                      <option key={el.id} value={el.id}>
-                        {el.session || `${el.year - 1}/${el.year}`} ({el.year}) {el.status === 'active' ? '• Active' : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-            </div>
           </div>
 
           {/* Right Side: Total Ballots / Voters Counter Card */}
@@ -281,12 +241,12 @@ export default function LiveResultsPage() {
 
       {/* Results by Contested Position */}
       <div className="space-y-6">
-        {!selectedElection ? (
+        {!activeElection ? (
           <div className="py-16 text-center rounded-[var(--radius-card)] bg-white border border-slate-200 p-8 shadow-2xs">
             <BarChart3 className="w-10 h-10 text-slate-400 mx-auto mb-2" />
-            <h3 className="text-base font-bold text-slate-900 mb-1">No Election Session Found</h3>
+            <h3 className="text-base font-bold text-slate-900 mb-1">No Active Election Session</h3>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
-              Results are unavailable because no election session has been configured yet.
+              Live results are offline because no election is currently active. Official tallies will be broadcast here once an election is opened.
             </p>
           </div>
         ) : resultsByPost.length === 0 ? (
@@ -294,7 +254,7 @@ export default function LiveResultsPage() {
             <BarChart3 className="w-10 h-10 text-slate-400 mx-auto mb-2" />
             <h3 className="text-base font-bold text-slate-900 mb-1">No results recorded yet</h3>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
-              No offices or votes have been recorded for {selectedElection?.title || 'this election'}. Live tallies will update immediately when electors submit ballots.
+              No offices or votes have been recorded for {activeElection?.title || 'this election'}. Live tallies will update immediately when electors submit ballots.
             </p>
           </div>
         ) : (

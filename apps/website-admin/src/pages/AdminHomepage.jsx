@@ -22,8 +22,7 @@ const AdminHomepage = () => {
     stat_students: '1,850+',
     stat_faculty: '45+',
     stat_courses: '80+',
-    stat_alumni: '5,000+',
-    glance_sparkles_enabled: true
+    stat_alumni: '5,000+'
   });
 
   useEffect(() => {
@@ -86,8 +85,7 @@ const AdminHomepage = () => {
         announcement_active: Boolean(formData.announcement_active),
         announcement_text: (formData.announcement_text || '').trim(),
         announcement_link: (formData.announcement_link || '').trim(),
-        announcement_link_text: (formData.announcement_link_text || 'Learn More').trim(),
-        glance_sparkles_enabled: formData.glance_sparkles_enabled !== false
+        announcement_link_text: (formData.announcement_link_text || 'Learn More').trim()
       };
 
       localStorage.setItem('nacos_homepage_cms_db', JSON.stringify(payload));
@@ -124,8 +122,7 @@ const AdminHomepage = () => {
         await recordAdminAction('homepage_content_updated', 'homepage', 'default', {
           headline: payload.hero_headline,
           announcement_active: payload.announcement_active,
-          announcement_link: payload.announcement_link,
-          glance_sparkles_enabled: payload.glance_sparkles_enabled
+          announcement_link: payload.announcement_link
         });
       } catch (_) {}
 
@@ -441,57 +438,6 @@ const AdminHomepage = () => {
                     </button>
                   </div>
                 )}
-              </div>
-            </div>
-
-            {/* Visual Effects Section */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#138601]/20 text-[#138601] dark:text-[#4bd043] flex items-center justify-center shrink-0">
-                    <Sparkles className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                      <span>Department at a Glance — Sparkles Effect</span>
-                      {formData.glance_sparkles_enabled !== false ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[var(--radius-control)] text-[10px] font-black uppercase bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800/60">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                          Active on Site
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[var(--radius-control)] text-[10px] font-black uppercase bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">
-                          <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
-                          Disabled (Off)
-                        </span>
-                      )}
-                    </h3>
-                    <p className="text-xs text-gray-500 dark:text-green-200/70 mt-0.5">
-                      Triggers an animated sparkle burst when visitors scroll down to the &ldquo;Department at a Glance&rdquo; section on the main website.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 self-start sm:self-auto">
-                  <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                    {formData.glance_sparkles_enabled !== false ? 'Effect On' : 'Effect Off'}
-                  </span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={formData.glance_sparkles_enabled !== false}
-                    onClick={() => setFormData(prev => ({ ...prev, glance_sparkles_enabled: prev.glance_sparkles_enabled === false }))}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                      formData.glance_sparkles_enabled !== false ? 'bg-[#138601]' : 'bg-gray-300 dark:bg-gray-700'
-                    }`}
-                  >
-                    <span
-                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                        formData.glance_sparkles_enabled !== false ? 'translate-x-5' : 'translate-x-0'
-                      }`}
-                    />
-                  </button>
-                </div>
               </div>
             </div>
 
