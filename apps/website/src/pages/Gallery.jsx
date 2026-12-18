@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useQuery, QUERY_KEYS } from '@nacos/state';
 import Navbar from '../components/Nav/Navbar';
 import Footer from '../components/Footer';
 import { useTheme } from '../context/ThemeContext';
@@ -8,34 +9,17 @@ import { supabase, getGalleryItems, fetchGalleryFromSupabase } from '@nacos/supa
 
 const Gallery = () => {
     const { theme } = useTheme();
-    const [images, setImages] = useState(() => getGalleryItems());
+    const { data: images = [] } = useQuery({
+        queryKey: QUERY_KEYS.gallery,
+        staleTime: 5 * 60 * 1000,
+        initialData: () => getGalleryItems(),
+        queryFn: async () => {
+            const liveItems = await fetchGalleryFromSupabase();
+            return Array.isArray(liveItems) ? liveItems : getGalleryItems();
+        }
+    });
     const [activeFilter, setActiveFilter] = useState('All');
     const [selectedImageIndex, setSelectedImageIndex] = useState(null);
-
-    const loadGallery = (liveItems) => {
-        if (Array.isArray(liveItems)) {
-            setImages(liveItems);
-        } else {
-            setImages(getGalleryItems());
-        }
-    };
-
-    // Live sync with galleryService, Supabase, and admin changes
-    useEffect(() => {
-        loadGallery();
-        fetchGalleryFromSupabase().then((data) => loadGallery(data)).catch(() => {});
-
-        const handleUpdate = () => {
-            loadGallery();
-        };
-        window.addEventListener('nacos_website_gallery_updated', handleUpdate);
-        window.addEventListener('storage', handleUpdate);
-
-        return () => {
-            window.removeEventListener('nacos_website_gallery_updated', handleUpdate);
-            window.removeEventListener('storage', handleUpdate);
-        };
-    }, []);
 
     const categories = ['All', ...Array.from(new Set([
         'Academics', 'Tech', 'Culture', 'Socials', 'Campus Life', 'Sports',

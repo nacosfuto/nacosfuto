@@ -54,46 +54,30 @@ import {
   getEligibleAcademicRecords
 } from '@nacos/config/academic';
 import { generateAcademicRecordPdf, formatLevelName } from '../utils/generateAcademicRecordPdf';
+import { useQuery, useQueryClient, QUERY_KEYS, useStudentSessionStore } from '@nacos/state';
 
 const Results = () => {
-  // Current Student Context
-  const [user, setUser] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('nacos_user');
-      if (stored) {
-        try {
-          return JSON.parse(stored);
-        } catch (e) {}
-      }
-    }
-    return {};
-  });
+  const queryClient = useQueryClient();
+  // Current Student Context via Zustand
+  const user = useStudentSessionStore((s) => s.user);
 
   // Authoritative Academic Settings State
   const [activeSession, setActiveSession] = useState(getActiveAcademicSession);
   const [activeSemester, setActiveSemester] = useState(getActiveAcademicSemester);
 
-  // Synchronize student profile, database settings, and real-time session changes
+  const { data: dbSettings } = useQuery({
+    queryKey: QUERY_KEYS.academicSettings,
+    staleTime: 10 * 60 * 1000,
+    queryFn: () => fetchAcademicSettingsFromDatabase().catch(() => null)
+  });
+
   useEffect(() => {
-    fetchAcademicSettingsFromDatabase()
-      .then((settings) => {
-        if (settings?.academicSession) setActiveSession(settings.academicSession);
-        if (settings?.activeSemester) setActiveSemester(settings.activeSemester);
-      })
-      .catch(() => {});
+    if (dbSettings?.academicSession) setActiveSession(dbSettings.academicSession);
+    if (dbSettings?.activeSemester) setActiveSemester(dbSettings.activeSemester);
+  }, [dbSettings]);
 
-    const handleUserUpdate = () => {
-      const stored = localStorage.getItem('nacos_user');
-      if (stored) {
-        try {
-          setUser(JSON.parse(stored));
-        } catch (e) {}
-      }
-    };
-
-    window.addEventListener('storage', handleUserUpdate);
-    window.addEventListener('nacos_user_updated', handleUserUpdate);
-
+  // Real-time session/semester listeners
+  useEffect(() => {
     const unsubSession = onAcademicSessionChange(({ sessionName }) => {
       if (sessionName) setActiveSession(sessionName);
     });
@@ -103,8 +87,6 @@ const Results = () => {
     });
 
     return () => {
-      window.removeEventListener('storage', handleUserUpdate);
-      window.removeEventListener('nacos_user_updated', handleUserUpdate);
       if (unsubSession) unsubSession();
       if (unsubSemester) unsubSemester();
     };
@@ -159,16 +141,25 @@ const Results = () => {
     setIsLoading(true);
 
     try {
-      const [coursesRes, resultsRes] = await Promise.all([
-        fetchCourses(),
-        studentId ? fetchStudentSavedResults(studentId) : Promise.resolve({ mapByCourseId: {}, mapByCourseCode: {}, mapByKey: {}, data: [] })
+      const [coursesData, resultsRes] = await Promise.all([
+        queryClient.fetchQuery({
+          queryKey: QUERY_KEYS.courses,
+          staleTime: 5 * 60 * 1000,
+          queryFn: async () => {
+            const res = await fetchCourses();
+            return res?.data || [];
+          }
+        }),
+        studentId
+          ? queryClient.fetchQuery({
+              queryKey: QUERY_KEYS.studentResults(studentId),
+              staleTime: 2 * 60 * 1000,
+              queryFn: () => fetchStudentSavedResults(studentId)
+            })
+          : Promise.resolve({ mapByCourseId: {}, mapByCourseCode: {}, mapByKey: {}, data: [] })
       ]);
 
-      if (coursesRes && coursesRes.data) {
-        setCoursesList(coursesRes.data);
-      } else {
-        setCoursesList([]);
-      }
+      setCoursesList(Array.isArray(coursesData) ? coursesData : []);
 
       if (resultsRes) {
         if (Array.isArray(resultsRes.data)) setSavedResultsList(resultsRes.data);
@@ -200,7 +191,7 @@ const Results = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [user]);
+  }, [user, queryClient]);
 
   useEffect(() => {
     loadData();
@@ -346,7 +337,14 @@ const Results = () => {
   // Active Semester Offering for Detailed Result Entry View
   const activeSemesterDetail = useMemo(() => {
     if (!selectedOffering) return null;
-    return enrichedSemesters.find((s) => s.key === selectedOffering.key) || null;
+    return (
+      enrichedSemesters.find(
+        (s) =>
+          s.level === selectedOffering.level &&
+          s.academicSession === selectedOffering.academicSession &&
+          s.semester === selectedOffering.semester
+      ) || null
+    );
   }, [selectedOffering, enrichedSemesters]);
 
   // Handle Score Input Change in Mode A

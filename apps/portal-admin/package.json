@@ -1,38 +1,39 @@
-{
-  "name": "@nacos/portal-admin",
-  "private": true,
-  "version": "1.0.0",
-  "type": "module",
-  "scripts": {
-    "dev": "vite --port 5176",
-    "build": "vite build",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "@nacos/animations": "*",
-    "@nacos/auth": "*",
-    "@nacos/config": "*",
-    "@nacos/database": "*",
-    "@nacos/media": "*",
-    "@nacos/supabase": "*",
-    "@nacos/types": "*",
-    "@nacos/ui": "*",
-    "@nacos/validation": "*",
-    "@supabase/supabase-js": "^2.49.1",
-    "@tailwindcss/vite": "^4.0.15",
-    "canvas-confetti": "^1.9.4",
-    "clsx": "^2.1.1",
-    "lucide-react": "^0.469.0",
-    "qrcode": "^1.5.4",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-icons": "^5.4.0",
-    "react-router-dom": "^6.28.0",
-    "tailwind-merge": "^2.6.0",
-    "tailwindcss": "^4.0.15"
-  },
-  "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^6.4.1"
-  }
+﻿{
+    "name":  "@nacos/portal-admin",
+    "private":  true,
+    "version":  "1.0.0",
+    "type":  "module",
+    "scripts":  {
+                    "dev":  "vite --port 5176",
+                    "build":  "vite build",
+                    "preview":  "vite preview"
+                },
+    "dependencies":  {
+                         "@nacos/animations":  "*",
+                         "@nacos/auth":  "*",
+                         "@nacos/config":  "*",
+                         "@nacos/database":  "*",
+                         "@nacos/media":  "*",
+                         "@nacos/supabase":  "*",
+                         "@nacos/types":  "*",
+                         "@nacos/ui":  "*",
+                         "@nacos/validation":  "*",
+                         "@supabase/supabase-js":  "^2.49.1",
+                         "@tailwindcss/vite":  "^4.0.15",
+                         "canvas-confetti":  "^1.9.4",
+                         "clsx":  "^2.1.1",
+                         "lucide-react":  "^0.469.0",
+                         "qrcode":  "^1.5.4",
+                         "react":  "^18.3.1",
+                         "react-dom":  "^18.3.1",
+                         "react-icons":  "^5.4.0",
+                         "react-router-dom":  "^6.28.0",
+                         "tailwind-merge":  "^2.6.0",
+                         "tailwindcss":  "^4.0.15",
+                         "@nacos/state":  "*"
+                     },
+    "devDependencies":  {
+                            "@vitejs/plugin-react":  "^4.3.4",
+                            "vite":  "^6.4.1"
+                        }
 }

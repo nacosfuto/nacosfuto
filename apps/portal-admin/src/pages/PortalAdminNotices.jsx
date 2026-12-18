@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import PortalAdminLayout from '../components/PortalAdminLayout';
+import { nacosQueryClient, QUERY_KEYS } from '@nacos/state';
 import { 
   Bell, 
   Plus, 
@@ -56,12 +57,22 @@ export default function PortalAdminNotices() {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  const loadData = async () => {
+  const loadData = async (forceRefresh = false) => {
     setIsLoading(true);
     try {
-      const res = await fetchNotices({ activeOnly: false });
-      if (res.data) {
-        setNotices(res.data);
+      if (forceRefresh) {
+        await nacosQueryClient.invalidateQueries({ queryKey: ['notices', 'admin'] });
+      }
+      const data = await nacosQueryClient.fetchQuery({
+        queryKey: ['notices', 'admin'],
+        staleTime: 2 * 60 * 1000,
+        queryFn: async () => {
+          const res = await fetchNotices({ activeOnly: false });
+          return res?.data || [];
+        }
+      });
+      if (Array.isArray(data)) {
+        setNotices(data);
       }
     } catch (e) {
       console.error(e);

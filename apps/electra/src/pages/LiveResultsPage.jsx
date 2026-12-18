@@ -1,4 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import {
+  useQuery,
+  useQueryClient,
+  QUERY_KEYS,
+  patchElectionResultsInCache,
+  useElectionUIStore
+} from '@nacos/state';
 import { 
   Users, 
   Vote, 
@@ -20,120 +27,72 @@ import {
 } from '@nacos/supabase/electraService';
 
 export default function LiveResultsPage() {
-  const [activeElection, setActiveElection] = useState(() => getActiveElection());
+  const queryClient = useQueryClient();
+  const activeElection = useElectionUIStore((s) => s.activeElection) || getActiveElection();
+  const setActiveElection = useElectionUIStore((s) => s.setActiveElection);
+  const lastLivePing = useElectionUIStore((s) => s.lastLivePing);
+  const recentUpdates = useElectionUIStore((s) => s.recentUpdates);
+  const recordRealtimePing = useElectionUIStore((s) => s.recordRealtimePing);
   const electionId = activeElection?.id || null;
 
-  const [resultsData, setResultsData] = useState(() => getLiveElectionResults(electionId));
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState('connecting'); // 'connected' | 'connecting' | 'disconnected'
-  const [recentUpdates, setRecentUpdates] = useState({}); // { [candidateId]: timestamp }
-  const [lastLivePing, setLastLivePing] = useState(null);
   const lastAuthoritativeTimeRef = useRef(0);
 
-  // Authoritative server fetch for initial load and reconciliation
-  const fetchAuthoritative = useCallback(async (showSpinner = false) => {
-    if (showSpinner) setIsRefreshing(true);
-    try {
-      if (!electionId) {
+  const {
+    data: resultsData = getLiveElectionResults(electionId),
+    isFetching: isRefreshing,
+    refetch
+  } = useQuery({
+    queryKey: QUERY_KEYS.electionResults(electionId),
+    staleTime: 60 * 1000, // Keep tallies cached across route changes; Realtime patches in-place
+    initialData: () => getLiveElectionResults(electionId),
+    queryFn: async () => {
+      let targetId = electionId;
+      if (!targetId) {
         const { election: liveEl } = await fetchLiveElectraData();
         if (liveEl) {
           setActiveElection(liveEl);
-          const data = await apiGetAuthoritativeResults(liveEl.id);
-          if (data && data.success && data.resultsByPost) {
-            setResultsData({
-              totalBallots: data.totalBallots || 0,
-              resultsByPost: data.resultsByPost || [],
-              turnoutByLevel: data.turnoutByLevel || {},
-              lastUpdated: data.lastUpdated || new Date().toISOString()
-            });
-          }
+          targetId = liveEl.id;
         }
-        return;
       }
-
-      const data = await apiGetAuthoritativeResults(electionId);
+      if (!targetId) return getLiveElectionResults(null);
+      const data = await apiGetAuthoritativeResults(targetId);
       if (data && data.success && data.resultsByPost) {
-        setResultsData(prev => ({
-          totalBallots: data.totalBallots ?? prev.totalBallots,
-          resultsByPost: data.resultsByPost,
-          turnoutByLevel: data.turnoutByLevel || prev.turnoutByLevel,
-          lastUpdated: data.lastUpdated || new Date().toISOString()
-        }));
         lastAuthoritativeTimeRef.current = Date.now();
-      }
-    } catch (err) {
-      console.warn('[LiveResultsPage] Error fetching authoritative results:', err);
-    } finally {
-      if (showSpinner) setIsRefreshing(false);
-    }
-  }, [electionId]);
-
-  // In-place real-time atomic update handler (prevents full reload / UI flickering)
-  const handleRealtimeUpdate = useCallback((payload) => {
-    if (!payload || !payload.updates || !Array.isArray(payload.updates)) return;
-
-    setLastLivePing(new Date());
-
-    // Record timestamps for subtle pulse visual cues
-    const now = Date.now();
-    const newRecentUpdates = { ...recentUpdates };
-    payload.updates.forEach(u => {
-      newRecentUpdates[u.candidate_id] = now;
-    });
-    setRecentUpdates(newRecentUpdates);
-
-    // Apply updates directly in-place
-    setResultsData(prev => {
-      const updatesMap = new Map();
-      payload.updates.forEach(u => {
-        updatesMap.set(u.candidate_id, u.vote_count);
-      });
-
-      const updatedPosts = prev.resultsByPost.map(postGroup => {
-        let hasChanges = false;
-        const newCandidates = postGroup.candidates.map(candidate => {
-          if (updatesMap.has(candidate.id)) {
-            hasChanges = true;
-            return {
-              ...candidate,
-              votesCount: updatesMap.get(candidate.id)
-            };
-          }
-          return candidate;
-        });
-
-        if (!hasChanges) return postGroup;
-
-        // Recalculate post totals and percentage distributions atomically
-        const newTotalVotes = newCandidates.reduce((sum, c) => sum + (c.votesCount || 0), 0);
-        const candidatesWithPercent = newCandidates.map(c => ({
-          ...c,
-          percentage: newTotalVotes > 0 ? Math.round(((c.votesCount || 0) / newTotalVotes) * 100) : 0
-        })).sort((a, b) => (b.votesCount || 0) - (a.votesCount || 0));
-
         return {
-          ...postGroup,
-          totalVotes: newTotalVotes,
-          candidates: candidatesWithPercent,
-          leadingCandidate: candidatesWithPercent[0] || null
+          totalBallots: data.totalBallots || 0,
+          resultsByPost: data.resultsByPost || [],
+          turnoutByLevel: data.turnoutByLevel || {},
+          lastUpdated: data.lastUpdated || new Date().toISOString()
         };
-      });
+      }
+      return getLiveElectionResults(targetId);
+    }
+  });
 
-      return {
-        ...prev,
-        totalBallots: payload.total_ballots != null ? payload.total_ballots : (prev.totalBallots + payload.updates.length),
-        resultsByPost: updatedPosts,
-        lastUpdated: payload.timestamp || new Date().toISOString()
-      };
-    });
-  }, [recentUpdates]);
+  const fetchAuthoritative = useCallback(
+    async (force = false) => {
+      if (force) {
+        await refetch();
+      } else {
+        await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.electionResults(electionId) });
+      }
+    },
+    [electionId, queryClient, refetch]
+  );
 
-  // Lifecycle: initial authoritative fetch, WebSocket subscription, visibility reconciliation
+  // In-place real-time atomic update handler (updates cache without DB reload)
+  const handleRealtimeUpdate = useCallback(
+    (payload) => {
+      if (!payload || !payload.updates || !Array.isArray(payload.updates)) return;
+      recordRealtimePing(payload.updates.map((u) => u.candidate_id));
+      patchElectionResultsInCache(queryClient, electionId, payload);
+    },
+    [electionId, queryClient, recordRealtimePing]
+  );
+
+  // Lifecycle: WebSocket subscription + reconnect/visibility reconciliation only when stale
   useEffect(() => {
-    // 1. Initial Authoritative Fetch
-    fetchAuthoritative();
-
-    // 2. Realtime WebSocket Broadcast Subscription
     setConnectionStatus('connecting');
     const unsubscribe = subscribeToElectionResults({
       electionId,
@@ -143,8 +102,9 @@ export default function LiveResultsPage() {
       },
       onReconnect: () => {
         setConnectionStatus('connected');
-        // Authoritative reconciliation on reconnection to prevent missed packets
-        fetchAuthoritative();
+        if (Date.now() - lastAuthoritativeTimeRef.current > 30000) {
+          fetchAuthoritative();
+        }
       }
     });
 
@@ -152,18 +112,18 @@ export default function LiveResultsPage() {
       setConnectionStatus('connected');
     }, 1200);
 
-    // 3. Tab Visibility Reconciliation (handles devices waking up or background tabs returning)
-    let lastVisibilityCheck = Date.now();
+    // Tab Visibility Reconciliation only if data is older than 30s
     const handleVisibilityChange = () => {
-      const now = Date.now();
-      if (document.visibilityState === 'visible' && now - lastVisibilityCheck > 15000) {
-        lastVisibilityCheck = now;
+      if (
+        document.visibilityState === 'visible' &&
+        Date.now() - lastAuthoritativeTimeRef.current > 30000
+      ) {
         fetchAuthoritative();
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    // 4. Local synchronisation event listeners
+    // Local synchronisation event listeners
     const handleLocalUpdate = () => {
       fetchAuthoritative();
     };
@@ -188,11 +148,13 @@ export default function LiveResultsPage() {
 
     const timeout = setTimeout(() => {
       const now = Date.now();
-      const filtered = {};
-      Object.entries(recentUpdates).forEach(([k, t]) => {
-        if (now - t < 4000) filtered[k] = t;
+      useElectionUIStore.setState((state) => {
+        const filtered = {};
+        Object.entries(state.recentUpdates).forEach(([k, t]) => {
+          if (now - t < 4000) filtered[k] = t;
+        });
+        return { recentUpdates: filtered };
       });
-      setRecentUpdates(filtered);
     }, 4000);
 
     return () => clearTimeout(timeout);

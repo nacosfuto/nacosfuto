@@ -13,6 +13,7 @@ import {
   FaBookOpen 
 } from 'react-icons/fa';
 import { getLocalNewsArticles, fetchNewsArticles } from '@nacos/supabase';
+import { useQuery, useQueryClient, QUERY_KEYS } from '@nacos/state';
 import { getCloudinaryAssetUrl } from '@nacos/media';
 import { resolveWebsiteSeo, applySeoMetadata } from '@nacos/config/seo';
 import NewsArticleModal from '../components/News/NewsArticleModal';
@@ -34,7 +35,13 @@ const News = ({ isArticlePage }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { theme } = useTheme();
-  const [articles, setArticles] = useState(() => getLocalNewsArticles({ publishedOnly: true }));
+  const queryClient = useQueryClient();
+  const { data: articles = [] } = useQuery({
+    queryKey: QUERY_KEYS.news('published'),
+    staleTime: 5 * 60 * 1000,
+    initialData: () => getLocalNewsArticles({ publishedOnly: true }),
+    queryFn: async () => (await fetchNewsArticles({ publishedOnly: true })) || []
+  });
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeArticleModal, setActiveArticleModal] = useState(null);
@@ -55,7 +62,7 @@ const News = ({ isArticlePage }) => {
         fetchNewsArticles({ publishedOnly: true }).then((fetched) => {
           setLoadingArticle(false);
           if (fetched && fetched.length > 0) {
-            setArticles(fetched);
+            queryClient.setQueryData(QUERY_KEYS.news('published'), fetched);
             const refound = fetched.find(
               (a) => String(a.id) === String(routeArticleId) || a.slug === routeArticleId
             );
@@ -127,24 +134,6 @@ const News = ({ isArticlePage }) => {
   useEffect(() => {
     window.scrollTo(0, 0);
     document.body.style.overflow = 'auto';
-
-    // Fetch latest news & journal articles from Supabase in background
-    fetchNewsArticles({ publishedOnly: true }).then(fetched => {
-      setArticles(fetched || []);
-    });
-
-    // Real-time listener for dashboard updates & multi-tab storage
-    const handleSync = () => {
-      setArticles(getLocalNewsArticles({ publishedOnly: true }));
-    };
-
-    window.addEventListener('nacos_website_articles_updated', handleSync);
-    window.addEventListener('storage', handleSync);
-
-    return () => {
-      window.removeEventListener('nacos_website_articles_updated', handleSync);
-      window.removeEventListener('storage', handleSync);
-    };
   }, []);
 
   const filtered = articles.filter(article => {

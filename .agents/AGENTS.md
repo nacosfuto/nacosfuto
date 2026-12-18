@@ -24,4 +24,10 @@
 - **Preserve Native Scrolling Where Required**: Never enable Lenis smooth scrolling on administrative dashboards (`website-admin`, `portal-admin`, `upskill-admin`, `electra-admin`), the Electoral voting portal (`electra`), the Student Portal (`portal`), the Upskill Course Player (`/courses/:id/learn`), modals (`[role="dialog"]`, `[data-lenis-prevent]`), or nested scrollable tables/containers.
 - **Never Block Critical Flows & Respect Reduced Motion**: Do not alter election voting/verification logic, course enrolment/progress/playback, auth guards, or payment flows with animations, and always respect `prefers-reduced-motion`.
 
+## Centralized State Management & Minimal-Egress Caching (`@nacos/state`)
+- **Use `@nacos/state` Across All Apps**: Every app (`website`, `website-admin`, `portal`, `portal-admin`, `electra`, `electra-admin`, `upskill-hub`, `upskill-admin`) must wrap its root in `NacosQueryProvider` and use **TanStack Query** (`useQuery`, `nacosQueryClient`, `QUERY_KEYS`) for server data and **Zustand** (`useStudentSessionStore`, `useAcademicStore`, `useElectionUIStore`) for client/session state.
+- **Minimal Bandwidth & Egress First**: Never refetch entire tables on every route transition or window focus (`refetchOnWindowFocus: false` is enforced globally). Always configure appropriate `staleTime` windows, reuse `QUERY_KEYS` across pages, and persist slow-changing public/catalog data (`courses`, `events`, `news`, `gallery`, `notices`, `academic-settings`, `homepage-cms`) via the centralized cache.
+- **Incremental / In-Place Realtime Updates**: When Supabase Realtime (`broadcast` or `postgres_changes`) signals a change (such as `result_updated` on Electra), patch the cached data in-place (`patchElectionResultsInCache` / `queryClient.setQueryData`) or invalidate only the specific affected `queryKey`—never trigger full-page or full-database reloads when only a subset of fields changed.
+
+
 

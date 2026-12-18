@@ -14,65 +14,43 @@ import {
   Sparkles
 } from 'lucide-react';
 import { fetchNotices, supabase } from '@nacos/supabase';
+import { useQuery, useQueryClient, QUERY_KEYS, useStudentSessionStore } from '@nacos/state';
 
 export default function Notices() {
-  const [notices, setNotices] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedLevel, setSelectedLevel] = useState('All');
   const [selectedNoticeForModal, setSelectedNoticeForModal] = useState(null);
 
-  // Load student profile to highlight relevant notices
-  const [studentUser] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('nacos_user');
-      if (stored) {
-        try {
-          return JSON.parse(stored);
-        } catch (_) {}
-      }
+  // Load student profile via Zustand
+  const studentUser = useStudentSessionStore((s) => s.user);
+
+  const { data: notices = [], isLoading } = useQuery({
+    queryKey: QUERY_KEYS.notices,
+    staleTime: 3 * 60 * 1000,
+    queryFn: async () => {
+      const res = await fetchNotices({ activeOnly: true });
+      return res?.data || [];
     }
-    return null;
   });
 
-  const loadData = async (silent = false) => {
-    if (!silent) setIsLoading(true);
-    try {
-      const res = await fetchNotices({ activeOnly: true });
-      if (res.data) {
-        setNotices(res.data);
-      }
-    } catch (e) {
-      console.error('Error fetching notices:', e);
-    } finally {
-      if (!silent) setIsLoading(false);
-    }
-  };
-
   useEffect(() => {
-    loadData(false);
-
-    // Listen for cross-tab or admin notice updates
-    const handleUpdate = () => loadData(true);
-    window.addEventListener('nacos_notices_updated', handleUpdate);
-
     let channel = null;
     if (supabase) {
       channel = supabase
         .channel('portal-circulars-live-sync')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, () => {
-          loadData(true);
+          queryClient.invalidateQueries({ queryKey: QUERY_KEYS.notices });
         })
         .subscribe();
     }
 
     return () => {
-      window.removeEventListener('nacos_notices_updated', handleUpdate);
       if (channel && supabase) {
         supabase.removeChannel(channel);
       }
     };
-  }, []);
+  }, [queryClient]);
 
   const levelOptions = ['All', '100L', '200L', '300L', '400L', '500L'];
 

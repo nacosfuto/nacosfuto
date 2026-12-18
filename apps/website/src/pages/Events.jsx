@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useQuery, QUERY_KEYS } from '@nacos/state';
 import Navbar from '../components/Nav/Navbar';
 import Footer from '../components/Footer';
 import { useTheme } from '../context/ThemeContext';
@@ -10,30 +11,18 @@ import { EventRecapModal } from '../components/Events/EventModals';
 
 const Events = () => {
   const { theme } = useTheme();
-  const [allEvents, setAllEvents] = useState(() => getEvents({ category: 'all', publishedOnly: true }));
-
-  // Dynamic syncing with Supabase and real-time dashboard events
-  useEffect(() => {
-    fetchEventsFromSupabase().then((data) => {
+  const { data: allEvents = [] } = useQuery({
+    queryKey: QUERY_KEYS.events('published'),
+    staleTime: 5 * 60 * 1000,
+    initialData: () => getEvents({ category: 'all', publishedOnly: true }),
+    queryFn: async () => {
+      const data = await fetchEventsFromSupabase();
       if (Array.isArray(data)) {
-        setAllEvents(data.filter(e => e.is_published));
-      } else {
-        setAllEvents(getEvents({ category: 'all', publishedOnly: true }));
+        return data.filter((e) => e.is_published);
       }
-    });
-
-    const handleSync = () => {
-      setAllEvents(getEvents({ category: 'all', publishedOnly: true }));
-    };
-
-    window.addEventListener('nacos_website_events_updated', handleSync);
-    window.addEventListener('storage', handleSync);
-
-    return () => {
-      window.removeEventListener('nacos_website_events_updated', handleSync);
-      window.removeEventListener('storage', handleSync);
-    };
-  }, []);
+      return getEvents({ category: 'all', publishedOnly: true });
+    }
+  });
 
   const upcomingEvents = allEvents.filter(e => e.category === 'upcoming');
   const recentEvents = allEvents.filter(e => e.category === 'recent');

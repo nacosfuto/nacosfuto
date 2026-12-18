@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import PortalAdminLayout from '../components/PortalAdminLayout';
+import { nacosQueryClient, QUERY_KEYS } from '@nacos/state';
 import { 
   BookOpen, 
   Search, 
@@ -90,14 +91,24 @@ export default function PortalAdminCourses() {
     }
   }, []);
 
-  const loadData = async () => {
+  const loadData = async (forceRefresh = false) => {
     setIsLoading(true);
     try {
-      const [coursesRes, offeringsRes] = await Promise.all([
-        fetchCourses(),
+      if (forceRefresh) {
+        await nacosQueryClient.invalidateQueries({ queryKey: QUERY_KEYS.courses });
+      }
+      const [coursesData, offeringsRes] = await Promise.all([
+        nacosQueryClient.fetchQuery({
+          queryKey: QUERY_KEYS.courses,
+          staleTime: 3 * 60 * 1000,
+          queryFn: async () => {
+            const res = await fetchCourses();
+            return res?.data || [];
+          }
+        }),
         fetchCourseOfferingsGrouped()
       ]);
-      if (coursesRes.data) setCourses(coursesRes.data);
+      if (Array.isArray(coursesData)) setCourses(coursesData);
       if (offeringsRes.data) setGroupedOfferings(offeringsRes.data);
 
       // If an offering is currently open in detail modal, refresh its courses

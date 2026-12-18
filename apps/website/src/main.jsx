@@ -4,6 +4,7 @@ import './index.css'
 import App from './App.jsx'
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import ErrorBoundary from './utils/ErrorBoundary.jsx';
+import { NacosQueryProvider } from '@nacos/state';
 
 // Auto-recover if Vite chunk fails to fetch after a new deployment
 if (typeof window !== 'undefined') {
@@ -22,7 +23,9 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ErrorBoundary>
       <ThemeProvider>
-        <App />
+        <NacosQueryProvider>
+          <App />
+        </NacosQueryProvider>
       </ThemeProvider>
     </ErrorBoundary>
   </StrictMode>

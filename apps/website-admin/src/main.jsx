@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
+import { NacosQueryProvider } from '@nacos/state';
 
 // Auto-recover if Vite chunk fails to fetch after a new deployment
 if (typeof window !== 'undefined') {
@@ -18,6 +19,8 @@ if (typeof window !== 'undefined') {
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    <NacosQueryProvider>
+      <App />
+    </NacosQueryProvider>
   </React.StrictMode>
 );

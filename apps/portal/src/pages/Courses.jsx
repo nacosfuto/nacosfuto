@@ -24,6 +24,7 @@ import {
 import PortalLayout from '../components/PortalLayout';
 import { getAppUrls } from '@nacos/config/urls';
 import { fetchCourses, fetchAcademicSettingsFromDatabase, getMatchingCoursesForRecord } from '@nacos/supabase';
+import { useQuery, QUERY_KEYS, useStudentSessionStore } from '@nacos/state';
 import { 
   calculateAcademicProgression, 
   getActiveAcademicSession, 
@@ -34,42 +35,26 @@ import {
 } from '@nacos/config/academic';
 
 const Courses = () => {
-  // User Authentication / State
-  const [user, setUser] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('nacos_user');
-      if (stored) {
-        try {
-          return JSON.parse(stored);
-        } catch (e) {}
-      }
-    }
-    return {};
-  });
+  // User Authentication / State via Zustand
+  const user = useStudentSessionStore((s) => s.user);
 
   const [activeSession, setActiveSession] = useState(getActiveAcademicSession);
   const [activeSemester, setActiveSemester] = useState(getActiveAcademicSemester);
 
-  // Sync user, authoritative database settings, and real-time session/semester changes
+  // Cached academic settings (deduplicated & persisted across routes)
+  const { data: dbSettings } = useQuery({
+    queryKey: QUERY_KEYS.academicSettings,
+    staleTime: 10 * 60 * 1000,
+    queryFn: () => fetchAcademicSettingsFromDatabase().catch(() => null)
+  });
+
   useEffect(() => {
-    // 1. Fetch authoritative database settings on mount
-    fetchAcademicSettingsFromDatabase().then((settings) => {
-      if (settings?.academicSession) setActiveSession(settings.academicSession);
-      if (settings?.activeSemester) setActiveSemester(settings.activeSemester);
-    }).catch(() => {});
+    if (dbSettings?.academicSession) setActiveSession(dbSettings.academicSession);
+    if (dbSettings?.activeSemester) setActiveSemester(dbSettings.activeSemester);
+  }, [dbSettings]);
 
-    const handleUserUpdate = () => {
-      const stored = localStorage.getItem('nacos_user');
-      if (stored) {
-        try {
-          setUser(JSON.parse(stored));
-        } catch (e) {}
-      }
-    };
-
-    window.addEventListener('storage', handleUserUpdate);
-    window.addEventListener('nacos_user_updated', handleUserUpdate);
-
+  // Real-time session/semester listeners
+  useEffect(() => {
     const unsubSession = onAcademicSessionChange(({ sessionName }) => {
       if (sessionName) setActiveSession(sessionName);
     });
@@ -79,8 +64,6 @@ const Courses = () => {
     });
 
     return () => {
-      window.removeEventListener('storage', handleUserUpdate);
-      window.removeEventListener('nacos_user_updated', handleUserUpdate);
       if (unsubSession) unsubSession();
       if (unsubSemester) unsubSemester();
     };
@@ -109,9 +92,15 @@ const Courses = () => {
     });
   }, [user, activeSession, activeSemester]);
 
-  // Live Database Courses State
-  const [coursesList, setCoursesList] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  // Cached Database Courses via TanStack Query
+  const { data: coursesList = [], isLoading } = useQuery({
+    queryKey: QUERY_KEYS.courses,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const res = await fetchCourses();
+      return res?.data || [];
+    }
+  });
 
   // Navigation View State: null = Overview Table, Object = Course Details View
   const [selectedOffering, setSelectedOffering] = useState(null);
@@ -121,31 +110,6 @@ const Courses = () => {
 
   // Detail View Search Term
   const [detailSearch, setDetailSearch] = useState('');
-
-  const loadCourses = async () => {
-    try {
-      setIsLoading(true);
-      const res = await fetchCourses();
-      if (res && res.data) {
-        setCoursesList(res.data);
-      } else {
-        setCoursesList([]);
-      }
-    } catch (err) {
-      console.warn('Error loading dynamic courses from database:', err);
-      setCoursesList([]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadCourses();
-
-    const handleUpdate = () => loadCourses();
-    window.addEventListener('nacos_courses_updated', handleUpdate);
-    return () => window.removeEventListener('nacos_courses_updated', handleUpdate);
-  }, []);
 
   // Map courses to each eligible record
   const recordsWithCourseCounts = useMemo(() => {

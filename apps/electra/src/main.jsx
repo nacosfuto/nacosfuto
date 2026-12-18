@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext.jsx';
+import { NacosQueryProvider } from '@nacos/state';
 import App, { ElectraErrorBoundary } from './App.jsx';
 import './index.css';
 
@@ -16,9 +17,11 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ElectraErrorBoundary>
       <ThemeProvider>
-        <BrowserRouter basename={cleanBase}>
-          <App />
-        </BrowserRouter>
+        <NacosQueryProvider>
+          <BrowserRouter basename={cleanBase}>
+            <App />
+          </BrowserRouter>
+        </NacosQueryProvider>
       </ThemeProvider>
     </ElectraErrorBoundary>
   </React.StrictMode>

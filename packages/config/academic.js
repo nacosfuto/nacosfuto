@@ -843,6 +843,7 @@ export function getEligibleAcademicRecords(student, options = {}) {
     // Eligible for all reached levels (previous completed levels AND current active level)
     const isFirstSemCurrent = isCurrentLevel && !isSecondSemesterActiveForStudent;
     eligibleRecords.push({
+      key: `${lvlString}__${sessionName}__First Semester`,
       level: lvlString,
       levelString: lvlString,
       levelNumber: i,
@@ -864,6 +865,7 @@ export function getEligibleAcademicRecords(student, options = {}) {
     if (isSecondSemEligible) {
       const isSecondSemCurrent = isCurrentLevel && isSecondSemesterActiveForStudent;
       eligibleRecords.push({
+        key: `${lvlString}__${sessionName}__Second Semester`,
         level: lvlString,
         levelString: lvlString,
         levelNumber: i,
