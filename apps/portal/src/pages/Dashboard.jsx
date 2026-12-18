@@ -23,7 +23,12 @@ import {
   CheckCircle2,
   AlertTriangle,
   Megaphone,
-  Calendar
+  Calendar,
+  Plus,
+  Edit3,
+  Trash2,
+  X,
+  Save
 } from 'lucide-react';
 import PortalLayout from '../components/PortalLayout';
 import PortalEventsSection from '../components/PortalEventsSection';
@@ -40,6 +45,7 @@ import {
   invalidateStudentDataCache,
   fetchStudentSavedResults,
   saveStudentCourseResult,
+  deleteStudentCourseResult,
   fetchAcademicSettingsFromDatabase,
   getMatchingCoursesForRecord
 } from '@nacos/supabase';
@@ -89,12 +95,27 @@ const Dashboard = () => {
   const [activeSession, setActiveSession] = useState(getActiveAcademicSession);
   const [activeSemester, setActiveSemester] = useState(getActiveAcademicSemester);
   const [coursesList, setCoursesList] = useState([]);
+  const [savedResultsList, setSavedResultsList] = useState([]);
   const [savedResultsMap, setSavedResultsMap] = useState({});
-  const [savedResultsByCode, setSavedResultsByCode] = useState({});
+  const [savedResultsByKey, setSavedResultsByKey] = useState({});
   const [coursesLoading, setCoursesLoading] = useState(true);
   const [savingCourseKey, setSavingCourseKey] = useState(null);
   const [selectedCourseLevelFilter, setSelectedCourseLevelFilter] = useState('current');
+  const [selectedCourseSemesterFilter, setSelectedCourseSemesterFilter] = useState('all');
   const [gradeSaveFeedback, setGradeSaveFeedback] = useState(null);
+  const [isCourseModalOpen, setIsCourseModalOpen] = useState(false);
+  const [editingCourseEntry, setEditingCourseEntry] = useState(null);
+  const [isSavingModalCourse, setIsSavingModalCourse] = useState(false);
+  const [courseFormError, setCourseFormError] = useState('');
+  const [courseForm, setCourseForm] = useState({
+    code: '',
+    title: '',
+    credit_units: 3,
+    level: '100 Level',
+    semester: 'First Semester',
+    academic_session: getActiveAcademicSession(),
+    grade: 'A'
+  });
 
   const [levelClearanceMatrix, setLevelClearanceMatrix] = useState(() => initialCache?.levelClearanceMatrix ?? {
     '100': { dues: false, duesAmount: 0, idCard: false },
@@ -233,13 +254,14 @@ const Dashboard = () => {
       const [settingsRes, cRes, rRes] = await Promise.all([
         fetchAcademicSettingsFromDatabase().catch(() => null),
         fetchCourses(),
-        regNo ? fetchStudentSavedResults(regNo) : Promise.resolve({ mapByCourseId: {}, mapByCourseCode: {} })
+        regNo ? fetchStudentSavedResults(regNo) : Promise.resolve({ data: [], mapByCourseId: {}, mapByKey: {} })
       ]);
       if (settingsRes?.academicSession) setActiveSession(settingsRes.academicSession);
       if (settingsRes?.activeSemester) setActiveSemester(settingsRes.activeSemester);
       if (cRes?.data) setCoursesList(cRes.data);
+      if (Array.isArray(rRes?.data)) setSavedResultsList(rRes.data);
       if (rRes?.mapByCourseId) setSavedResultsMap(rRes.mapByCourseId);
-      if (rRes?.mapByCourseCode) setSavedResultsByCode(rRes.mapByCourseCode);
+      if (rRes?.mapByKey) setSavedResultsByKey(rRes.mapByKey);
     } catch (err) {
       console.warn('Dashboard loadAssignedCoursesAndGrades notice:', err);
     } finally {
@@ -327,10 +349,24 @@ const Dashboard = () => {
     const list = [];
     eligibleRecords.forEach((rec) => {
       const matching = getMatchingCoursesForRecord(coursesList, rec);
+      const seenCodes = new Set();
+
       matching.forEach((c) => {
-        const saved = savedResultsMap[c.id] || savedResultsByCode[c.code];
+        const codeUpper = String(c.code || '').trim().toUpperCase();
+        seenCodes.add(codeUpper);
+        const exactKey = `${codeUpper}__${rec.level}__${rec.academicSession}__${rec.semester}`;
+        const fallbackKey = `${codeUpper}__${rec.academicSession}__${rec.semester}`;
+        const idMatch = c.id ? savedResultsMap[c.id] : null;
+        const safeIdMatch =
+          idMatch && idMatch.level === rec.level && idMatch.semester === rec.semester
+            ? idMatch
+            : null;
+        const saved = savedResultsByKey[exactKey] || savedResultsByKey[fallbackKey] || safeIdMatch;
+
         list.push({
           ...c,
+          savedResultId: saved?.id || null,
+          isCustomCourse: false,
           termKey: rec.key,
           termLevel: rec.level,
           numericLevel: rec.numericLevel,
@@ -344,35 +380,75 @@ const Dashboard = () => {
           isSaved: Boolean(saved?.grade)
         });
       });
+
+      // Merge student-added courses saved to their profile for this exact level & semester
+      savedResultsList.forEach((sr) => {
+        const srCode = String(sr.course_code || '').trim().toUpperCase();
+        const srLvlNum = sr.numericLevel || parseInt(String(sr.level || '100').replace(/\D/g, ''), 10) || 100;
+        const srSem = String(sr.semester || '').toLowerCase().includes('second') ? 'Second Semester' : 'First Semester';
+        if (srLvlNum === rec.numericLevel && srSem === rec.semester && !seenCodes.has(srCode)) {
+          seenCodes.add(srCode);
+          list.push({
+            id: sr.course_id || sr.id,
+            savedResultId: sr.id,
+            isCustomCourse: true,
+            code: srCode,
+            title: sr.course_title || srCode,
+            credit_units: Number(sr.credit_units) || 3,
+            level: rec.level,
+            semester: rec.semester,
+            academic_session: sr.academic_session || rec.academicSession,
+            termKey: rec.key,
+            termLevel: rec.level,
+            numericLevel: rec.numericLevel,
+            termSemester: rec.semester,
+            termSession: sr.academic_session || rec.academicSession,
+            isCurrentTerm: rec.isCurrent,
+            grade: sr.grade || '',
+            score: sr.score ?? '',
+            gradePoint: sr.grade_point ?? null,
+            qualityPoints: sr.quality_points ?? null,
+            isSaved: Boolean(sr.grade)
+          });
+        }
+      });
     });
     return list;
-  }, [eligibleRecords, coursesList, savedResultsMap, savedResultsByCode]);
+  }, [eligibleRecords, coursesList, savedResultsList, savedResultsMap, savedResultsByKey]);
 
   const cumulativeCgpaStats = React.useMemo(() => {
     return calculateCumulativeCGPA(assignedCourseEntries);
   }, [assignedCourseEntries]);
 
   const visibleDashboardCourses = React.useMemo(() => {
-    if (selectedCourseLevelFilter === 'all') return assignedCourseEntries;
-    const targetLvl = Number(studentLevelNum) || 100;
-    return assignedCourseEntries.filter((c) => c.numericLevel === targetLvl);
-  }, [assignedCourseEntries, selectedCourseLevelFilter, studentLevelNum]);
+    return assignedCourseEntries.filter((c) => {
+      if (selectedCourseLevelFilter !== 'all') {
+        const targetLvl = Number(studentLevelNum) || 100;
+        if (c.numericLevel !== targetLvl) return false;
+      }
+      if (selectedCourseSemesterFilter !== 'all' && c.termSemester !== selectedCourseSemesterFilter) {
+        return false;
+      }
+      return true;
+    });
+  }, [assignedCourseEntries, selectedCourseLevelFilter, selectedCourseSemesterFilter, studentLevelNum]);
 
   const handleQuickGradeChange = async (courseEntry, newGrade) => {
     if (!newGrade) return;
     const regNo = user?.registration_number || user?.matric_number || user?.matric || '';
     if (!regNo) return;
 
-    const courseKey = `${courseEntry.id || courseEntry.code}__${courseEntry.termSemester}`;
+    const courseKey = `${courseEntry.id || courseEntry.code}__${courseEntry.termLevel}__${courseEntry.termSession}__${courseEntry.termSemester}`;
     setSavingCourseKey(courseKey);
     setGradeSaveFeedback(null);
 
     try {
       const res = await saveStudentCourseResult({
+        id: courseEntry.savedResultId || undefined,
         registrationNumber: regNo,
         studentName: user.fullName || user.full_name || 'Student',
         userId: user.id || null,
-        courseId: courseEntry.id,
+        courseId: courseEntry.isCustomCourse ? null : courseEntry.id,
         courseCode: courseEntry.code,
         courseTitle: courseEntry.title,
         creditUnits: courseEntry.credit_units || 3,
@@ -384,19 +460,164 @@ const Dashboard = () => {
       });
 
       if (res?.success && res.data) {
-        if (res.data.course_id) {
-          setSavedResultsMap((prev) => ({ ...prev, [res.data.course_id]: res.data }));
+        const savedRow = res.data;
+        if (savedRow.course_id) {
+          setSavedResultsMap((prev) => ({ ...prev, [savedRow.course_id]: savedRow }));
         }
-        if (res.data.course_code) {
-          setSavedResultsByCode((prev) => ({ ...prev, [res.data.course_code]: res.data }));
-        }
-        setGradeSaveFeedback({ type: 'success', text: `Saved ${newGrade} for ${courseEntry.code}` });
+        const levelKey = `${savedRow.course_code}__${savedRow.level}__${savedRow.academic_session}__${savedRow.semester}`;
+        const semKey = `${savedRow.course_code}__${savedRow.academic_session}__${savedRow.semester}`;
+        setSavedResultsByKey((prev) => ({ ...prev, [levelKey]: savedRow, [semKey]: savedRow }));
+        setSavedResultsList((prev) => {
+          const idx = prev.findIndex((r) => r.id === savedRow.id);
+          if (idx !== -1) {
+            const next = [...prev];
+            next[idx] = savedRow;
+            return next;
+          }
+          return [savedRow, ...prev];
+        });
+        setGradeSaveFeedback({ type: 'success', text: `Saved ${newGrade} for ${courseEntry.code} (${courseEntry.termLevel} • ${courseEntry.termSemester})` });
         setTimeout(() => setGradeSaveFeedback(null), 3000);
       } else {
         setGradeSaveFeedback({ type: 'error', text: res?.error || 'Could not save grade.' });
       }
     } catch (err) {
       setGradeSaveFeedback({ type: 'error', text: 'Failed to save grade.' });
+    } finally {
+      setSavingCourseKey(null);
+    }
+  };
+
+  const handleOpenAddCourseModal = () => {
+    const defaultLevel = `${studentLevelNum} Level`;
+    const defaultSemester = selectedCourseSemesterFilter !== 'all' ? selectedCourseSemesterFilter : activeSemester;
+    const matchingRec = eligibleRecords.find((r) => r.level === defaultLevel && r.semester === defaultSemester);
+    setEditingCourseEntry(null);
+    setCourseFormError('');
+    setCourseForm({
+      code: '',
+      title: '',
+      credit_units: 3,
+      level: defaultLevel,
+      semester: defaultSemester,
+      academic_session: matchingRec?.academicSession || activeSession,
+      grade: 'A'
+    });
+    setIsCourseModalOpen(true);
+  };
+
+  const handleOpenEditCourseModal = (courseEntry) => {
+    setEditingCourseEntry(courseEntry);
+    setCourseFormError('');
+    setCourseForm({
+      code: courseEntry.code || '',
+      title: courseEntry.title || '',
+      credit_units: Number(courseEntry.credit_units) || 3,
+      level: courseEntry.termLevel || `${studentLevelNum} Level`,
+      semester: courseEntry.termSemester || activeSemester,
+      academic_session: courseEntry.termSession || activeSession,
+      grade: courseEntry.grade || 'A'
+    });
+    setIsCourseModalOpen(true);
+  };
+
+  const handleSaveModalCourse = async (e) => {
+    e.preventDefault();
+    const regNo = user?.registration_number || user?.matric_number || user?.matric || '';
+    if (!regNo) {
+      setCourseFormError('Your student registration number is required to save courses to your profile.');
+      return;
+    }
+
+    const cleanCode = String(courseForm.code || '').trim().toUpperCase();
+    const cleanTitle = String(courseForm.title || '').trim();
+    if (!cleanCode) {
+      setCourseFormError('Course code is required (e.g. CSC 201).');
+      return;
+    }
+    if (!cleanTitle) {
+      setCourseFormError('Course title is required.');
+      return;
+    }
+
+    setIsSavingModalCourse(true);
+    setCourseFormError('');
+    try {
+      const targetRec = eligibleRecords.find(
+        (r) => r.level === courseForm.level && r.semester === courseForm.semester
+      );
+      const resolvedSession = targetRec?.academicSession || courseForm.academic_session || activeSession;
+
+      const res = await saveStudentCourseResult({
+        id: editingCourseEntry?.savedResultId || undefined,
+        registrationNumber: regNo,
+        studentName: user.fullName || user.full_name || 'Student',
+        userId: user.id || null,
+        courseId: editingCourseEntry && !editingCourseEntry.isCustomCourse ? editingCourseEntry.id : null,
+        courseCode: cleanCode,
+        courseTitle: cleanTitle,
+        creditUnits: Number(courseForm.credit_units) || 3,
+        level: courseForm.level,
+        semester: courseForm.semester,
+        academicSession: resolvedSession,
+        entryMode: 'grade',
+        grade: courseForm.grade || 'A'
+      });
+
+      if (res?.success && res.data) {
+        const savedRow = res.data;
+        if (savedRow.course_id) {
+          setSavedResultsMap((prev) => ({ ...prev, [savedRow.course_id]: savedRow }));
+        }
+        const levelKey = `${savedRow.course_code}__${savedRow.level}__${savedRow.academic_session}__${savedRow.semester}`;
+        const semKey = `${savedRow.course_code}__${savedRow.academic_session}__${savedRow.semester}`;
+        setSavedResultsByKey((prev) => ({ ...prev, [levelKey]: savedRow, [semKey]: savedRow }));
+        setSavedResultsList((prev) => {
+          const idx = prev.findIndex((r) => r.id === savedRow.id);
+          if (idx !== -1) {
+            const next = [...prev];
+            next[idx] = savedRow;
+            return next;
+          }
+          return [savedRow, ...prev];
+        });
+        setIsCourseModalOpen(false);
+        setGradeSaveFeedback({
+          type: 'success',
+          text: `${editingCourseEntry ? 'Updated' : 'Added'} ${cleanCode} (${courseForm.level} • ${courseForm.semester}) to your profile.`
+        });
+        setTimeout(() => setGradeSaveFeedback(null), 4000);
+      } else {
+        setCourseFormError(res?.error || 'Could not save course.');
+      }
+    } catch (err) {
+      setCourseFormError('Failed to save course. Please try again.');
+    } finally {
+      setIsSavingModalCourse(false);
+    }
+  };
+
+  const handleDeleteCustomCourse = async (courseEntry) => {
+    const regNo = user?.registration_number || user?.matric_number || user?.matric || '';
+    if (!regNo || !courseEntry.savedResultId) return;
+
+    const courseKey = `${courseEntry.id || courseEntry.code}__${courseEntry.termLevel}__${courseEntry.termSession}__${courseEntry.termSemester}`;
+    setSavingCourseKey(courseKey);
+    try {
+      await deleteStudentCourseResult({
+        registrationNumber: regNo,
+        courseId: courseEntry.id,
+        courseCode: courseEntry.code,
+        resultId: courseEntry.savedResultId
+      });
+      setSavedResultsList((prev) => prev.filter((r) => r.id !== courseEntry.savedResultId));
+      setGradeSaveFeedback({
+        type: 'success',
+        text: `Removed ${courseEntry.code} from ${courseEntry.termLevel} (${courseEntry.termSemester}).`
+      });
+      setTimeout(() => setGradeSaveFeedback(null), 3000);
+    } catch (_) {
+      setGradeSaveFeedback({ type: 'error', text: 'Could not remove course.' });
     } finally {
       setSavingCourseKey(null);
     }
@@ -626,6 +847,36 @@ const Dashboard = () => {
                 </button>
               </div>
 
+              <div className="inline-flex rounded-xl bg-gray-100 dark:bg-[#041801] p-1 border border-gray-200/70 dark:border-[#138601]/25">
+                {[
+                  { id: 'all', label: 'All Sem' },
+                  { id: 'First Semester', label: '1st Sem' },
+                  { id: 'Second Semester', label: '2nd Sem' }
+                ].map((semOpt) => (
+                  <button
+                    key={semOpt.id}
+                    type="button"
+                    onClick={() => setSelectedCourseSemesterFilter(semOpt.id)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                      selectedCourseSemesterFilter === semOpt.id
+                        ? 'bg-white dark:bg-[#138601] text-gray-900 dark:text-white shadow-2xs'
+                        : 'text-gray-600 dark:text-green-200/70 hover:text-gray-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {semOpt.label}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleOpenAddCourseModal}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-[#138601] hover:bg-[#0f6c01] transition-colors cursor-pointer shadow-xs"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Course</span>
+              </button>
+
               <Link
                 to="/results"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-[#138601] dark:text-[#4bd043] bg-green-50 dark:bg-[#138601]/20 hover:bg-green-100 dark:hover:bg-[#138601]/30 border border-[#138601]/20 transition-colors"
@@ -654,19 +905,27 @@ const Dashboard = () => {
               ))}
             </div>
           ) : visibleDashboardCourses.length === 0 ? (
-            <div className="p-8 text-center space-y-2">
+            <div className="p-8 text-center space-y-3">
               <BookOpen className="w-8 h-8 mx-auto text-gray-300 dark:text-green-800" />
               <p className="text-sm font-semibold text-gray-700 dark:text-green-100">
-                No courses assigned for this level yet
+                No courses found for this level/semester yet
               </p>
               <p className="text-xs text-gray-500 dark:text-green-200/70 max-w-md mx-auto">
-                Once your department admin adds courses for your level, they will appear here so you can view them and enter your grades.
+                Department courses appear here automatically, or you can add a course to your profile for this level and semester.
               </p>
+              <button
+                type="button"
+                onClick={handleOpenAddCourseModal}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#138601] hover:bg-[#0f6c01] transition-colors cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Course</span>
+              </button>
             </div>
           ) : (
             <div className="divide-y divide-gray-100 dark:divide-[#138601]/20">
               {visibleDashboardCourses.map((c) => {
-                const courseKey = `${c.id || c.code}__${c.termSemester}`;
+                const courseKey = `${c.id || c.code}__${c.termLevel}__${c.termSession}__${c.termSemester}`;
                 const isSavingThis = savingCourseKey === courseKey;
                 return (
                   <div
@@ -681,6 +940,11 @@ const Dashboard = () => {
                         <span className="text-sm font-semibold text-gray-900 dark:text-white truncate">
                           {c.title}
                         </span>
+                        {c.isCustomCourse && (
+                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/40">
+                            Added by You
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-2 text-[11px] text-gray-500 dark:text-green-200/70 flex-wrap">
                         <span>{c.termLevel}</span>
@@ -697,7 +961,7 @@ const Dashboard = () => {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2.5 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0">
                       {c.isSaved && (
                         <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-green-50 dark:bg-[#138601]/20 text-[#138601] dark:text-[#4bd043] border border-[#138601]/20">
                           Saved: {c.grade}
@@ -719,6 +983,27 @@ const Dashboard = () => {
                           </option>
                         ))}
                       </select>
+                      {c.isCustomCourse && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditCourseModal(c)}
+                            title="Edit course"
+                            className="p-1.5 rounded-lg text-gray-500 hover:text-[#138601] hover:bg-green-50 dark:hover:bg-[#041801] transition-colors cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCustomCourse(c)}
+                            disabled={isSavingThis}
+                            title="Remove course"
+                            className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 );
@@ -905,6 +1190,155 @@ const Dashboard = () => {
           </div>
         </div>
       </div>
+
+      {/* Add / Edit Course Modal (Saved to Student Profile) */}
+      {isCourseModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          data-lenis-prevent
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-gray-100 dark:border-[#138601]/25 flex items-center justify-between bg-gray-50/70 dark:bg-[#041801]/60">
+              <div>
+                <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white">
+                  {editingCourseEntry ? `Edit Course (${editingCourseEntry.code})` : 'Add Course to Your Profile'}
+                </h3>
+                <p className="text-[11px] text-gray-500 dark:text-green-200/70">
+                  Saved specifically to your selected level and semester.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCourseModalOpen(false)}
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveModalCourse} className="p-5 space-y-4">
+              {courseFormError && (
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/40 text-xs text-red-700 dark:text-red-300 font-medium">
+                  {courseFormError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-gray-600 dark:text-green-200/80 mb-1">
+                    Course Code *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={courseForm.code}
+                    onChange={(e) => setCourseForm((prev) => ({ ...prev, code: e.target.value.toUpperCase() }))}
+                    placeholder="e.g. CSC 201"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-[#138601]/35 bg-gray-50 dark:bg-[#041801] text-gray-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-[#138601]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-gray-600 dark:text-green-200/80 mb-1">
+                    Credit Units *
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    required
+                    value={courseForm.credit_units}
+                    onChange={(e) => setCourseForm((prev) => ({ ...prev, credit_units: Number(e.target.value) || 1 }))}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-[#138601]/35 bg-gray-50 dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#138601]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-600 dark:text-green-200/80 mb-1">
+                  Course Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={courseForm.title}
+                  onChange={(e) => setCourseForm((prev) => ({ ...prev, title: e.target.value }))}
+                  placeholder="e.g. Computer Programming I"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-[#138601]/35 bg-gray-50 dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#138601]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-gray-600 dark:text-green-200/80 mb-1">
+                    Academic Level *
+                  </label>
+                  <select
+                    value={courseForm.level}
+                    onChange={(e) => setCourseForm((prev) => ({ ...prev, level: e.target.value }))}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-[#138601]/35 bg-gray-50 dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#138601] cursor-pointer"
+                  >
+                    {Array.from(new Set(eligibleRecords.map((r) => r.level))).map((lvl) => (
+                      <option key={lvl} value={lvl}>
+                        {lvl}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-gray-600 dark:text-green-200/80 mb-1">
+                    Semester *
+                  </label>
+                  <select
+                    value={courseForm.semester}
+                    onChange={(e) => setCourseForm((prev) => ({ ...prev, semester: e.target.value }))}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-[#138601]/35 bg-gray-50 dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#138601] cursor-pointer"
+                  >
+                    <option value="First Semester">First Semester</option>
+                    <option value="Second Semester">Second Semester</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-600 dark:text-green-200/80 mb-1">
+                  Grade *
+                </label>
+                <select
+                  value={courseForm.grade}
+                  onChange={(e) => setCourseForm((prev) => ({ ...prev, grade: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-[#138601]/35 bg-gray-50 dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#138601] cursor-pointer"
+                >
+                  {SUPPORTED_LETTER_GRADES.map((g) => (
+                    <option key={g} value={g}>
+                      Grade {g}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsCourseModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-600 dark:text-green-200/80 hover:bg-gray-100 dark:hover:bg-[#041801] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingModalCourse}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#138601] hover:bg-[#0f6c01] disabled:opacity-50 cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{isSavingModalCourse ? 'Saving...' : editingCourseEntry ? 'Save Changes' : 'Save to Profile'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </PortalLayout>
   );
 };

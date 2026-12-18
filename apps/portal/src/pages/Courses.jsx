@@ -167,7 +167,7 @@ const Courses = () => {
     if (!selectedOffering) return [];
     
     // Find matching courses strictly for this level, session, and semester
-    const matching = coursesList.filter((c) => isCourseMatchingRecord(c, selectedOffering));
+    const matching = getMatchingCoursesForRecord(coursesList, selectedOffering);
 
     if (!detailSearch.trim()) return matching;
 
@@ -182,7 +182,7 @@ const Courses = () => {
 
   const currentOfferingTotalUnits = useMemo(() => {
     if (!selectedOffering) return 0;
-    const all = coursesList.filter((c) => isCourseMatchingRecord(c, selectedOffering));
+    const all = getMatchingCoursesForRecord(coursesList, selectedOffering);
     return all.reduce((acc, c) => acc + (Number(c.credit_units) || 0), 0);
   }, [selectedOffering, coursesList]);
 

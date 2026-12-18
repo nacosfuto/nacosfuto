@@ -168,7 +168,7 @@ const HackathonDetail = () => {
                       Event Date:
                     </span>
                     <span className="block font-mono text-base sm:text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">
-                      DECEMBER 11TH, 2026
+                      Anticipate
                     </span>
                   </div>
                 </div>

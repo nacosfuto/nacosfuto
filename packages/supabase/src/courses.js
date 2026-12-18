@@ -206,14 +206,18 @@ export async function fetchCourses(options = {}) {
  */
 export function getMatchingCoursesForRecord(coursesList = [], rec = {}) {
   if (!Array.isArray(coursesList) || !rec) return [];
-  const recLvlNum = String(rec.numericLevel || (rec.level ? String(rec.level).match(/\d{3}/)?.[0] : '') || '');
+  const recLvlNum = rec.numericLevel
+    ? Number(rec.numericLevel)
+    : (rec.level ? parseInt(String(rec.level).replace(/\D/g, ''), 10) : null);
   const recSem = String(rec.semester || '').toLowerCase();
   const recSession = String(rec.academicSession || rec.session || '').trim();
 
   const levelAndSemMatches = coursesList.filter((c) => {
     if (!c) return false;
-    const cLvl = String(c.level || c.numericLevel || '');
-    const matchesLevel = recLvlNum ? cLvl.includes(recLvlNum) : true;
+    const cLvlNum = c.numericLevel
+      ? Number(c.numericLevel)
+      : (c.level ? parseInt(String(c.level).replace(/\D/g, ''), 10) : null);
+    const matchesLevel = recLvlNum ? cLvlNum === recLvlNum : true;
     const cSem = String(c.semester || '').toLowerCase();
     const matchesSemester =
       cSem === recSem ||
@@ -485,22 +489,37 @@ export async function adminUpdateCourse(id, updates = {}) {
     cleanUpdates.is_elective = Boolean(updates.is_elective);
   }
 
-  // If code, level, semester, or session changed, verify duplicate constraint
-  if (cleanUpdates.code && (cleanUpdates.academic_session || cleanUpdates.semester || cleanUpdates.level)) {
-    const { data: existingDup } = await supabase
+  // If code, level, semester, or session changed, verify duplicate constraint scoped to exact (code, level, semester, session)
+  if (cleanUpdates.code || cleanUpdates.academic_session || cleanUpdates.semester || cleanUpdates.level) {
+    const { data: currentRow } = await supabase
       .from('courses')
-      .select('id')
-      .eq('code', cleanUpdates.code)
-      .eq('academic_session', cleanUpdates.academic_session || updates.academic_session)
-      .ilike('semester', cleanUpdates.semester || updates.semester)
-      .neq('id', id)
+      .select('code, level, semester, academic_session')
+      .eq('id', id)
       .maybeSingle();
 
-    if (existingDup) {
-      return {
-        success: false,
-        error: `Another course with code "${cleanUpdates.code}" already exists for this session and semester.`
-      };
+    const targetCode = cleanUpdates.code || currentRow?.code;
+    const targetLevel = cleanUpdates.level || currentRow?.level;
+    const targetSemester = cleanUpdates.semester || currentRow?.semester;
+    const targetSession = cleanUpdates.academic_session || currentRow?.academic_session;
+
+    if (targetCode && targetLevel && targetSemester && targetSession) {
+      const targetNumLvl = parseInt(String(targetLevel).replace(/\D/g, ''), 10) || 100;
+      const { data: existingDup } = await supabase
+        .from('courses')
+        .select('id')
+        .eq('code', targetCode)
+        .ilike('level', `%${targetNumLvl}%`)
+        .ilike('semester', `%${String(targetSemester).replace(' Semester', '')}%`)
+        .eq('academic_session', targetSession)
+        .neq('id', id)
+        .maybeSingle();
+
+      if (existingDup) {
+        return {
+          success: false,
+          error: `Another course with code "${targetCode}" already exists for ${targetLevel}, ${targetSemester} (${targetSession}).`
+        };
+      }
     }
   }
 

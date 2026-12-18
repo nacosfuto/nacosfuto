@@ -22,7 +22,7 @@ export const HACKATHONS = [
     endDate: "2026-12-11T23:59:59Z",
     applicationDeadline: "2026-12-10T23:59:59Z",
     stats: {
-      eventDate: "December 11, 2026",
+      eventDate: "Anticipate",
       location: "Department of Computer Science, FUTO",
       prizePool: "Cash Prizes",
       applyBefore: "December 10, 2026",
@@ -148,7 +148,7 @@ export const HACKATHONS = [
         description: "Registration closes. Verification of solo builders, team rosters, and product proposals."
       },
       {
-        date: "December 11, 2026",
+        date: "Anticipate",
         title: "Hackathon Event Day & Live Pitches",
         description: "Product demonstration, live pitches explaining AI workflow and SDLC implementation, and awards ceremony at the Department of Computer Science, FUTO."
       }
@@ -190,7 +190,7 @@ export const HACKATHONS = [
       },
       {
         question: "Where is the venue?",
-        answer: "The hackathon takes place at the Department of Computer Science, FUTO on December 11th, 2026."
+        answer: "The hackathon takes place at the Department of Computer Science, FUTO. Date: Anticipate."
       },
       {
         question: "Can I participate alone as a solo builder?",

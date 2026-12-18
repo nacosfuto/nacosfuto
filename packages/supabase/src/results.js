@@ -631,8 +631,14 @@ export function normalizeStudentResult(r) {
     : (r.gp !== undefined && r.gp !== null ? Number(r.gp) : calculateQualityPoints(units, gradePoint));
 
   const regNo = (r.registration_number || r.matric_number || '').trim().toUpperCase();
-  const session = r.academic_session || r.session || '2026/2027';
-  const semester = r.semester || 'First Semester';
+  const session = String(r.academic_session || r.session || '2026/2027').trim();
+  const rawSem = String(r.semester || 'First Semester').trim();
+  const semester = rawSem.toLowerCase().includes('second') || rawSem.toLowerCase().includes('rain')
+    ? 'Second Semester'
+    : 'First Semester';
+  const rawLvl = String(r.level || '100 Level').trim();
+  const numLevel = parseInt(rawLvl.replace(/\D/g, ''), 10) || 100;
+  const level = `${numLevel} Level`;
   const code = String(r.course_code || '').trim().toUpperCase();
 
   return {
@@ -647,7 +653,8 @@ export function normalizeStudentResult(r) {
     course_title: r.course_title || code,
     credit_units: units,
     units,
-    level: r.level || '100 Level',
+    level,
+    numericLevel: numLevel,
     semester,
     academic_session: session,
     session,
@@ -743,6 +750,8 @@ export async function fetchStudentSavedResults(studentIdentifier) {
     }
     const key = `${r.course_code}__${r.academic_session}__${r.semester}`;
     mapByKey[key] = r;
+    const levelKey = `${r.course_code}__${r.level}__${r.academic_session}__${r.semester}`;
+    mapByKey[levelKey] = r;
   }
 
   return {
@@ -803,9 +812,13 @@ export async function saveStudentCourseResult(payload) {
   const qualityPointsVal = calculateQualityPoints(units, gradePointVal);
   const now = new Date().toISOString();
   const session = String(payload.academicSession || payload.academic_session || payload.session || '2026/2027').trim();
-  const semester = String(payload.semester || 'First Semester').trim();
-  const levelStr = String(payload.level || '100 Level').trim();
-  const numLevel = parseInt(levelStr.replace(/\D/g, ''), 10) || 100;
+  const rawSem = String(payload.semester || 'First Semester').trim();
+  const semester = rawSem.toLowerCase().includes('second') || rawSem.toLowerCase().includes('rain')
+    ? 'Second Semester'
+    : 'First Semester';
+  const rawLvl = String(payload.level || '100 Level').trim();
+  const numLevel = parseInt(rawLvl.replace(/\D/g, ''), 10) || 100;
+  const levelStr = `${numLevel} Level`;
 
   // Ensure UUID for id
   const isValidUuid = (val) => typeof val === 'string' && /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(val);
@@ -852,26 +865,42 @@ export async function saveStudentCourseResult(payload) {
   // 1. Authoritative Supabase save
   if (supabase) {
     try {
-      // Find existing row by student & course_code
-      let existingDbId = null;
-      try {
-        const { data: exRow } = await supabase
-          .from('student_results')
-          .select('id')
-          .or(`matric_number.ilike.${regNo},registration_number.ilike.${regNo}`)
-          .eq('course_code', courseCode)
-          .maybeSingle();
-        if (exRow?.id) existingDbId = exRow.id;
-      } catch (_) {
+      // Find existing row scoped strictly by student + course_code + level + semester + academic_session (or explicit record id)
+      let existingDbId = isValidUuid(payload.id) ? payload.id : null;
+      if (!existingDbId) {
         try {
-          const { data: exRow } = await supabase
+          const { data: exRows } = await supabase
             .from('student_results')
-            .select('id')
-            .ilike('matric_number', regNo)
-            .eq('course_code', courseCode)
-            .maybeSingle();
-          if (exRow?.id) existingDbId = exRow.id;
-        } catch (_) {}
+            .select('id, level, semester, academic_session, session')
+            .or(`matric_number.ilike.${regNo},registration_number.ilike.${regNo}`)
+            .eq('course_code', courseCode);
+          if (Array.isArray(exRows)) {
+            const match = exRows.find((row) => {
+              const rLvl = parseInt(String(row.level || '100').replace(/\D/g, ''), 10) || 100;
+              const rSem = String(row.semester || '').toLowerCase().includes('second') ? 'Second Semester' : 'First Semester';
+              const rSess = String(row.academic_session || row.session || session).trim();
+              return rLvl === numLevel && rSem === semester && rSess === session;
+            });
+            if (match?.id) existingDbId = match.id;
+          }
+        } catch (_) {
+          try {
+            const { data: exRows } = await supabase
+              .from('student_results')
+              .select('id, level, semester, session')
+              .ilike('matric_number', regNo)
+              .eq('course_code', courseCode);
+            if (Array.isArray(exRows)) {
+              const match = exRows.find((row) => {
+                const rLvl = parseInt(String(row.level || '100').replace(/\D/g, ''), 10) || 100;
+                const rSem = String(row.semester || '').toLowerCase().includes('second') ? 'Second Semester' : 'First Semester';
+                const rSess = String(row.session || session).trim();
+                return rLvl === numLevel && rSem === semester && rSess === session;
+              });
+              if (match?.id) existingDbId = match.id;
+            }
+          } catch (_) {}
+        }
       }
 
       if (existingDbId) {
@@ -930,12 +959,17 @@ export async function saveStudentCourseResult(payload) {
     }
   }
 
-  // 2. Update local storage cache
+  // 2. Update local storage cache (scoped strictly by student + level + semester + session + course_code)
   const localList = getLocalStudentResults();
-  const existingIdx = localList.findIndex(
-    r => (r.registration_number === regNo || r.matric_number === regNo) && 
-         (r.course_code === courseCode || (courseId && r.course_id === courseId) || r.id === savedRecord.id)
-  );
+  const existingIdx = localList.findIndex((r) => {
+    const rReg = String(r.registration_number || r.matric_number || '').trim().toUpperCase();
+    if (rReg !== regNo) return false;
+    if (r.id === savedRecord.id) return true;
+    const rLvl = parseInt(String(r.level || '100').replace(/\D/g, ''), 10) || 100;
+    const rSem = String(r.semester || '').toLowerCase().includes('second') ? 'Second Semester' : 'First Semester';
+    const rSess = String(r.academic_session || r.session || session).trim();
+    return r.course_code === courseCode && rLvl === numLevel && rSem === semester && rSess === session;
+  });
 
   if (existingIdx !== -1) {
     localList[existingIdx] = { ...localList[existingIdx], ...savedRecord };

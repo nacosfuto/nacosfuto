@@ -15,8 +15,7 @@ import {
   FaWater,
 } from "react-icons/fa";
 import ScrollToTopLink from "../components/ScrollToTopLink";
-import { getCloudinaryAssetUrl } from "@nacos/media";
-const departmentImage = getCloudinaryAssetUrl('department') || 'https://res.cloudinary.com/a2mmcttn/image/upload/v1788569287/nacos/gallery/department.webp';
+const departmentImage = 'https://res.cloudinary.com/a2mmcttn/image/upload/v1791331578/nacos/gallery/gallery_dept_front.jpg';
 import DepartmentStats from "../components/Home/DepartmentStats";
 
 const About = () => {

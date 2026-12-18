@@ -376,36 +376,102 @@ export async function signInStudent(identifier, password) {
 
       if (isAlreadyRegistered) {
         // The student has already registered! Their account is active.
-        // Fetch their profile using their canonical registration number to verify password
+        // Fetch their profile using safe, case-insensitive filters to verify password
+        let profileFetchFailed = false;
         try {
-          const canonicalReg = vsRecord.registration_number;
-          const { data: linkedProfile } = await supabase
-            .from('profiles')
-            .select(AUTH_PROFILE_FIELDS)
-            .or(`registration_number.eq.${canonicalReg},matric_number.eq.${canonicalReg},id.eq.${vsRecord.id || ''}`)
-            .limit(1)
-            .maybeSingle();
+          const canonicalReg = String(vsRecord.registration_number || '').trim();
+          const profileOrFilters = [];
+          if (canonicalReg) {
+            profileOrFilters.push(`registration_number.ilike.${canonicalReg}`);
+            profileOrFilters.push(`matric_number.ilike.${canonicalReg}`);
+          }
+          if (isUuid(vsRecord.id)) profileOrFilters.push(`id.eq.${vsRecord.id.trim()}`);
+          if (isUuid(vsRecord.auth_user_id)) profileOrFilters.push(`id.eq.${vsRecord.auth_user_id.trim()}`);
+          if (vsRecord.email) profileOrFilters.push(`email.ilike.${vsRecord.email.trim()}`);
 
-          if (linkedProfile && linkedProfile.password_hash) {
-            const isValidPassword = isDevBypass || (await verifyPassword(cleanPass, linkedProfile.password_hash));
-            if (!isValidPassword) {
-              return { data: null, error: { message: 'Incorrect password. Please verify and try again.' } };
+          let linkedProfile = null;
+          let profileError = null;
+          if (profileOrFilters.length > 0) {
+            const res = await withTimeout(
+              supabase
+                .from('profiles')
+                .select(AUTH_PROFILE_FIELDS)
+                .or(profileOrFilters.join(','))
+                .limit(1)
+                .maybeSingle(),
+              8000
+            );
+            linkedProfile = res.data;
+            profileError = res.error;
+          }
+
+          if (profileError) {
+            profileFetchFailed = true;
+            console.warn('Targeted profile fetch error for registered student:', profileError);
+          }
+
+          if (linkedProfile) {
+            if (linkedProfile.is_active === false) {
+              return { data: null, error: { message: 'This student account has been deactivated. Please contact the department.' } };
             }
-            const enriched = enrichStudentProfile({ ...vsRecord, ...linkedProfile });
-            if (typeof localStorage !== 'undefined') {
-              localStorage.setItem('nacos_user', JSON.stringify(enriched));
+
+            if (linkedProfile.password_hash) {
+              const isValidPassword = isDevBypass || (await verifyPassword(cleanPass, linkedProfile.password_hash));
+              if (!isValidPassword) {
+                return { data: null, error: { message: 'Incorrect password. Please verify and try again.' } };
+              }
+              try {
+                await fetchAcademicSessionsFromDatabase();
+              } catch (_) {}
+              const enriched = enrichStudentProfile({ ...vsRecord, ...linkedProfile });
+              if (typeof localStorage !== 'undefined') {
+                localStorage.setItem('nacos_user', JSON.stringify(enriched));
+              }
+              return { data: { user: enriched }, error: null };
             }
-            return { data: { user: enriched }, error: null };
+          }
+
+          // Fallback: Try Supabase Auth signInWithPassword if profile lacks password_hash or wasn't linked yet
+          const authEmail = (linkedProfile?.email || vsRecord.email || `${canonicalReg.replace(/[^a-zA-Z0-9]/g, '_')}@students.nacosfuto.org`).trim().toLowerCase();
+          if (authEmail) {
+            try {
+              const { data: authData, error: authError } = await withTimeout(
+                supabase.auth.signInWithPassword({
+                  email: authEmail,
+                  password: cleanPass
+                }),
+                5000
+              );
+              if (!authError && authData?.user) {
+                const enriched = enrichStudentProfile({ ...vsRecord, ...(linkedProfile || {}), id: linkedProfile?.id || authData.user.id });
+                if (typeof localStorage !== 'undefined') {
+                  localStorage.setItem('nacos_user', JSON.stringify(enriched));
+                }
+                return { data: { user: enriched }, error: null };
+              }
+            } catch (_) {}
           }
         } catch (profileErr) {
+          profileFetchFailed = true;
           console.warn('Targeted profile fetch for registered student notice:', profileErr);
         }
 
-        // If registered but network error prevented reading password hash:
+        if (profileFetchFailed) {
+          return {
+            data: null,
+            error: {
+              message: 'Unable to verify your account credentials due to a network connection issue. Please check your internet connection and try again.'
+            }
+          };
+        }
+
+        // Profile row is missing or has no password_hash despite verified_students flag: prompt activation/password setup
         return {
           data: null,
           error: {
-            message: 'Unable to verify your account credentials due to a network connection issue. Please check your internet connection and try again.'
+            message: 'This student account has not been activated yet. Please complete account registration to verify your identity and set your password.',
+            needsActivation: true,
+            registrationNumber: vsRecord.registration_number
           }
         };
       }

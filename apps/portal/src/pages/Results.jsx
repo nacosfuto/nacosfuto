@@ -135,8 +135,8 @@ const Results = () => {
 
   // Database Courses & Saved Results State
   const [coursesList, setCoursesList] = useState([]);
+  const [savedResultsList, setSavedResultsList] = useState([]);
   const [savedResultsMap, setSavedResultsMap] = useState({});
-  const [savedResultsByCode, setSavedResultsByCode] = useState({});
   const [savedResultsByKey, setSavedResultsByKey] = useState({});
   const [isLoading, setIsLoading] = useState(true);
 
@@ -171,8 +171,8 @@ const Results = () => {
       }
 
       if (resultsRes) {
+        if (Array.isArray(resultsRes.data)) setSavedResultsList(resultsRes.data);
         if (resultsRes.mapByCourseId) setSavedResultsMap(resultsRes.mapByCourseId);
-        if (resultsRes.mapByCourseCode) setSavedResultsByCode(resultsRes.mapByCourseCode);
         if (resultsRes.mapByKey) setSavedResultsByKey(resultsRes.mapByKey);
 
         // Pre-populate drafts from saved results
@@ -240,11 +240,15 @@ const Results = () => {
       // Find matching courses for this level, session, and semester
       const matchingCourses = getMatchingCoursesForRecord(coursesList, rec);
 
+      const seenCodes = new Set();
+
       // Enrich each course with draft or saved grade
       const coursesWithResults = matchingCourses.map((c) => {
-        const draft = draftResults[c.id] || draftResults[c.code];
-        const saved = savedResultsMap[c.id] || 
-                      savedResultsByCode[c.code] || 
+        const codeUpper = String(c.code || '').trim().toUpperCase();
+        seenCodes.add(codeUpper);
+        const draft = draftResults[c.id];
+        const saved = (savedResultsMap[c.id]?.level === rec.level && savedResultsMap[c.id]?.semester === rec.semester ? savedResultsMap[c.id] : null) || 
+                      savedResultsByKey[`${c.code}__${rec.level}__${rec.academicSession}__${rec.semester}`] || 
                       savedResultsByKey[`${c.code}__${rec.academicSession}__${rec.semester}`] ||
                       savedResultsByKey[`${c.code}__${c.academic_session}__${c.semester}`];
 
@@ -269,6 +273,41 @@ const Results = () => {
         };
       });
 
+      // Merge any student-added courses saved to their profile for this exact level & semester
+      savedResultsList.forEach((sr) => {
+        const srCode = String(sr.course_code || '').trim().toUpperCase();
+        const srLvlNum = sr.numericLevel || parseInt(String(sr.level || '100').replace(/\D/g, ''), 10) || 100;
+        const srSem = String(sr.semester || '').toLowerCase().includes('second') ? 'Second Semester' : 'First Semester';
+        if (srLvlNum === rec.numericLevel && srSem === rec.semester && !seenCodes.has(srCode)) {
+          seenCodes.add(srCode);
+          const cId = sr.course_id || sr.id;
+          const draft = draftResults[cId];
+          const entryMode = draft ? draft.entryMode : (sr.entry_mode || 'grade');
+          const score = draft ? draft.score : (sr.score !== null && sr.score !== undefined ? sr.score : '');
+          const grade = draft ? draft.grade : (sr.grade || '');
+          const gradePoint = draft ? draft.gradePoint : (sr.grade_point !== undefined ? sr.grade_point : null);
+          const qualityPoints = draft ? draft.qualityPoints : (sr.quality_points !== undefined ? sr.quality_points : null);
+          const isDirty = draft ? draft.isDirty : false;
+
+          coursesWithResults.push({
+            id: cId,
+            code: srCode,
+            title: sr.course_title || srCode,
+            credit_units: Number(sr.credit_units) || 3,
+            level: rec.level,
+            semester: rec.semester,
+            academic_session: sr.academic_session || rec.academicSession,
+            entryMode,
+            score,
+            grade,
+            gradePoint,
+            qualityPoints,
+            isDirty,
+            isSaved: !isDirty
+          });
+        }
+      });
+
       // Calculate semester GPA using the central grading engine
       const semStats = calculateSemesterGPA(coursesWithResults);
 
@@ -279,7 +318,7 @@ const Results = () => {
         semStats
       };
     });
-  }, [eligibleRecords, coursesList, draftResults, savedResultsMap, savedResultsByCode, savedResultsByKey]);
+  }, [eligibleRecords, coursesList, draftResults, savedResultsList, savedResultsMap, savedResultsByKey]);
 
   // Overall Cumulative Academic Performance across all eligible semesters
   const overallCumulativeStats = useMemo(() => {
