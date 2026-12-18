@@ -673,6 +673,34 @@ export function normalizeStudentResult(r) {
   };
 }
 
+const STUDENT_RESULT_FULL_COLUMNS = 'id, student_id, user_id, registration_number, matric_number, student_name, course_id, course_code, course_title, credit_units, units, level, semester, academic_session, session, entry_mode, test, exam, score, grade, grade_point, quality_points, gp, status, grading_scale_version, created_at, updated_at';
+const STUDENT_RESULT_BASE_COLUMNS = 'id, matric_number, student_name, course_code, course_title, units, level, semester, session, test, exam, score, grade, gp, status, created_at, updated_at';
+
+/**
+ * Build lookup maps for normalized student results
+ */
+export function buildStudentResultsMaps(resultsList = []) {
+  const mapByCourseId = {};
+  const mapByCourseCode = {};
+  const mapByKey = {};
+
+  for (const r of resultsList) {
+    if (!r) continue;
+    if (r.course_id) {
+      mapByCourseId[r.course_id] = r;
+    }
+    if (r.course_code) {
+      mapByCourseCode[r.course_code] = r;
+    }
+    const key = `${r.course_code}__${r.academic_session}__${r.semester}`;
+    mapByKey[key] = r;
+    const levelKey = `${r.course_code}__${r.level}__${r.academic_session}__${r.semester}`;
+    mapByKey[levelKey] = r;
+  }
+
+  return { mapByCourseId, mapByCourseCode, mapByKey };
+}
+
 /**
  * Fetch all student-entered course results for an authenticated student
  * Authoritative source: public.student_results in Supabase
@@ -704,7 +732,7 @@ export async function fetchStudentSavedResults(studentIdentifier) {
       )) {
         queryResult = await supabase
           .from('student_results')
-          .select('id, matric_number, student_name, course_code, course_title, units, level, semester, session, test, exam, score, grade, gp, status, created_at, updated_at')
+          .select(STUDENT_RESULT_BASE_COLUMNS)
           .ilike('matric_number', cleanId)
           .order('created_at', { ascending: true });
       }
@@ -737,22 +765,7 @@ export async function fetchStudentSavedResults(studentIdentifier) {
   }
 
   // Build lookup maps
-  const mapByCourseId = {};
-  const mapByCourseCode = {};
-  const mapByKey = {};
-
-  for (const r of resultsList) {
-    if (r.course_id) {
-      mapByCourseId[r.course_id] = r;
-    }
-    if (r.course_code) {
-      mapByCourseCode[r.course_code] = r;
-    }
-    const key = `${r.course_code}__${r.academic_session}__${r.semester}`;
-    mapByKey[key] = r;
-    const levelKey = `${r.course_code}__${r.level}__${r.academic_session}__${r.semester}`;
-    mapByKey[levelKey] = r;
-  }
+  const { mapByCourseId, mapByCourseCode, mapByKey } = buildStudentResultsMaps(resultsList);
 
   return {
     data: resultsList,
@@ -771,7 +784,7 @@ export async function fetchStudentSavedResults(studentIdentifier) {
  * - 5-point Grade Point and Quality Points derivation
  * - Adaptive database persistence across existing and evolving schema
  */
-export async function saveStudentCourseResult(payload) {
+export async function saveStudentCourseResult(payload, options = {}) {
   const regNo = String(payload.registrationNumber || payload.registration_number || payload.matric_number || '').trim().toUpperCase();
   const courseCode = String(payload.courseCode || payload.course_code || '').trim().toUpperCase();
   const courseId = payload.courseId || payload.course_id;
@@ -910,9 +923,9 @@ export async function saveStudentCourseResult(payload) {
       // Try saving full columns
       let saveRes;
       if (existingDbId) {
-        saveRes = await supabase.from('student_results').update(recordToPersist).eq('id', existingDbId).select().single();
+        saveRes = await supabase.from('student_results').update(recordToPersist).eq('id', existingDbId).select(STUDENT_RESULT_FULL_COLUMNS).single();
       } else {
-        saveRes = await supabase.from('student_results').insert([recordToPersist]).select().single();
+        saveRes = await supabase.from('student_results').insert([recordToPersist]).select(STUDENT_RESULT_FULL_COLUMNS).single();
       }
 
       // If full columns fail because schema lacks extended columns, save base columns
@@ -942,9 +955,9 @@ export async function saveStudentCourseResult(payload) {
         };
 
         if (existingDbId) {
-          saveRes = await supabase.from('student_results').update(baseRecord).eq('id', existingDbId).select().single();
+          saveRes = await supabase.from('student_results').update(baseRecord).eq('id', existingDbId).select(STUDENT_RESULT_BASE_COLUMNS).single();
         } else {
-          saveRes = await supabase.from('student_results').insert([baseRecord]).select().single();
+          saveRes = await supabase.from('student_results').insert([baseRecord]).select(STUDENT_RESULT_BASE_COLUMNS).single();
         }
       }
 
@@ -984,8 +997,10 @@ export async function saveStudentCourseResult(payload) {
     if (invalidateStudentDataCache) invalidateStudentDataCache();
   } catch (_) {}
 
-  // 4. Broadcast real-time update
-  broadcastStudentResultUpdate('save', savedRecord);
+  // 4. Broadcast real-time update (unless suppressed by batch caller)
+  if (!options?.silentBroadcast) {
+    broadcastStudentResultUpdate('save', savedRecord);
+  }
 
   return {
     success: true,
@@ -998,15 +1013,19 @@ export async function saveStudentCourseResult(payload) {
  */
 export async function batchSaveStudentCourseResults(resultsArray = []) {
   if (!Array.isArray(resultsArray) || resultsArray.length === 0) {
-    return { success: true, count: 0 };
+    return { success: true, count: 0, data: [] };
   }
 
   const savedList = [];
   for (const item of resultsArray) {
-    const res = await saveStudentCourseResult(item);
+    const res = await saveStudentCourseResult(item, { silentBroadcast: true });
     if (res.success && res.data) {
       savedList.push(res.data);
     }
+  }
+
+  if (savedList.length > 0) {
+    broadcastStudentResultUpdate('batch_save', savedList);
   }
 
   return {

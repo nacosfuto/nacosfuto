@@ -39,5 +39,9 @@
     "cloudinary": "^2.11.0",
     "concurrently": "^9.1.2",
     "turbo": "^2.4.4"
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true,
+    "esbuild@0.25.12": true
   }
 }

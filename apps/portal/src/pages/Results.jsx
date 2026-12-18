@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   GraduationCap,
   Award,
@@ -30,7 +30,8 @@ import {
   saveStudentCourseResult,
   batchSaveStudentCourseResults,
   deleteStudentCourseResult,
-  getMatchingCoursesForRecord
+  getMatchingCoursesForRecord,
+  buildStudentResultsMaps
 } from '@nacos/supabase';
 import {
   scoreToGrade,
@@ -128,6 +129,9 @@ const Results = () => {
   // Local working draft of course results: { [courseId]: { entryMode, score, grade, gradePoint, qualityPoints, isDirty, error } }
   const [draftResults, setDraftResults] = useState({});
 
+  // Guard to prevent self-triggered sync broadcasts from overwriting in-place state updates
+  const suppressNextSyncRef = useRef(false);
+
   // Feedback notifications & action states
   const [isSaving, setIsSaving] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
@@ -136,11 +140,16 @@ const Results = () => {
   const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
 
   // Load courses catalogue and student's saved results from Supabase
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (options = {}) => {
+    const { silent = false, forceRefresh = false } = options;
     const studentId = user?.registration_number || user?.matric_number || user?.matric || user?.id || '';
-    setIsLoading(true);
+    if (!silent) setIsLoading(true);
 
     try {
+      if (forceRefresh && studentId) {
+        await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.studentResults(studentId) });
+      }
+
       const [coursesData, resultsRes] = await Promise.all([
         queryClient.fetchQuery({
           queryKey: QUERY_KEYS.courses,
@@ -166,7 +175,7 @@ const Results = () => {
         if (resultsRes.mapByCourseId) setSavedResultsMap(resultsRes.mapByCourseId);
         if (resultsRes.mapByKey) setSavedResultsByKey(resultsRes.mapByKey);
 
-        // Pre-populate drafts from saved results
+        // Pre-populate drafts from saved results, preserving any dirty unsaved edits during background sync
         const drafts = {};
         const populateFromObj = (res) => {
           const cKey = res.course_id || res.course_code;
@@ -184,20 +193,36 @@ const Results = () => {
         };
 
         (resultsRes.data || []).forEach(populateFromObj);
-        setDraftResults(drafts);
+        setDraftResults((prev) => {
+          if (!silent) return drafts;
+          const merged = { ...drafts };
+          Object.entries(prev).forEach(([k, val]) => {
+            if (val?.isDirty) merged[k] = val;
+          });
+          return merged;
+        });
       }
     } catch (err) {
       console.warn('Error loading courses or saved results:', err);
     } finally {
-      setIsLoading(false);
+      if (!silent) setIsLoading(false);
     }
   }, [user, queryClient]);
 
   useEffect(() => {
     loadData();
 
-    const handleCoursesUpdate = () => loadData();
-    const handleResultsUpdate = () => loadData();
+    const handleCoursesUpdate = () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.courses });
+      loadData({ silent: true });
+    };
+    const handleResultsUpdate = () => {
+      if (suppressNextSyncRef.current) {
+        suppressNextSyncRef.current = false;
+        return;
+      }
+      loadData({ silent: true, forceRefresh: true });
+    };
 
     window.addEventListener('nacos_courses_updated', handleCoursesUpdate);
     window.addEventListener('nacos_results_updated', handleResultsUpdate);
@@ -206,7 +231,7 @@ const Results = () => {
     try {
       if (typeof window !== 'undefined' && window.BroadcastChannel) {
         bc = new BroadcastChannel('nacos_results_sync');
-        bc.onmessage = () => loadData();
+        bc.onmessage = () => loadData({ silent: true, forceRefresh: true });
       }
     } catch (_) {}
 
@@ -215,7 +240,7 @@ const Results = () => {
       window.removeEventListener('nacos_results_updated', handleResultsUpdate);
       if (bc) bc.close();
     };
-  }, [loadData]);
+  }, [loadData, queryClient]);
 
   // Auto-dismiss save toast
   useEffect(() => {
@@ -237,11 +262,11 @@ const Results = () => {
       const coursesWithResults = matchingCourses.map((c) => {
         const codeUpper = String(c.code || '').trim().toUpperCase();
         seenCodes.add(codeUpper);
-        const draft = draftResults[c.id];
-        const saved = (savedResultsMap[c.id]?.level === rec.level && savedResultsMap[c.id]?.semester === rec.semester ? savedResultsMap[c.id] : null) || 
-                      savedResultsByKey[`${c.code}__${rec.level}__${rec.academicSession}__${rec.semester}`] || 
-                      savedResultsByKey[`${c.code}__${rec.academicSession}__${rec.semester}`] ||
-                      savedResultsByKey[`${c.code}__${c.academic_session}__${c.semester}`];
+        const saved = (savedResultsMap[c.id]?.level === rec.level && savedResultsMap[c.id]?.semester === rec.semester ? savedResultsMap[c.id] : null) ||
+                      savedResultsByKey[`${codeUpper}__${rec.level}__${rec.academicSession}__${rec.semester}`] ||
+                      savedResultsByKey[`${codeUpper}__${rec.academicSession}__${rec.semester}`] ||
+                      savedResultsByKey[`${codeUpper}__${c.academic_session}__${rec.semester}`];
+        const draft = draftResults[c.id] || (saved?.course_id ? draftResults[saved.course_id] : null) || draftResults[codeUpper];
 
         const entryMode = draft ? draft.entryMode : (saved?.entry_mode || 'score');
         const score = draft ? draft.score : (saved?.score !== null && saved?.score !== undefined ? saved.score : '');
@@ -477,11 +502,18 @@ const Results = () => {
   // Clear / Reset a course result
   const handleClearCourseResult = async (course) => {
     const cId = course.id;
-    const regNo = user?.registration_number || user?.matric_number || '';
-    const saved = savedResultsMap[cId];
+    const codeUpper = String(course.code || '').trim().toUpperCase();
+    const studentId = user?.registration_number || user?.matric_number || user?.matric || user?.id || '';
+    const regNo = user?.registration_number || user?.matric_number || user?.matric || '';
+    const saved = savedResultsMap[cId] ||
+                  (activeSemesterDetail && (
+                    savedResultsByKey[`${codeUpper}__${activeSemesterDetail.level}__${activeSemesterDetail.academicSession}__${activeSemesterDetail.semester}`] ||
+                    savedResultsByKey[`${codeUpper}__${activeSemesterDetail.academicSession}__${activeSemesterDetail.semester}`]
+                  ));
 
     if (saved && regNo) {
       setIsSaving(true);
+      suppressNextSyncRef.current = true;
       try {
         await deleteStudentCourseResult({
           registrationNumber: regNo,
@@ -492,22 +524,45 @@ const Results = () => {
       } catch (e) {
         console.error('Delete result error:', e);
       } finally {
+        suppressNextSyncRef.current = false;
         setIsSaving(false);
       }
     }
 
-    // Reset local draft state
+    // Reset local draft & saved state in-place
     setDraftResults((prev) => {
       const next = { ...prev };
       delete next[cId];
+      delete next[codeUpper];
       return next;
     });
 
-    setSavedResultsMap((prev) => {
-      const next = { ...prev };
-      delete next[cId];
-      return next;
+    const nextList = savedResultsList.filter((r) => {
+      if (saved?.id && r.id === saved.id) return false;
+      if (r.course_id && r.course_id === cId) return false;
+      if (activeSemesterDetail) {
+        const rCode = String(r.course_code || '').trim().toUpperCase();
+        const rLvl = r.level;
+        const rSem = r.semester;
+        if (rCode === codeUpper && rLvl === activeSemesterDetail.level && rSem === activeSemesterDetail.semester) {
+          return false;
+        }
+      }
+      return true;
     });
+
+    const nextMaps = buildStudentResultsMaps(nextList);
+    setSavedResultsList(nextList);
+    setSavedResultsMap(nextMaps.mapByCourseId);
+    setSavedResultsByKey(nextMaps.mapByKey);
+
+    if (studentId) {
+      queryClient.setQueryData(QUERY_KEYS.studentResults(studentId), {
+        data: nextList,
+        ...nextMaps,
+        error: null
+      });
+    }
 
     setSaveToast({
       type: 'success',
@@ -580,27 +635,71 @@ const Results = () => {
     }
 
     setIsSaving(true);
+    suppressNextSyncRef.current = true;
     try {
       const res = await batchSaveStudentCourseResults(payloadList);
       if (res.success) {
-        // Update saved map
-        const newSavedMap = { ...savedResultsMap };
-        const newDrafts = { ...draftResults };
+        const studentId = user?.registration_number || user?.matric_number || user?.matric || user?.id || '';
+        const savedItems = Array.isArray(res.data) ? res.data : [];
 
-        (res.data || []).forEach((savedItem) => {
-          if (savedItem.course_id) {
-            newSavedMap[savedItem.course_id] = savedItem;
-            if (newDrafts[savedItem.course_id]) {
-              newDrafts[savedItem.course_id].isDirty = false;
-            }
+        // Merge saved items into savedResultsList without duplicating existing records
+        const nextList = [...savedResultsList];
+        savedItems.forEach((savedItem) => {
+          const matchIdx = nextList.findIndex((r) => {
+            if (savedItem.id && r.id === savedItem.id) return true;
+            return (
+              String(r.course_code || '').trim().toUpperCase() === String(savedItem.course_code || '').trim().toUpperCase() &&
+              r.level === savedItem.level &&
+              r.semester === savedItem.semester &&
+              r.academic_session === savedItem.academic_session
+            );
+          });
+          if (matchIdx !== -1) {
+            nextList[matchIdx] = savedItem;
+          } else {
+            nextList.push(savedItem);
           }
         });
 
-        setSavedResultsMap(newSavedMap);
+        const nextMaps = buildStudentResultsMaps(nextList);
+        setSavedResultsList(nextList);
+        setSavedResultsMap(nextMaps.mapByCourseId);
+        setSavedResultsByKey(nextMaps.mapByKey);
+
+        // Preserve all entered values in draftResults and clear isDirty for saved courses
+        const newDrafts = { ...draftResults };
+        payloadList.forEach((pItem, idx) => {
+          const savedItem = savedItems[idx];
+          const rowKey = pItem.courseId;
+          if (rowKey && newDrafts[rowKey]) {
+            newDrafts[rowKey] = {
+              ...newDrafts[rowKey],
+              isDirty: false,
+              error: null
+            };
+          }
+          if (savedItem?.course_id && newDrafts[savedItem.course_id]) {
+            newDrafts[savedItem.course_id] = {
+              ...newDrafts[savedItem.course_id],
+              isDirty: false,
+              error: null
+            };
+          }
+        });
         setDraftResults(newDrafts);
+
+        // Keep TanStack Query cache synchronized in-place across Portal & Dashboard
+        if (studentId) {
+          queryClient.setQueryData(QUERY_KEYS.studentResults(studentId), {
+            data: nextList,
+            ...nextMaps,
+            error: null
+          });
+        }
+
         setSaveToast({
           type: 'success',
-          message: `Successfully saved ${payloadList.length} ${payloadList.length === 1 ? 'result' : 'results'} to database.`
+          message: `Successfully saved ${payloadList.length} ${payloadList.length === 1 ? 'result' : 'results'} to your profile.`
         });
       } else {
         setSaveToast({
@@ -615,6 +714,7 @@ const Results = () => {
         message: 'An unexpected error occurred while saving.'
       });
     } finally {
+      suppressNextSyncRef.current = false;
       setIsSaving(false);
     }
   };
