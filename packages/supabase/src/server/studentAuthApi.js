@@ -241,6 +241,7 @@ export async function handleSignupStep1({ registrationNumber }) {
     success: true,
     registered: false,
     step1Token,
+    admissionYear: officialRecord.admission_year || null,
     message: 'Registration number verified in departmental records.'
   };
 }
@@ -727,7 +728,16 @@ export async function handleVerifyOtp({ stepToken, otpCode, purpose = 'SIGNUP' }
 // 4. STEP 4: COMPLETE SIGNUP & ACCOUNT CREATION
 // =============================================================================
 
-export async function handleCompleteSignup({ authorizationToken, password, gender }) {
+export async function handleCompleteSignup({
+  authorizationToken,
+  password,
+  gender,
+  dateOfBirth,
+  stateOfOrigin,
+  nationality,
+  dateOfEntry,
+  modeOfEntry
+}) {
   const verifiedToken = verifyAuthToken(authorizationToken);
   if (!verifiedToken || verifiedToken.purpose !== 'SIGNUP') {
     return { success: false, error: 'Unauthorized or expired session. Please complete identity verification first.' };
@@ -735,6 +745,18 @@ export async function handleCompleteSignup({ authorizationToken, password, gende
 
   if (!password || password.length < 6) {
     return { success: false, error: 'Password must be at least 6 characters long.' };
+  }
+
+  if (dateOfBirth) {
+    const dobDate = new Date(dateOfBirth);
+    if (!Number.isNaN(dobDate.getTime())) {
+      const today = new Date();
+      const minBirthYear = today.getFullYear() - 15;
+      const cutoff = new Date(minBirthYear, today.getMonth(), today.getDate());
+      if (dobDate > cutoff) {
+        return { success: false, error: 'You must be at least 15 years old to register.' };
+      }
+    }
   }
 
   const cleanReg = verifiedToken.registrationNumber;
@@ -745,10 +767,24 @@ export async function handleCompleteSignup({ authorizationToken, password, gende
 
   const rawGender = gender || verifiedToken.providedGender || officialRecord.gender || 'M';
   const cleanGender = (String(rawGender).toUpperCase().startsWith('F') || String(rawGender).toLowerCase() === 'female') ? 'F' : 'M';
+  const cleanNationality = String(nationality || 'NIGERIAN').trim().toUpperCase();
+  const cleanStateOfOrigin = String(stateOfOrigin || '').trim().toUpperCase();
+  const cleanDateOfEntry = String(dateOfEntry || (officialRecord.admission_year ? `${officialRecord.admission_year}/${Number(officialRecord.admission_year) + 1}` : '')).trim();
+  const cleanModeOfEntry = String(modeOfEntry || 'UTME').trim().toLowerCase().includes('direct') ? 'Direct Entry' : 'UTME';
+  const cleanDob = String(dateOfBirth || '').trim();
 
   const passwordHash = hashPasswordServer(password);
   const nowIso = new Date().toISOString();
   const candidateEmail = (verifiedToken.providedEmail || officialRecord.email || '').trim().toLowerCase() || null;
+
+  const extraMeta = {
+    gender: cleanGender,
+    ...(cleanDob ? { dob: cleanDob } : {}),
+    nationality: cleanNationality,
+    ...(cleanStateOfOrigin ? { state_of_origin: cleanStateOfOrigin } : {}),
+    ...(cleanDateOfEntry ? { date_of_entry: cleanDateOfEntry } : {}),
+    mode_of_entry: cleanModeOfEntry
+  };
 
   // Create or Update student profile in public.profiles
   const profileRecord = {
@@ -771,7 +807,12 @@ export async function handleCompleteSignup({ authorizationToken, password, gende
     institution: 'Federal University of Technology, Owerri (FUTO)',
     is_active: true,
     gender: cleanGender,
-    photo_alt: JSON.stringify({ gender: cleanGender }),
+    date_of_birth: cleanDob || null,
+    nationality: cleanNationality,
+    state_of_origin: cleanStateOfOrigin || null,
+    date_of_entry: cleanDateOfEntry || null,
+    mode_of_entry: cleanModeOfEntry,
+    photo_alt: JSON.stringify(extraMeta),
     password_hash: passwordHash,
     updated_at: nowIso
   };
@@ -788,19 +829,27 @@ export async function handleCompleteSignup({ authorizationToken, password, gende
 
       if (existingProfile) {
         profileRecord.id = existingProfile.id;
-        try {
-          await supabase.from('profiles').update(profileRecord).eq('id', existingProfile.id);
-        } catch (updErr) {
+        const { error: updErr } = await supabase.from('profiles').update(profileRecord).eq('id', existingProfile.id);
+        if (updErr) {
           const fallback = { ...profileRecord };
           delete fallback.gender;
+          delete fallback.date_of_birth;
+          delete fallback.nationality;
+          delete fallback.state_of_origin;
+          delete fallback.date_of_entry;
+          delete fallback.mode_of_entry;
           await supabase.from('profiles').update(fallback).eq('id', existingProfile.id);
         }
       } else {
-        try {
-          await supabase.from('profiles').insert([profileRecord]);
-        } catch (insErr) {
+        const { error: insErr } = await supabase.from('profiles').insert([profileRecord]);
+        if (insErr) {
           const fallback = { ...profileRecord };
           delete fallback.gender;
+          delete fallback.date_of_birth;
+          delete fallback.nationality;
+          delete fallback.state_of_origin;
+          delete fallback.date_of_entry;
+          delete fallback.mode_of_entry;
           await supabase.from('profiles').insert([fallback]);
         }
       }

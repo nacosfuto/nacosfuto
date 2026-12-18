@@ -856,7 +856,7 @@ export async function saveStudentCourseResult(payload, options = {}) {
     course_title: String(payload.courseTitle || payload.course_title || courseCode).trim(),
     credit_units: units,
     units,
-    level: levelStr,
+    level: numLevel,
     semester,
     academic_session: session,
     session,
@@ -962,13 +962,15 @@ export async function saveStudentCourseResult(payload, options = {}) {
       }
 
       if (saveRes.error) {
-        console.warn('[Results] Supabase save warning:', saveRes.error.message || saveRes.error);
+        console.error('[Results] Supabase save error:', saveRes.error.message || saveRes.error);
+        return { success: false, error: saveRes.error.message || 'Database save failed.' };
       }
       if (saveRes.data) {
         savedRecord = normalizeStudentResult(saveRes.data);
       }
     } catch (e) {
       console.error('[Results] Database save exception:', e);
+      return { success: false, error: e.message || 'Database save exception.' };
     }
   }
 
@@ -1017,10 +1019,13 @@ export async function batchSaveStudentCourseResults(resultsArray = []) {
   }
 
   const savedList = [];
+  const errors = [];
   for (const item of resultsArray) {
     const res = await saveStudentCourseResult(item, { silentBroadcast: true });
     if (res.success && res.data) {
       savedList.push(res.data);
+    } else if (res.error) {
+      errors.push(res.error);
     }
   }
 
@@ -1028,10 +1033,20 @@ export async function batchSaveStudentCourseResults(resultsArray = []) {
     broadcastStudentResultUpdate('batch_save', savedList);
   }
 
+  if (savedList.length === 0 && errors.length > 0) {
+    return {
+      success: false,
+      count: 0,
+      data: [],
+      error: errors[0]
+    };
+  }
+
   return {
     success: true,
     count: savedList.length,
-    data: savedList
+    data: savedList,
+    ...(errors.length > 0 ? { partialError: errors[0] } : {})
   };
 }
 

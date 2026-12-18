@@ -14,7 +14,7 @@ import { createOTPVerification, verifyOTP, maskEmail, maskPhone } from './otpSer
 import { sendPasswordResetEmail } from './emailService.js';
 import { fetchAcademicSessionsFromDatabase } from './academicProgressionService.js';
 
-export const AUTH_PROFILE_FIELDS = 'id, first_name, middle_name, last_name, full_name, registration_number, matric_number, admission_year, email, phone_number, programme, department, faculty, programme_duration, institution, role, is_active, gender, date_of_birth, residential_address, bio, campus_zone, created_at, updated_at, surname, cloudinary_public_id, profile_photo_url, avatar_url, photo_alt, password_hash';
+export const AUTH_PROFILE_FIELDS = 'id, first_name, middle_name, last_name, full_name, registration_number, matric_number, admission_year, email, phone_number, programme, department, faculty, programme_duration, institution, role, is_active, gender, date_of_birth, nationality, state_of_origin, date_of_entry, mode_of_entry, residential_address, bio, campus_zone, created_at, updated_at, surname, cloudinary_public_id, profile_photo_url, avatar_url, photo_alt, password_hash';
 
 export const AUTH_VERIFIED_FIELDS = 'id, registration_number, full_name, first_name, last_name, surname, middle_name, email, phone_number, masked_email, masked_phone, admission_year, level, programme, department, faculty, is_registered, has_registered, status, registered_at, auth_user_id, programme_duration, academic_session, gender, created_at, updated_at';
 
@@ -840,6 +840,10 @@ export async function updateStudentProfile(identifier, updates = {}) {
     ...extraMeta,
     gender: cleanGender,
     ...(updates.dob || updates.date_of_birth ? { dob: updates.dob || updates.date_of_birth } : {}),
+    ...(updates.nationality ? { nationality: String(updates.nationality).trim().toUpperCase() } : {}),
+    ...(updates.state_of_origin || updates.stateOfOrigin ? { state_of_origin: String(updates.state_of_origin || updates.stateOfOrigin).trim().toUpperCase() } : {}),
+    ...(updates.date_of_entry || updates.dateOfEntry ? { date_of_entry: String(updates.date_of_entry || updates.dateOfEntry).trim() } : {}),
+    ...(updates.mode_of_entry || updates.modeOfEntry ? { mode_of_entry: String(updates.mode_of_entry || updates.modeOfEntry).trim() } : {}),
     ...(updates.address || updates.residential_address ? { address: updates.address || updates.residential_address } : {}),
     ...(updates.bio !== undefined ? { bio: updates.bio } : {}),
     ...(updates.zone ? { zone: updates.zone } : {})
@@ -859,18 +863,23 @@ export async function updateStudentProfile(identifier, updates = {}) {
 
   if (supabase) {
     try {
-      // First try updating with direct gender column
+      // First try updating with direct profile columns
       const fullPayload = {
         ...payload,
-        gender: cleanGender
+        gender: cleanGender,
+        ...(updates.dob || updates.date_of_birth ? { date_of_birth: updates.dob || updates.date_of_birth } : {}),
+        ...(updates.nationality ? { nationality: String(updates.nationality).trim().toUpperCase() } : {}),
+        ...(updates.state_of_origin || updates.stateOfOrigin ? { state_of_origin: String(updates.state_of_origin || updates.stateOfOrigin).trim().toUpperCase() } : {}),
+        ...(updates.date_of_entry || updates.dateOfEntry ? { date_of_entry: String(updates.date_of_entry || updates.dateOfEntry).trim() } : {}),
+        ...(updates.mode_of_entry || updates.modeOfEntry ? { mode_of_entry: String(updates.mode_of_entry || updates.modeOfEntry).trim() } : {})
       };
       const { error: directErr } = await supabase
         .from('profiles')
         .update(fullPayload)
         .or(profileOrFilter);
 
-      if (directErr && directErr.message?.includes('gender')) {
-        // Fallback without direct gender column, safely persisted in photo_alt metadata
+      if (directErr && (directErr.code === '42703' || directErr.code === 'PGRST204' || directErr.message?.includes('column') || directErr.message?.includes('gender'))) {
+        // Fallback without optional extended columns, safely persisted in photo_alt metadata
         await supabase
           .from('profiles')
           .update(payload)

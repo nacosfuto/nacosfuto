@@ -9,36 +9,8 @@ import {
   formatLevelName,
   getNumericLevel
 } from '@nacos/config/grading';
-import logoImg from '../assets/full-logo-light.png';
 
 export { formatSemesterName, formatLevelName, getNumericLevel };
-
-/**
- * Preload image URL as Base64 Data URL for embedding into jsPDF
- */
-const loadImageAsDataUrl = (src) => {
-  return new Promise((resolve) => {
-    if (typeof window === 'undefined' || !src) {
-      return resolve(null);
-    }
-    const img = new Image();
-    img.crossOrigin = 'Anonymous';
-    img.onload = () => {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth || img.width;
-        canvas.height = img.naturalHeight || img.height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0);
-        resolve(canvas.toDataURL('image/png'));
-      } catch (e) {
-        resolve(null);
-      }
-    };
-    img.onerror = () => resolve(null);
-    img.src = src;
-  });
-};
 
 const formatPoints = (val) => {
   const num = Number(val);
@@ -46,9 +18,21 @@ const formatPoints = (val) => {
   return Number.isInteger(num) ? String(num) : num.toFixed(1);
 };
 
+const formatSex = (raw) => {
+  if (!raw) return '—';
+  const s = String(raw).trim().toUpperCase();
+  if (s === 'M' || s.startsWith('MALE')) return 'MALE';
+  if (s === 'F' || s.startsWith('FEMALE')) return 'FEMALE';
+  return s;
+};
+
 /**
- * Generate a clean, monochrome academic transcript PDF with a single continuous
- * course & GPA computation table (Course Code | Title of Course | Units | Grade | Total Grade Point | G.P.A | Cum G.P.A).
+ * Generate a clean, monochrome academic transcript PDF with:
+ * - Standard text letterhead (no compressed logo or heavy colors)
+ * - Standard student particulars grid
+ * - One academic level per page (100L on page 1, 200L on page 2, etc.)
+ * - Single continuous 7-column computation table per level
+ * - Grading scale & document reference below the table, and minimal footer without page numbers
  *
  * @param {Object} params
  * @param {Object} params.user Authenticated student profile object
@@ -68,7 +52,6 @@ export async function generateAcademicRecordPdf({ user = {}, semesters = [], opt
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 12;
-  const contentWidth = pageWidth - margin * 2; // 186mm
 
   const runAutoTable = (opts) => {
     if (typeof autoTable === 'function') {
@@ -80,14 +63,25 @@ export async function generateAcademicRecordPdf({ user = {}, semesters = [], opt
     }
   };
 
-  // Student metadata
+  // Student particulars from authenticated profile (+ photo_alt metadata fallback)
+  let extraMeta = {};
+  if (user.photo_alt && typeof user.photo_alt === 'string' && user.photo_alt.trim().startsWith('{')) {
+    try {
+      extraMeta = JSON.parse(user.photo_alt);
+    } catch (_) {}
+  }
+
   const rawName = (user.fullName || user.full_name || user.name || `${user.firstName || ''} ${user.lastName || ''}`).trim();
   const studentName = rawName.toLowerCase().includes('president') ? 'Emmanuel Irechukwu' : (rawName || 'Student Profile');
-  const matricNo = user.registration_number || user.matric_number || user.matric || user.studentId || user.regNo || 'Not Set';
-  const department = user.department || 'Computer Science';
-  const faculty = user.faculty || user.school || 'School of Information & Comm Tech (SICT)';
-  const currentLevel = user.level || user.current_level || '100 Level';
-  const academicSession = user.academicSession || user.session || 'Active Session';
+  const matricNo = user.registration_number || user.matric_number || user.matric || user.studentId || user.regNo || '—';
+  const sex = formatSex(user.gender || user.sex || extraMeta.gender);
+  const dob = user.dobFormatted || user.date_of_birth || user.dob || extraMeta.dob || '—';
+  const nationality = (user.nationality || extraMeta.nationality || 'NIGERIAN').toUpperCase();
+  const stateOfOrigin = (user.state_of_origin || user.stateOfOrigin || extraMeta.state_of_origin || user.state || '—').toUpperCase();
+  const dateOfEntry = user.date_of_entry || user.dateOfEntry || extraMeta.date_of_entry || (user.admission_year ? `${user.admission_year}/${Number(user.admission_year) + 1}` : (user.entry_year || user.entrySession || '—'));
+  const modeOfEntry = (user.mode_of_entry || user.modeOfEntry || extraMeta.mode_of_entry || 'UTME').toUpperCase();
+  const department = (user.department || user.dept || 'Computer Science').toUpperCase();
+  const faculty = (user.faculty || user.school || 'SCHOOL OF INFORMATION & COMM TECH').toUpperCase();
 
   const docRef = `NF-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
   const issueDate = new Date().toLocaleDateString('en-GB', {
@@ -96,10 +90,8 @@ export async function generateAcademicRecordPdf({ user = {}, semesters = [], opt
     year: 'numeric'
   });
 
-  const logoDataUrl = await loadImageAsDataUrl(logoImg);
-
   // -------------------------------------------------------------
-  // 1. Chronologically Sort & Filter Semesters
+  // 1. Chronologically Sort & Compute Running Cumulative Stats
   // -------------------------------------------------------------
   const targetLevelNum = options.levelFilter ? getNumericLevel(options.levelFilter) : null;
 
@@ -117,7 +109,6 @@ export async function generateAcademicRecordPdf({ user = {}, semesters = [], opt
     return (isRainA ? 1 : 0) - (isRainB ? 1 : 0);
   });
 
-  // Compute running cumulative GPA across all sorted semesters first
   let runningQualityPoints = 0;
   let runningGradedUnits = 0;
 
@@ -150,6 +141,23 @@ export async function generateAcademicRecordPdf({ user = {}, semesters = [], opt
     ? processedSemesters.filter((s) => s.numericLevel === targetLevelNum)
     : processedSemesters;
 
+  // Group into ordered levels (100, 200, 300, ...) -> one page per level
+  const levelGroupsMap = new Map();
+  for (const sem of semestersToRender) {
+    const lvlNum = sem.numericLevel;
+    if (!levelGroupsMap.has(lvlNum)) {
+      levelGroupsMap.set(lvlNum, {
+        levelNum: lvlNum,
+        levelName: sem.levelName,
+        semesters: []
+      });
+    }
+    levelGroupsMap.get(lvlNum).semesters.push(sem);
+  }
+
+  const orderedLevels = Array.from(levelGroupsMap.keys()).sort((a, b) => a - b);
+
+  // Overall Cumulative Stats across all included records (for final Degree Classification)
   const includedCourses = [];
   semestersToRender.forEach((sem) => {
     (sem.courses || []).forEach((c) => includedCourses.push(c));
@@ -157,311 +165,110 @@ export async function generateAcademicRecordPdf({ user = {}, semesters = [], opt
   const overallStats = calculateCumulativeCGPA(includedCourses);
   const overallDegreeClass = getDegreeClass(overallStats.cgpa);
 
-  // -------------------------------------------------------------
-  // 2. Clean Header (Logo + Heading Only) & Student Info Grid
-  // -------------------------------------------------------------
-  let currentY = margin;
-
-  if (logoDataUrl) {
-    try {
-      doc.addImage(logoDataUrl, 'PNG', margin, currentY, 32, 10.5);
-    } catch (_) {}
-  }
-
-  const headerCenterX = pageWidth / 2;
-  doc.setFont('times', 'bold');
-  doc.setFontSize(10.5);
-  doc.setTextColor(20, 20, 20);
-  doc.text('NATIONAL ASSOCIATION OF COMPUTING STUDENTS (NACOS)', headerCenterX + (logoDataUrl ? 10 : 0), currentY + 3.5, { align: 'center' });
-
-  doc.setFont('times', 'bold');
-  doc.setFontSize(8.5);
-  doc.setTextColor(60, 60, 60);
-  doc.text('FEDERAL UNIVERSITY OF TECHNOLOGY, OWERRI (FUTO) CHAPTER', headerCenterX + (logoDataUrl ? 10 : 0), currentY + 7.5, { align: 'center' });
-
-  currentY += 14;
-
-  // Main Document Title
-  doc.setFont('times', 'bold');
-  doc.setFontSize(13);
-  doc.setTextColor(15, 15, 15);
-  const docTitle = targetLevelNum
-    ? `STUDENT'S ACADEMIC TRANSCRIPT (${targetLevelNum} LEVEL)`
-    : "STUDENT'S ACADEMIC TRANSCRIPT";
-  doc.text(docTitle, pageWidth / 2, currentY, { align: 'center' });
-
-  currentY += 3.5;
-
-  // Clean Student Information Grid (Monochrome bordered table)
-  runAutoTable({
-    startY: currentY,
-    margin: { left: margin, right: margin },
-    theme: 'grid',
-    body: [
-      [
-        { content: 'Name of Student', styles: { fontStyle: 'bold', fillColor: [255, 255, 255] } },
-        { content: 'Current Level', styles: { fontStyle: 'bold', fillColor: [255, 255, 255] } },
-        { content: 'Date Generated', styles: { fontStyle: 'bold', fillColor: [255, 255, 255] } },
-        { content: 'Reg. No', styles: { fontStyle: 'bold', fillColor: [255, 255, 255] } }
-      ],
-      [
-        { content: studentName.toUpperCase() },
-        { content: String(currentLevel).toUpperCase() },
-        { content: issueDate },
-        { content: String(matricNo).toUpperCase() }
-      ],
-      [
-        { content: 'School / Faculty', styles: { fontStyle: 'bold' } },
-        { content: 'Department', styles: { fontStyle: 'bold' } },
-        { content: 'Academic Session', styles: { fontStyle: 'bold' } },
-        { content: 'Record Type', styles: { fontStyle: 'bold' } }
-      ],
-      [
-        { content: String(faculty).toUpperCase() },
-        { content: String(department).toUpperCase() },
-        { content: String(academicSession).toUpperCase() },
-        { content: 'SELF-RECORDED' }
-      ]
-    ],
-    styles: {
-      font: 'times',
-      fontSize: 7.8,
-      textColor: [20, 20, 20],
-      lineColor: [40, 40, 40],
-      lineWidth: 0.25,
-      cellPadding: 1.8,
-      halign: 'center',
-      valign: 'middle'
-    },
-    columnStyles: {
-      0: { cellWidth: 74 },
-      1: { cellWidth: 40 },
-      2: { cellWidth: 36 },
-      3: { cellWidth: 36 }
-    }
-  });
-
-  currentY = doc.lastAutoTable.finalY;
-
-  // -------------------------------------------------------------
-  // 3. Single Continuous Transcript Table
-  //    Columns: Course Code | Title of Course | Units | Grade | Total Grade Point | G.P.A | Cum G.P.A
-  // -------------------------------------------------------------
-  const tableRows = [];
-
-  if (semestersToRender.length === 0) {
-    tableRows.push([
-      { content: '', styles: { cellPadding: 4 } },
-      { content: 'No saved academic results found for the selected level(s).', styles: { fontStyle: 'italic', textColor: [100, 100, 100], cellPadding: 4 } },
-      { content: '' },
-      { content: '' },
-      { content: '' },
-      { content: '' },
-      { content: '' }
-    ]);
-  } else {
-    semestersToRender.forEach((sem, semIdx) => {
-      const courses = sem.courses || [];
-      const { semStats, cumStatsAtSemester } = sem;
-      const semLabel = `${sem.academicSession || sem.session || ''} ${sem.formattedSemester.toUpperCase()} (${sem.levelName.toUpperCase()})`.trim();
-
-      // Semester subheader row inside Title of Course
-      tableRows.push([
-        { content: '', styles: { cellPadding: { top: semIdx === 0 ? 2 : 3, bottom: 1, left: 1.5, right: 1.5 } } },
-        {
-          content: semLabel,
-          styles: {
-            fontStyle: 'bold',
-            cellPadding: { top: semIdx === 0 ? 2 : 3, bottom: 1, left: 2, right: 1.5 }
-          }
-        },
-        { content: '' },
-        { content: '' },
-        { content: '' },
-        { content: '' },
-        { content: '' }
-      ]);
-
-      if (courses.length === 0) {
-        tableRows.push([
-          { content: '—' },
-          { content: 'No course results recorded for this semester.', styles: { fontStyle: 'italic', textColor: [110, 110, 110] } },
-          { content: '—' },
-          { content: '—' },
-          { content: '—' },
-          { content: '—' },
-          { content: '—' }
-        ]);
-      } else {
-        courses.forEach((c) => {
-          const code = String(c.course_code || c.code || '—').toUpperCase();
-          const title = c.course_title || c.title || 'Course Title';
-          const units = Number(c.credit_units ?? c.units ?? 0);
-
-          const hasGrade = c.grade && String(c.grade).trim() !== '';
-          const gradeDisplay = hasGrade ? String(c.grade).trim().toUpperCase() : '—';
-
-          let tgpDisplay = '—';
-          if (hasGrade) {
-            if (c.qualityPoints !== null && c.qualityPoints !== undefined) {
-              tgpDisplay = formatPoints(c.qualityPoints);
-            } else if (c.gradePoint !== null && c.gradePoint !== undefined) {
-              tgpDisplay = formatPoints(units * Number(c.gradePoint));
-            }
-          }
-
-          tableRows.push([
-            { content: code },
-            { content: title },
-            { content: String(units) },
-            { content: gradeDisplay },
-            { content: tgpDisplay },
-            { content: '' },
-            { content: '' }
-          ]);
-        });
-      }
-
-      // Semester Summary Row (Units | Total Grade Point | G.P.A | Cum G.P.A)
-      tableRows.push([
-        { content: '', styles: { cellPadding: { top: 2.5, bottom: 2, left: 1.5, right: 1.5 } } },
-        { content: '', styles: { cellPadding: { top: 2.5, bottom: 2, left: 2, right: 1.5 } } },
-        {
-          content: String(semStats.totalGradedUnits),
-          styles: { fontStyle: 'bold', cellPadding: { top: 2.5, bottom: 2, left: 1.5, right: 1.5 } }
-        },
-        { content: '' },
-        {
-          content: formatPoints(semStats.totalQualityPoints),
-          styles: { fontStyle: 'bold', cellPadding: { top: 2.5, bottom: 2, left: 1.5, right: 1.5 } }
-        },
-        {
-          content: semStats.isCalculated ? semStats.gpaDisplay : '—',
-          styles: { fontStyle: 'bold', cellPadding: { top: 2.5, bottom: 2, left: 1.5, right: 1.5 } }
-        },
-        {
-          content: cumStatsAtSemester.cgpaDisplay,
-          styles: { fontStyle: 'bold', cellPadding: { top: 2.5, bottom: 2, left: 1.5, right: 1.5 } }
-        }
-      ]);
-    });
-
-    // Final Cumulative Total Row at the bottom (with crisp top border)
-    tableRows.push([
-      { content: '', styles: { fontStyle: 'bold', lineWidth: { top: 0.25, bottom: 0.25, left: 0.25, right: 0.25 }, cellPadding: 2 } },
-      { content: 'CUMULATIVE TOTAL', styles: { fontStyle: 'bold', lineWidth: { top: 0.25, bottom: 0.25, left: 0.25, right: 0.25 }, cellPadding: 2 } },
-      { content: String(overallStats.totalGradedUnits), styles: { fontStyle: 'bold', lineWidth: { top: 0.25, bottom: 0.25, left: 0.25, right: 0.25 }, cellPadding: 2 } },
-      { content: '', styles: { fontStyle: 'bold', lineWidth: { top: 0.25, bottom: 0.25, left: 0.25, right: 0.25 }, cellPadding: 2 } },
-      { content: formatPoints(overallStats.totalQualityPoints), styles: { fontStyle: 'bold', lineWidth: { top: 0.25, bottom: 0.25, left: 0.25, right: 0.25 }, cellPadding: 2 } },
-      { content: '', styles: { fontStyle: 'bold', lineWidth: { top: 0.25, bottom: 0.25, left: 0.25, right: 0.25 }, cellPadding: 2 } },
-      { content: overallStats.isCalculated ? overallStats.cgpaDisplay : '—', styles: { fontStyle: 'bold', lineWidth: { top: 0.25, bottom: 0.25, left: 0.25, right: 0.25 }, cellPadding: 2 } }
-    ]);
-  }
-
-  runAutoTable({
-    startY: currentY,
-    margin: { left: margin, right: margin, bottom: 18 },
-    head: [['Course Code', 'Title of Course', 'Units', 'Grade', 'Total Grade Point', 'G.P.A', 'Cum G.P.A']],
-    body: tableRows,
-    theme: 'plain',
-    pageBreak: 'auto',
-    showHead: 'everyPage',
-    headStyles: {
-      fillColor: [255, 255, 255],
-      textColor: [15, 15, 15],
-      font: 'times',
-      fontStyle: 'bold',
-      fontSize: 7.8,
-      halign: 'center',
-      valign: 'middle',
-      lineWidth: 0.25,
-      lineColor: [40, 40, 40],
-      cellPadding: 2
-    },
-    styles: {
-      font: 'times',
-      fontSize: 7.6,
-      textColor: [20, 20, 20],
-      fillColor: [255, 255, 255],
-      lineColor: [40, 40, 40],
-      lineWidth: { top: 0, bottom: 0, left: 0.25, right: 0.25 },
-      cellPadding: { top: 0.9, bottom: 0.9, left: 1.5, right: 1.5 },
-      overflow: 'linebreak',
-      valign: 'middle'
-    },
-    columnStyles: {
-      0: { cellWidth: 21, halign: 'left' },
-      1: { cellWidth: 'auto', halign: 'left' },
-      2: { cellWidth: 13, halign: 'center' },
-      3: { cellWidth: 14, halign: 'center' },
-      4: { cellWidth: 24, halign: 'center' },
-      5: { cellWidth: 16, halign: 'center' },
-      6: { cellWidth: 20, halign: 'center' }
-    },
-    didDrawPage: () => {
-      // Ensure outer bottom border on page breaks if needed
-    }
-  });
-
-  currentY = doc.lastAutoTable.finalY + 4;
-
-  // -------------------------------------------------------------
-  // 4. Clean Compact Footnote (Classification, Grading Scale & Unofficial Notice)
-  // -------------------------------------------------------------
-  if (currentY > pageHeight - 28) {
-    doc.addPage();
-    currentY = margin + 4;
-  }
-
-  doc.setFont('times', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(30, 30, 30);
-  doc.text(
-    `Estimated Degree Classification*: ${overallStats.isCalculated ? overallDegreeClass : 'Not calculated'}   |   Document Ref: ${docRef}`,
-    margin,
-    currentY
-  );
-  currentY += 3.8;
-
   const scaleStr = DEFAULT_SCORE_BOUNDARIES.map(
     (b) => `${b.grade}=${b.point.toFixed(1)} (${b.displayRange || `${b.min}-${b.max}`}%)`
   ).join('  |  ');
 
-  doc.setFont('times', 'normal');
-  doc.setFontSize(6.8);
-  doc.setTextColor(70, 70, 70);
-  doc.text(`Grading Scale (5.00): ${scaleStr}`, margin, currentY);
-  currentY += 3.5;
+  // Helper: Draw standard monochrome letterhead & student particulars grid for a level page
+  const drawPageHeaderAndStudentGrid = () => {
+    let y = margin;
 
-  doc.setFont('times', 'italic');
-  doc.setFontSize(6.5);
-  doc.setTextColor(90, 90, 90);
-  const disclaimer =
-    '*Unofficial Student-Maintained Academic Record generated from the NACOS FUTO portal for personal progress tracking. ' +
-    'It is not an official university transcript or graduation award issued by FUTO.';
-  const splitDisclaimer = doc.splitTextToSize(disclaimer, contentWidth);
-  doc.text(splitDisclaimer, margin, currentY);
+    // Standard centered letterhead (no compressed logo, no heavy colors)
+    doc.setFont('times', 'bold');
+    doc.setFontSize(12);
+    doc.setTextColor(15, 15, 15);
+    doc.text('NATIONAL ASSOCIATION OF COMPUTING STUDENTS (NACOS)', pageWidth / 2, y + 3.5, { align: 'center' });
 
-  // -------------------------------------------------------------
-  // 5. Running Page Numbers & Minimal Footer
-  // -------------------------------------------------------------
-  const totalPages = doc.internal.getNumberOfPages();
-  for (let i = 1; i <= totalPages; i++) {
-    doc.setPage(i);
+    doc.setFont('times', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(40, 40, 40);
+    doc.text('FEDERAL UNIVERSITY OF TECHNOLOGY, OWERRI (FUTO) CHAPTER', pageWidth / 2, y + 8, { align: 'center' });
 
-    if (i > 1) {
-      doc.setFont('times', 'normal');
-      doc.setFontSize(7);
-      doc.setTextColor(80, 80, 80);
-      doc.text(
-        `STUDENT'S ACADEMIC TRANSCRIPT • ${studentName.toUpperCase()} (${matricNo})`,
-        margin,
-        8.5
-      );
-      doc.text(docRef, pageWidth - margin, 8.5, { align: 'right' });
-    }
+    doc.setFont('times', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(70, 70, 70);
+    doc.text('Student-Maintained Academic Record Portal', pageWidth / 2, y + 11.8, { align: 'center' });
 
-    doc.setDrawColor(180, 180, 180);
+    doc.setDrawColor(40, 40, 40);
+    doc.setLineWidth(0.35);
+    doc.line(margin, y + 14, pageWidth - margin, y + 14);
+
+    y += 19;
+
+    // Document Title
+    doc.setFont('times', 'bold');
+    doc.setFontSize(12.5);
+    doc.setTextColor(15, 15, 15);
+    doc.text("STUDENT'S ACADEMIC TRANSCRIPT", pageWidth / 2, y, { align: 'center' });
+
+    y += 3;
+
+    // Standard Student Information Grid (matching reference layout, without Level row)
+    runAutoTable({
+      startY: y,
+      margin: { left: margin, right: margin },
+      theme: 'grid',
+      body: [
+        [
+          { content: 'Name of Student', styles: { fontStyle: 'bold' } },
+          { content: 'Sex', styles: { fontStyle: 'bold' } },
+          { content: 'Date of Birth', styles: { fontStyle: 'bold' } },
+          { content: 'Reg. No', styles: { fontStyle: 'bold' } }
+        ],
+        [
+          { content: studentName.toUpperCase() },
+          { content: sex },
+          { content: String(dob).toUpperCase() },
+          { content: String(matricNo).toUpperCase() }
+        ],
+        [
+          { content: 'Nationality', styles: { fontStyle: 'bold' } },
+          { content: 'State of Origin', styles: { fontStyle: 'bold' } },
+          { content: 'Date of Entry', styles: { fontStyle: 'bold' } },
+          { content: 'Mode of Entry', styles: { fontStyle: 'bold' } }
+        ],
+        [
+          { content: nationality },
+          { content: stateOfOrigin },
+          { content: String(dateOfEntry).toUpperCase() },
+          { content: modeOfEntry }
+        ],
+        [
+          { content: 'School', styles: { fontStyle: 'bold' } },
+          { content: 'Department:', styles: { fontStyle: 'bold' } },
+          { content: department, colSpan: 2 }
+        ],
+        [
+          { content: faculty },
+          { content: '' },
+          { content: '', colSpan: 2 }
+        ]
+      ],
+      styles: {
+        font: 'times',
+        fontSize: 7.6,
+        textColor: [20, 20, 20],
+        fillColor: [255, 255, 255],
+        lineColor: [40, 40, 40],
+        lineWidth: 0.25,
+        cellPadding: 1.4,
+        halign: 'center',
+        valign: 'middle'
+      },
+      columnStyles: {
+        0: { cellWidth: 78 },
+        1: { cellWidth: 30 },
+        2: { cellWidth: 42 },
+        3: { cellWidth: 36 }
+      }
+    });
+
+    return doc.lastAutoTable.finalY;
+  };
+
+  // Helper: Draw minimal bottom footer without page numbers
+  const drawMinimalFooter = () => {
+    doc.setDrawColor(160, 160, 160);
     doc.setLineWidth(0.15);
     doc.line(margin, pageHeight - 10, pageWidth - margin, pageHeight - 10);
 
@@ -469,7 +276,259 @@ export async function generateAcademicRecordPdf({ user = {}, semesters = [], opt
     doc.setFontSize(6.8);
     doc.setTextColor(90, 90, 90);
     doc.text('UNOFFICIAL STUDENT-MAINTAINED ACADEMIC RECORD • NACOS FUTO PORTAL', margin, pageHeight - 6.5);
-    doc.text(`Page ${i} of ${totalPages}`, pageWidth - margin, pageHeight - 6.5, { align: 'right' });
+  };
+
+  // -------------------------------------------------------------
+  // 2. Render One Page Per Academic Level
+  // -------------------------------------------------------------
+  if (orderedLevels.length === 0) {
+    let currentY = drawPageHeaderAndStudentGrid();
+
+    runAutoTable({
+      startY: currentY,
+      margin: { left: margin, right: margin, bottom: 16 },
+      head: [['Course Code', 'Title of Course', 'Units', 'Grade', 'Total Grade Point', 'G.P.A', 'Cum G.P.A']],
+      body: [[
+        { content: '' },
+        { content: 'No saved academic results found for the selected level(s).', styles: { fontStyle: 'italic', textColor: [100, 100, 100], cellPadding: 4 } },
+        { content: '' },
+        { content: '' },
+        { content: '' },
+        { content: '' },
+        { content: '' }
+      ]],
+      theme: 'plain',
+      headStyles: {
+        fillColor: [255, 255, 255],
+        textColor: [15, 15, 15],
+        font: 'times',
+        fontStyle: 'bold',
+        fontSize: 7.6,
+        halign: 'center',
+        lineWidth: 0.25,
+        lineColor: [40, 40, 40],
+        cellPadding: 1.6
+      },
+      styles: {
+        font: 'times',
+        fontSize: 7.4,
+        textColor: [20, 20, 20],
+        lineColor: [40, 40, 40],
+        lineWidth: 0.25
+      },
+      columnStyles: {
+        0: { cellWidth: 21, halign: 'left' },
+        1: { cellWidth: 'auto', halign: 'left' },
+        2: { cellWidth: 13, halign: 'center' },
+        3: { cellWidth: 14, halign: 'center' },
+        4: { cellWidth: 24, halign: 'center' },
+        5: { cellWidth: 16, halign: 'center' },
+        6: { cellWidth: 20, halign: 'center' }
+      }
+    });
+
+    currentY = doc.lastAutoTable.finalY + 4;
+    doc.setFont('times', 'bold');
+    doc.setFontSize(7.2);
+    doc.setTextColor(30, 30, 30);
+    doc.text(`Document Ref: ${docRef}`, margin, currentY);
+    currentY += 3.8;
+    doc.setFont('times', 'normal');
+    doc.setFontSize(6.8);
+    doc.setTextColor(60, 60, 60);
+    doc.text(`Grading Scale (5.00): ${scaleStr}`, margin, currentY);
+
+    drawMinimalFooter();
+  } else {
+    orderedLevels.forEach((lvlNum, levelIdx) => {
+      if (levelIdx > 0) {
+        doc.addPage();
+      }
+
+      const lvlGroup = levelGroupsMap.get(lvlNum);
+      const lvlSemesters = lvlGroup.semesters;
+      const isLastLevel = levelIdx === orderedLevels.length - 1;
+
+      let currentY = drawPageHeaderAndStudentGrid();
+
+      // Build table rows for ONLY this level's semesters
+      const tableRows = [];
+      let lvlGradedUnits = 0;
+      let lvlQualityPoints = 0;
+
+      lvlSemesters.forEach((sem, semIdx) => {
+        const courses = sem.courses || [];
+        const { semStats, cumStatsAtSemester } = sem;
+        lvlGradedUnits += semStats.totalGradedUnits;
+        lvlQualityPoints += semStats.totalQualityPoints;
+
+        const semLabel = `${sem.academicSession || sem.session || ''} ${sem.formattedSemester.toUpperCase()}`.trim();
+
+        // Semester subheader row inside Title of Course
+        tableRows.push([
+          { content: '', styles: { cellPadding: { top: semIdx === 0 ? 1.5 : 2.5, bottom: 0.8, left: 1.5, right: 1.5 } } },
+          {
+            content: semLabel,
+            styles: {
+              fontStyle: 'bold',
+              cellPadding: { top: semIdx === 0 ? 1.5 : 2.5, bottom: 0.8, left: 2, right: 1.5 }
+            }
+          },
+          { content: '' },
+          { content: '' },
+          { content: '' },
+          { content: '' },
+          { content: '' }
+        ]);
+
+        if (courses.length === 0) {
+          tableRows.push([
+            { content: '—' },
+            { content: 'No course results recorded for this semester.', styles: { fontStyle: 'italic', textColor: [110, 110, 110] } },
+            { content: '—' },
+            { content: '—' },
+            { content: '—' },
+            { content: '—' },
+            { content: '—' }
+          ]);
+        } else {
+          courses.forEach((c) => {
+            const code = String(c.course_code || c.code || '—').toUpperCase();
+            const title = c.course_title || c.title || 'Course Title';
+            const units = Number(c.credit_units ?? c.units ?? 0);
+
+            const hasGrade = c.grade && String(c.grade).trim() !== '';
+            const gradeDisplay = hasGrade ? String(c.grade).trim().toUpperCase() : '—';
+
+            let tgpDisplay = '—';
+            if (hasGrade) {
+              if (c.qualityPoints !== null && c.qualityPoints !== undefined) {
+                tgpDisplay = formatPoints(c.qualityPoints);
+              } else if (c.gradePoint !== null && c.gradePoint !== undefined) {
+                tgpDisplay = formatPoints(units * Number(c.gradePoint));
+              }
+            }
+
+            tableRows.push([
+              { content: code },
+              { content: title },
+              { content: String(units) },
+              { content: gradeDisplay },
+              { content: tgpDisplay },
+              { content: '' },
+              { content: '' }
+            ]);
+          });
+        }
+
+        // Semester Summary Row
+        tableRows.push([
+          { content: '', styles: { cellPadding: { top: 2, bottom: 1.5, left: 1.5, right: 1.5 } } },
+          { content: '', styles: { cellPadding: { top: 2, bottom: 1.5, left: 2, right: 1.5 } } },
+          {
+            content: String(semStats.totalGradedUnits),
+            styles: { fontStyle: 'bold', cellPadding: { top: 2, bottom: 1.5, left: 1.5, right: 1.5 } }
+          },
+          { content: '' },
+          {
+            content: formatPoints(semStats.totalQualityPoints),
+            styles: { fontStyle: 'bold', cellPadding: { top: 2, bottom: 1.5, left: 1.5, right: 1.5 } }
+          },
+          {
+            content: semStats.isCalculated ? semStats.gpaDisplay : '—',
+            styles: { fontStyle: 'bold', cellPadding: { top: 2, bottom: 1.5, left: 1.5, right: 1.5 } }
+          },
+          {
+            content: cumStatsAtSemester.cgpaDisplay,
+            styles: { fontStyle: 'bold', cellPadding: { top: 2, bottom: 1.5, left: 1.5, right: 1.5 } }
+          }
+        ]);
+      });
+
+      // Bottom Total Row for this Level Page (Cumulative up to this level)
+      const lastSemOfLevel = lvlSemesters[lvlSemesters.length - 1];
+      const cumAtEndOfLevel = lastSemOfLevel?.cumStatsAtSemester;
+      const cumUnitsToDisplay = cumAtEndOfLevel ? cumAtEndOfLevel.totalGradedUnits : lvlGradedUnits;
+      const cumQPToDisplay = cumAtEndOfLevel ? cumAtEndOfLevel.totalQualityPoints : lvlQualityPoints;
+      const cumGpaToDisplay = cumAtEndOfLevel ? cumAtEndOfLevel.cgpaDisplay : '—';
+
+      tableRows.push([
+        { content: '', styles: { fontStyle: 'bold', lineWidth: 0.25, cellPadding: 1.6 } },
+        { content: `${lvlGroup.levelName.toUpperCase()} / CUMULATIVE TOTAL`, styles: { fontStyle: 'bold', lineWidth: 0.25, cellPadding: 1.6 } },
+        { content: String(cumUnitsToDisplay), styles: { fontStyle: 'bold', lineWidth: 0.25, cellPadding: 1.6 } },
+        { content: '', styles: { fontStyle: 'bold', lineWidth: 0.25, cellPadding: 1.6 } },
+        { content: formatPoints(cumQPToDisplay), styles: { fontStyle: 'bold', lineWidth: 0.25, cellPadding: 1.6 } },
+        { content: '', styles: { fontStyle: 'bold', lineWidth: 0.25, cellPadding: 1.6 } },
+        { content: cumGpaToDisplay, styles: { fontStyle: 'bold', lineWidth: 0.25, cellPadding: 1.6 } }
+      ]);
+
+      runAutoTable({
+        startY: currentY,
+        margin: { left: margin, right: margin, bottom: 20 },
+        head: [['Course Code', 'Title of Course', 'Units', 'Grade', 'Total Grade Point', 'G.P.A', 'Cum G.P.A']],
+        body: tableRows,
+        theme: 'plain',
+        pageBreak: 'avoid',
+        headStyles: {
+          fillColor: [255, 255, 255],
+          textColor: [15, 15, 15],
+          font: 'times',
+          fontStyle: 'bold',
+          fontSize: 7.5,
+          halign: 'center',
+          valign: 'middle',
+          lineWidth: 0.25,
+          lineColor: [40, 40, 40],
+          cellPadding: 1.6
+        },
+        styles: {
+          font: 'times',
+          fontSize: 7.3,
+          textColor: [20, 20, 20],
+          fillColor: [255, 255, 255],
+          lineColor: [40, 40, 40],
+          lineWidth: { top: 0, bottom: 0, left: 0.25, right: 0.25 },
+          cellPadding: { top: 0.75, bottom: 0.75, left: 1.5, right: 1.5 },
+          overflow: 'linebreak',
+          valign: 'middle'
+        },
+        columnStyles: {
+          0: { cellWidth: 21, halign: 'left' },
+          1: { cellWidth: 'auto', halign: 'left' },
+          2: { cellWidth: 13, halign: 'center' },
+          3: { cellWidth: 14, halign: 'center' },
+          4: { cellWidth: 24, halign: 'center' },
+          5: { cellWidth: 16, halign: 'center' },
+          6: { cellWidth: 20, halign: 'center' }
+        }
+      });
+
+      currentY = doc.lastAutoTable.finalY + 3.8;
+
+      // Document Ref + Degree Classification (only when all semesters are computed on the final page)
+      doc.setFont('times', 'bold');
+      doc.setFontSize(7.3);
+      doc.setTextColor(25, 25, 25);
+      if (isLastLevel && overallStats.isCalculated) {
+        doc.text(
+          `Degree Classification: ${overallDegreeClass}   |   Document Ref: ${docRef}`,
+          margin,
+          currentY
+        );
+      } else {
+        doc.text(`Document Ref: ${docRef}`, margin, currentY);
+      }
+
+      currentY += 3.6;
+
+      // Only the Grading Scale line under the table (no extra disclaimer paragraph)
+      doc.setFont('times', 'normal');
+      doc.setFontSize(6.8);
+      doc.setTextColor(60, 60, 60);
+      doc.text(`Grading Scale (5.00): ${scaleStr}`, margin, currentY);
+
+      drawMinimalFooter();
+    });
   }
 
   const levelSuffix = targetLevelNum ? `_${targetLevelNum}L` : '_Full_Transcript';

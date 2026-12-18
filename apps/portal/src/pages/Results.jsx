@@ -31,7 +31,8 @@ import {
   batchSaveStudentCourseResults,
   deleteStudentCourseResult,
   getMatchingCoursesForRecord,
-  buildStudentResultsMaps
+  buildStudentResultsMaps,
+  supabase
 } from '@nacos/supabase';
 import {
   scoreToGrade,
@@ -235,10 +236,23 @@ const Results = () => {
       }
     } catch (_) {}
 
+    let channel = null;
+    if (supabase) {
+      try {
+        channel = supabase
+          .channel('portal_results_courses_realtime')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, handleCoursesUpdate)
+          .subscribe();
+      } catch (_) {}
+    }
+
     return () => {
       window.removeEventListener('nacos_courses_updated', handleCoursesUpdate);
       window.removeEventListener('nacos_results_updated', handleResultsUpdate);
       if (bc) bc.close();
+      if (channel && supabase) {
+        try { supabase.removeChannel(channel); } catch (_) {}
+      }
     };
   }, [loadData, queryClient]);
 
@@ -704,7 +718,7 @@ const Results = () => {
       } else {
         setSaveToast({
           type: 'error',
-          message: 'Failed to save results. Please check your network connection.'
+          message: res.error || 'Failed to save results. Please check your network connection.'
         });
       }
     } catch (e) {

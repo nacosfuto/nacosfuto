@@ -21,6 +21,28 @@ import {
 import PortalLayout from '../components/PortalLayout';
 import { supabase } from '@nacos/supabase';
 import { getLocalStudentsDatabase, updateStudentProfile } from '@nacos/supabase/auth';
+
+const NIGERIAN_STATES = [
+  'ABIA', 'ADAMAWA', 'AKWA IBOM', 'ANAMBRA', 'BAUCHI', 'BAYELSA', 'BENUE', 'BORNO',
+  'CROSS RIVER', 'DELTA', 'EBONYI', 'EDO', 'EKITI', 'ENUGU', 'FCT - ABUJA', 'GOMBE',
+  'IMO', 'JIGAWA', 'KADUNA', 'KANO', 'KATSINA', 'KEBBI', 'KOGI', 'KWARA', 'LAGOS',
+  'NASARAWA', 'NIGER', 'OGUN', 'ONDO', 'OSUN', 'OYO', 'PLATEAU', 'RIVERS', 'SOKOTO',
+  'TARABA', 'YOBE', 'ZAMFARA'
+];
+
+const getMaxDobDate = () => {
+  const today = new Date();
+  return `${today.getFullYear() - 15}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+};
+
+const isAtLeast15YearsOld = (dobStr) => {
+  if (!dobStr) return true;
+  const dob = new Date(dobStr);
+  if (Number.isNaN(dob.getTime())) return true;
+  const today = new Date();
+  const cutoff = new Date(today.getFullYear() - 15, today.getMonth(), today.getDate());
+  return dob <= cutoff;
+};
 import { 
   calculateAcademicProgression, 
   getActiveAcademicSession, 
@@ -132,6 +154,10 @@ const formatDatabaseStudent = (dbRecord, fallback = {}) => {
     classOfDisplay: progression.classOfDisplay || `Class of ${graduationYear}`,
     academic_session: cleanSession,
     zone: String(rec.zone || extraMeta.zone || rec.state_of_origin || safeFallback.zone || 'South East'),
+    nationality: String(rec.nationality || extraMeta.nationality || safeFallback.nationality || 'NIGERIAN').toUpperCase(),
+    state_of_origin: String(rec.state_of_origin || extraMeta.state_of_origin || safeFallback.state_of_origin || '').toUpperCase(),
+    date_of_entry: String(rec.date_of_entry || extraMeta.date_of_entry || safeFallback.date_of_entry || (progression.admissionYear ? `${progression.admissionYear}/${Number(progression.admissionYear) + 1}` : '')).trim(),
+    mode_of_entry: String(rec.mode_of_entry || extraMeta.mode_of_entry || safeFallback.mode_of_entry || 'UTME').trim(),
     gender: cleanGender,
     avatar_url: avatar,
     profile_photo_url: avatar,
@@ -186,6 +212,10 @@ const Profile = () => {
       current_level: '100 Level',
       admission_year: 2024,
       zone: 'South East',
+      nationality: 'NIGERIAN',
+      state_of_origin: '',
+      date_of_entry: '',
+      mode_of_entry: 'UTME',
       gender: 'M',
       avatar_url: '',
       profile_photo_url: '',
@@ -201,6 +231,10 @@ const Profile = () => {
     gender: 'M',
     dobFormatted: '',
     dob: '',
+    nationality: 'NIGERIAN',
+    state_of_origin: '',
+    date_of_entry: '',
+    mode_of_entry: 'UTME',
     address: '',
     bio: '',
     zone: 'South East'
@@ -218,6 +252,10 @@ const Profile = () => {
         gender: user.gender || 'M',
         dobFormatted: user.dobFormatted || user.dob || '',
         dob: user.dob || user.dobFormatted || '',
+        nationality: user.nationality || 'NIGERIAN',
+        state_of_origin: user.state_of_origin || '',
+        date_of_entry: user.date_of_entry || '',
+        mode_of_entry: user.mode_of_entry || 'UTME',
         address: user.address || '',
         bio: user.bio || '',
         zone: user.zone || 'South East'
@@ -254,13 +292,24 @@ const Profile = () => {
       // 1. Query Supabase 'profiles' table (authoritative live database)
       if (supabase && (identifier || userId)) {
         try {
-          let query = supabase.from('profiles').select('id, full_name, first_name, middle_name, last_name, surname, email, phone_number, registration_number, matric_number, department, faculty, programme, programme_duration, admission_year, role, is_active, gender, date_of_birth, residential_address, bio, campus_zone, cloudinary_public_id, profile_photo_url, avatar_url, photo_alt, created_at, updated_at');
+          let query = supabase.from('profiles').select('id, full_name, first_name, middle_name, last_name, surname, email, phone_number, registration_number, matric_number, department, faculty, programme, programme_duration, admission_year, role, is_active, gender, date_of_birth, nationality, state_of_origin, date_of_entry, mode_of_entry, residential_address, bio, campus_zone, cloudinary_public_id, profile_photo_url, avatar_url, photo_alt, created_at, updated_at');
           if (userId && /^[0-9a-fA-F-]{36}$/.test(userId)) {
             query = query.or(`id.eq.${userId},registration_number.eq.${identifier}`);
           } else if (identifier) {
             query = query.or(`registration_number.eq.${identifier},email.eq.${identifier.toLowerCase()}`);
           }
-          const { data, error } = await query.maybeSingle();
+          let { data, error } = await query.maybeSingle();
+          if (error && (error.code === '42703' || error.code === 'PGRST204' || error.message?.includes('column'))) {
+            let fallbackQuery = supabase.from('profiles').select('id, full_name, first_name, middle_name, last_name, surname, email, phone_number, registration_number, matric_number, department, faculty, programme, programme_duration, admission_year, role, is_active, gender, date_of_birth, residential_address, bio, campus_zone, cloudinary_public_id, profile_photo_url, avatar_url, photo_alt, created_at, updated_at');
+            if (userId && /^[0-9a-fA-F-]{36}$/.test(userId)) {
+              fallbackQuery = fallbackQuery.or(`id.eq.${userId},registration_number.eq.${identifier}`);
+            } else if (identifier) {
+              fallbackQuery = fallbackQuery.or(`registration_number.eq.${identifier},email.eq.${identifier.toLowerCase()}`);
+            }
+            const fbRes = await fallbackQuery.maybeSingle();
+            data = fbRes.data;
+            error = fbRes.error;
+          }
           if (!error && data) {
             authoritativeRecord = data;
           }
@@ -342,6 +391,10 @@ const Profile = () => {
       gender: user?.gender || 'M',
       dobFormatted: user?.dobFormatted || user?.dob || '',
       dob: user?.dob || user?.dobFormatted || '',
+      nationality: user?.nationality || 'NIGERIAN',
+      state_of_origin: user?.state_of_origin || '',
+      date_of_entry: user?.date_of_entry || '',
+      mode_of_entry: user?.mode_of_entry || 'UTME',
       address: user?.address || '',
       bio: user?.bio || '',
       zone: user?.zone || 'South East'
@@ -359,6 +412,10 @@ const Profile = () => {
         gender: user.gender || 'M',
         dobFormatted: user.dobFormatted || user.dob || '',
         dob: user.dob || user.dobFormatted || '',
+        nationality: user.nationality || 'NIGERIAN',
+        state_of_origin: user.state_of_origin || '',
+        date_of_entry: user.date_of_entry || '',
+        mode_of_entry: user.mode_of_entry || 'UTME',
         address: user.address || '',
         bio: user.bio || '',
         zone: user.zone || 'South East'
@@ -366,13 +423,20 @@ const Profile = () => {
     }
   };
 
-  // Handle Save: Persist specific student profile fields (Gender, Phone, Address, DOB, Bio, Zone, Email)
+  // Handle Save: Persist specific student profile fields
   // Institutional fields (Names, Matric, Institution, Department) remain unmodified
   const handleSave = async (e) => {
     if (e) e.preventDefault();
-    setIsSaving(true);
     setLockedError(null);
     setSaveSuccess(null);
+
+    const dobVal = formData.dobFormatted || formData.dob || '';
+    if (dobVal && !isAtLeast15YearsOld(dobVal)) {
+      setLockedError('Date of Birth invalid: Student must be at least 15 years old.');
+      return;
+    }
+
+    setIsSaving(true);
 
     const pristine = dbUserRef.current || user || {};
     const cleanGender = (String(formData.gender).toUpperCase().startsWith('F') || String(formData.gender).toLowerCase() === 'female') ? 'F' : 'M';
@@ -381,8 +445,12 @@ const Profile = () => {
       gender: cleanGender,
       phone: formData.phone || '',
       phone_number: formData.phone || '',
-      dob: formData.dobFormatted || formData.dob || '',
-      date_of_birth: formData.dobFormatted || formData.dob || '',
+      dob: dobVal,
+      date_of_birth: dobVal,
+      nationality: (formData.nationality || 'NIGERIAN').trim().toUpperCase(),
+      state_of_origin: (formData.state_of_origin || '').trim().toUpperCase(),
+      date_of_entry: (formData.date_of_entry || '').trim(),
+      mode_of_entry: formData.mode_of_entry || 'UTME',
       address: formData.address || '',
       residential_address: formData.address || '',
       bio: formData.bio || '',
@@ -783,13 +851,48 @@ const Profile = () => {
               <div>
                 <label className="text-xs font-semibold text-gray-700 dark:text-green-200 block mb-1.5">Date of Birth</label>
                 <input
-                  type="text"
+                  type="date"
+                  max={getMaxDobDate()}
                   value={isEditing ? (formData.dobFormatted || formData.dob) : (user.dobFormatted || user.dob || '')}
                   disabled={!isEditing}
-                  placeholder="MM/DD/YYYY"
                   onChange={(e) => setFormData(prev => ({ ...prev, dobFormatted: e.target.value, dob: e.target.value }))}
                   className="w-full px-4 py-2.5 text-xs sm:text-sm rounded-lg border border-gray-200 dark:border-[#138601]/40 bg-white dark:bg-[#041801] text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#138601] disabled:bg-gray-50/70 dark:disabled:bg-[#041801]/60 disabled:text-gray-700 dark:disabled:text-gray-200 transition-colors"
                 />
+                {isEditing && (
+                  <p className="mt-1 text-[10px] text-gray-400 dark:text-green-200/60">Student must be at least 15 years old.</p>
+                )}
+              </div>
+
+              {/* Nationality & State of Origin */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 dark:text-green-200 block mb-1.5">Nationality</label>
+                  <input
+                    type="text"
+                    value={isEditing ? formData.nationality : (user.nationality || 'NIGERIAN')}
+                    disabled={!isEditing}
+                    placeholder="NIGERIAN"
+                    onChange={(e) => setFormData(prev => ({ ...prev, nationality: e.target.value.toUpperCase() }))}
+                    className="w-full px-4 py-2.5 text-xs sm:text-sm rounded-lg border border-gray-200 dark:border-[#138601]/40 bg-white dark:bg-[#041801] text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#138601] disabled:bg-gray-50/70 dark:disabled:bg-[#041801]/60 disabled:text-gray-700 dark:disabled:text-gray-200 transition-colors"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 dark:text-green-200 block mb-1.5">State of Origin</label>
+                  <div className="relative">
+                    <select
+                      value={isEditing ? (formData.state_of_origin || '') : (user.state_of_origin || '')}
+                      disabled={!isEditing}
+                      onChange={(e) => setFormData(prev => ({ ...prev, state_of_origin: e.target.value }))}
+                      className="w-full appearance-none px-4 py-2.5 pr-10 text-xs sm:text-sm rounded-lg border border-gray-200 dark:border-[#138601]/40 bg-white dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601] disabled:bg-gray-50/70 dark:disabled:bg-[#041801]/60 disabled:text-gray-700 dark:disabled:text-gray-200 cursor-pointer font-medium"
+                    >
+                      <option value="">Select State</option>
+                      {NIGERIAN_STATES.map((st) => (
+                        <option key={st} value={st}>{st}</option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-gray-400 dark:text-green-300 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
+                </div>
               </div>
 
               {/* Address */}
@@ -896,6 +999,36 @@ const Profile = () => {
                   disabled={true}
                   className="w-full px-4 py-2.5 text-xs sm:text-sm rounded-lg border border-gray-200 dark:border-[#138601]/30 bg-gray-100/80 dark:bg-[#041801]/80 text-gray-600 dark:text-gray-300 cursor-not-allowed select-none"
                 />
+              </div>
+
+              {/* Date of Entry & Mode of Entry */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 dark:text-green-200 block mb-1.5">Date of Entry</label>
+                  <input
+                    type="text"
+                    value={isEditing ? formData.date_of_entry : (user.date_of_entry || '')}
+                    disabled={!isEditing}
+                    placeholder="e.g. 2024/2025"
+                    onChange={(e) => setFormData(prev => ({ ...prev, date_of_entry: e.target.value }))}
+                    className="w-full px-4 py-2.5 text-xs sm:text-sm rounded-lg border border-gray-200 dark:border-[#138601]/40 bg-white dark:bg-[#041801] text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#138601] disabled:bg-gray-50/70 dark:disabled:bg-[#041801]/60 disabled:text-gray-700 dark:disabled:text-gray-200 transition-colors"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 dark:text-green-200 block mb-1.5">Mode of Entry</label>
+                  <div className="relative">
+                    <select
+                      value={isEditing ? (formData.mode_of_entry || 'UTME') : (user.mode_of_entry || 'UTME')}
+                      disabled={!isEditing}
+                      onChange={(e) => setFormData(prev => ({ ...prev, mode_of_entry: e.target.value }))}
+                      className="w-full appearance-none px-4 py-2.5 pr-10 text-xs sm:text-sm rounded-lg border border-gray-200 dark:border-[#138601]/40 bg-white dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601] disabled:bg-gray-50/70 dark:disabled:bg-[#041801]/60 disabled:text-gray-700 dark:disabled:text-gray-200 cursor-pointer font-medium"
+                    >
+                      <option value="UTME">UTME</option>
+                      <option value="Direct Entry">Direct Entry</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-gray-400 dark:text-green-300 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
+                </div>
               </div>
 
               {/* Geopolitical Zone / Origin - EDITABLE by student */}

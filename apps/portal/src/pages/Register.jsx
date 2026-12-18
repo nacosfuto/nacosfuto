@@ -31,34 +31,80 @@ import {
   submitAccountRecoveryRequest
 } from '@nacos/supabase';
 
+const NIGERIAN_STATES = [
+  'ABIA', 'ADAMAWA', 'AKWA IBOM', 'ANAMBRA', 'BAUCHI', 'BAYELSA', 'BENUE', 'BORNO',
+  'CROSS RIVER', 'DELTA', 'EBONYI', 'EDO', 'EKITI', 'ENUGU', 'FCT - ABUJA', 'GOMBE',
+  'IMO', 'JIGAWA', 'KADUNA', 'KANO', 'KATSINA', 'KEBBI', 'KOGI', 'KWARA', 'LAGOS',
+  'NASARAWA', 'NIGER', 'OGUN', 'ONDO', 'OSUN', 'OYO', 'PLATEAU', 'RIVERS', 'SOKOTO',
+  'TARABA', 'YOBE', 'ZAMFARA'
+];
+
+const getMaxDobDate = () => {
+  const today = new Date();
+  const y = today.getFullYear() - 15;
+  const m = String(today.getMonth() + 1).padStart(2, '0');
+  const d = String(today.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+const isAtLeast15YearsOld = (dobStr) => {
+  if (!dobStr) return false;
+  const dob = new Date(dobStr);
+  if (Number.isNaN(dob.getTime())) return false;
+  const today = new Date();
+  const cutoff = new Date(today.getFullYear() - 15, today.getMonth(), today.getDate());
+  return dob <= cutoff;
+};
+
+const deriveEntrySessionFromReg = (reg, admissionYear) => {
+  if (admissionYear && /^\d{4}$/.test(String(admissionYear))) {
+    const yr = parseInt(admissionYear, 10);
+    return `${yr}/${yr + 1}`;
+  }
+  const match = String(reg || '').trim().match(/^(20\d{2})/);
+  if (match) {
+    const yr = parseInt(match[1], 10);
+    return `${yr}/${yr + 1}`;
+  }
+  return '';
+};
+
 const Register = () => {
   const navigate = useNavigate();
-  // Steps: 1=Student ID Check, 2=Name Verification, 3=OTP Verification, 4=Password Creation
+  // Steps: 1=Student ID Check, 2=Profile Details, 3=Legal Identity, 4=OTP Verification, 5=Password Creation
   const [step, setStep] = useState(1);
-  const totalSteps = 4;
+  const totalSteps = 5;
+  const maxDobDate = getMaxDobDate();
 
   // Step 1 State: Registration Lookup
   const [regNumber, setRegNumber] = useState('');
   const [step1Token, setStep1Token] = useState('');
 
-  // Step 2 State: Name & Email Verification
+  // Step 2 State: Compulsory Profile & Transcript Particulars
+  const [gender, setGender] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
+  const [stateOfOrigin, setStateOfOrigin] = useState('');
+  const [nationality, setNationality] = useState('NIGERIAN');
+  const [dateOfEntry, setDateOfEntry] = useState('');
+  const [modeOfEntry, setModeOfEntry] = useState('');
+
+  // Step 3 State: Name & Email Verification
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [middleName, setMiddleName] = useState('');
   const [email, setEmail] = useState('');
-  const [gender, setGender] = useState('M');
   const [requiresEmail, setRequiresEmail] = useState(false);
   const [step2Token, setStep2Token] = useState('');
   const [availableChannels, setAvailableChannels] = useState([]);
   const [selectedChannel, setSelectedChannel] = useState('email');
   const [noVerifiedContact, setNoVerifiedContact] = useState(false);
 
-  // Step 3 State: OTP Code
+  // Step 4 State: OTP Code
   const [otpCode, setOtpCode] = useState('');
   const [maskedDestination, setMaskedDestination] = useState('');
   const [authorizationToken, setAuthorizationToken] = useState('');
 
-  // Step 4 State: Password Creation
+  // Step 5 State: Password Creation
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -119,6 +165,10 @@ const Register = () => {
       const res = await studentSignupStep1(cleanReg);
       if (res.success && res.step1Token) {
         setStep1Token(res.step1Token);
+        const derivedEntry = deriveEntrySessionFromReg(cleanReg, res.admissionYear);
+        if (derivedEntry && !dateOfEntry) {
+          setDateOfEntry(derivedEntry);
+        }
         setStep(2);
       } else if (res.registered) {
         setError(res.message || 'This registration number is already registered. Please sign in or use Forgot Password.');
@@ -133,7 +183,46 @@ const Register = () => {
   };
 
   // =========================================================================
-  // STEP 2: NAME VERIFICATION & TRUSTED CONTACT DISCOVERY
+  // STEP 2: COMPULSORY PROFILE & TRANSCRIPT DETAILS
+  // =========================================================================
+  const handleProfileStepSubmit = (e) => {
+    e.preventDefault();
+    setError('');
+
+    if (!gender) {
+      setError('Please select your gender.');
+      return;
+    }
+    if (!dateOfBirth) {
+      setError('Please select your date of birth.');
+      return;
+    }
+    if (!isAtLeast15YearsOld(dateOfBirth)) {
+      setError('You must be at least 15 years old. Please select a valid date of birth.');
+      return;
+    }
+    if (!nationality.trim()) {
+      setError('Nationality is required.');
+      return;
+    }
+    if (!stateOfOrigin) {
+      setError('Please select your State of Origin.');
+      return;
+    }
+    if (!dateOfEntry.trim()) {
+      setError('Date of Entry (Admission Session/Year) is required.');
+      return;
+    }
+    if (!modeOfEntry) {
+      setError('Please select your Mode of Entry (UTME or Direct Entry).');
+      return;
+    }
+
+    setStep(3);
+  };
+
+  // =========================================================================
+  // STEP 3: NAME VERIFICATION & TRUSTED CONTACT DISCOVERY
   // =========================================================================
   const handleStep2Submit = async (e) => {
     e.preventDefault();
@@ -159,7 +248,7 @@ const Register = () => {
         setAvailableChannels(res.channels || []);
         const defaultChannel = res.channels?.[0]?.type || 'email';
         setSelectedChannel(defaultChannel);
-        setStep(3);
+        setStep(4);
 
         // Automatically dispatch OTP for the selected channel
         await triggerSendOtp(res.step2Token, defaultChannel);
@@ -238,7 +327,7 @@ const Register = () => {
 
       if (res.success && res.authorizationToken) {
         setAuthorizationToken(res.authorizationToken);
-        setStep(4);
+        setStep(5);
       } else {
         setError(res.error || 'Invalid verification code. Please check and try again.');
       }
@@ -276,7 +365,12 @@ const Register = () => {
       const res = await completeStudentSignup({
         authorizationToken,
         password,
-        gender: gender || 'M'
+        gender: gender || 'M',
+        dateOfBirth,
+        stateOfOrigin,
+        nationality: nationality.trim(),
+        dateOfEntry: dateOfEntry.trim(),
+        modeOfEntry
       });
 
       if (res.success) {
@@ -326,9 +420,10 @@ const Register = () => {
   const getStepTitle = () => {
     switch (step) {
       case 1: return '1. Registration Number';
-      case 2: return '2. Legal Identity';
-      case 3: return '3. Account Ownership';
-      case 4: return '4. Password Setup';
+      case 2: return '2. Profile Details';
+      case 3: return '3. Legal Identity';
+      case 4: return '4. Account Ownership';
+      case 5: return '5. Password Setup';
       default: return '';
     }
   };
@@ -387,9 +482,10 @@ const Register = () => {
 
               <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
                 {step === 1 && 'Find Your Official Student Record'}
-                {step === 2 && 'Verify Your Legal Identity'}
-                {step === 3 && 'Verify Account Ownership'}
-                {step === 4 && 'Create Your Portal Password'}
+                {step === 2 && 'Complete Your Profile Particulars'}
+                {step === 3 && 'Verify Your Legal Identity'}
+                {step === 4 && 'Verify Account Ownership'}
+                {step === 5 && 'Create Your Portal Password'}
               </h1>
               <p className="mt-1 text-xs sm:text-sm text-gray-600">
                 Already have an activated account?{' '}
@@ -580,9 +676,152 @@ const Register = () => {
           )}
 
           {/* ================================================================= */}
-          {/* STEP 2 FORM: NAME VERIFICATION                                   */}
+          {/* STEP 2 FORM: COMPULSORY PROFILE & TRANSCRIPT DETAILS            */}
           {/* ================================================================= */}
           {step === 2 && !isSuccess && !noVerifiedContact && !accountRecovered && (
+            <form onSubmit={handleProfileStepSubmit} className="space-y-4">
+              <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 text-xs text-gray-600">
+                <span className="font-semibold text-gray-800">Registration Number:</span>{' '}
+                <span className="font-mono text-[#138601] font-bold">{regNumber}</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label htmlFor="onboardGender" className="block text-xs font-semibold text-gray-700 mb-1.5 uppercase tracking-wider">
+                    Sex / Gender <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <select
+                      id="onboardGender"
+                      required
+                      value={gender}
+                      onChange={(e) => setGender(e.target.value)}
+                      className="w-full appearance-none px-3.5 py-2.5 pr-9 text-sm rounded bg-white text-gray-900 border border-gray-300 focus:outline-none focus:border-[#138601] focus:ring-1 focus:ring-[#138601] cursor-pointer"
+                    >
+                      <option value="">Select Sex</option>
+                      <option value="M">Male (M)</option>
+                      <option value="F">Female (F)</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="onboardDob" className="block text-xs font-semibold text-gray-700 mb-1.5 uppercase tracking-wider">
+                    Date of Birth <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="onboardDob"
+                    type="date"
+                    required
+                    max={maxDobDate}
+                    value={dateOfBirth}
+                    onChange={(e) => setDateOfBirth(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-sm rounded bg-white text-gray-900 border border-gray-300 focus:outline-none focus:border-[#138601] focus:ring-1 focus:ring-[#138601]"
+                  />
+                  <p className="mt-1 text-[10px] text-gray-500">Must be at least 15 years old.</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label htmlFor="onboardNationality" className="block text-xs font-semibold text-gray-700 mb-1.5 uppercase tracking-wider">
+                    Nationality <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="onboardNationality"
+                    type="text"
+                    required
+                    placeholder="e.g. NIGERIAN"
+                    value={nationality}
+                    onChange={(e) => setNationality(e.target.value.toUpperCase())}
+                    className="w-full px-3.5 py-2.5 text-sm rounded bg-white text-gray-900 border border-gray-300 focus:outline-none focus:border-[#138601] focus:ring-1 focus:ring-[#138601]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="onboardState" className="block text-xs font-semibold text-gray-700 mb-1.5 uppercase tracking-wider">
+                    State of Origin <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <select
+                      id="onboardState"
+                      required
+                      value={stateOfOrigin}
+                      onChange={(e) => setStateOfOrigin(e.target.value)}
+                      className="w-full appearance-none px-3.5 py-2.5 pr-9 text-sm rounded bg-white text-gray-900 border border-gray-300 focus:outline-none focus:border-[#138601] focus:ring-1 focus:ring-[#138601] cursor-pointer"
+                    >
+                      <option value="">Select State</option>
+                      {NIGERIAN_STATES.map((st) => (
+                        <option key={st} value={st}>{st}</option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label htmlFor="onboardDateOfEntry" className="block text-xs font-semibold text-gray-700 mb-1.5 uppercase tracking-wider">
+                    Date of Entry <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="onboardDateOfEntry"
+                    type="text"
+                    required
+                    placeholder="e.g. 2024/2025"
+                    value={dateOfEntry}
+                    onChange={(e) => setDateOfEntry(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-sm rounded bg-white text-gray-900 border border-gray-300 focus:outline-none focus:border-[#138601] focus:ring-1 focus:ring-[#138601]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="onboardModeOfEntry" className="block text-xs font-semibold text-gray-700 mb-1.5 uppercase tracking-wider">
+                    Mode of Entry <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <select
+                      id="onboardModeOfEntry"
+                      required
+                      value={modeOfEntry}
+                      onChange={(e) => setModeOfEntry(e.target.value)}
+                      className="w-full appearance-none px-3.5 py-2.5 pr-9 text-sm rounded bg-white text-gray-900 border border-gray-300 focus:outline-none focus:border-[#138601] focus:ring-1 focus:ring-[#138601] cursor-pointer"
+                    >
+                      <option value="">Select Mode</option>
+                      <option value="UTME">UTME</option>
+                      <option value="Direct Entry">Direct Entry</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="px-4 py-2.5 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-100 flex items-center gap-1.5 transition"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Back</span>
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 px-4 rounded bg-[#138601] text-white text-sm font-semibold hover:bg-[#0f6a01] focus:outline-none focus:ring-2 focus:ring-[#138601] focus:ring-offset-2 transition-all flex items-center justify-center gap-2"
+                >
+                  <span>Continue to Identity Verification</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* ================================================================= */}
+          {/* STEP 3 FORM: NAME VERIFICATION                                   */}
+          {/* ================================================================= */}
+          {step === 3 && !isSuccess && !noVerifiedContact && !accountRecovered && (
             <form onSubmit={handleStep2Submit} className="space-y-4">
               <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 text-xs text-gray-600">
                 <span className="font-semibold text-gray-800">Registration Number:</span>{' '}
@@ -663,33 +902,10 @@ const Register = () => {
                 </p>
               </div>
 
-              <div>
-                <label htmlFor="studentGender" className="block text-xs font-semibold text-gray-700 mb-1.5 uppercase tracking-wider">
-                  Gender <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <select
-                    id="studentGender"
-                    name="studentGender"
-                    required
-                    value={gender}
-                    onChange={(e) => setGender(e.target.value)}
-                    className="w-full appearance-none px-4 py-2.5 pr-10 text-sm rounded bg-white text-gray-900 border border-gray-300 focus:outline-none focus:border-[#138601] focus:ring-1 focus:ring-[#138601] transition-all cursor-pointer font-medium"
-                  >
-                    <option value="M">Male (M)</option>
-                    <option value="F">Female (F)</option>
-                  </select>
-                  <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-                <p className="mt-1 text-[11px] text-gray-500">
-                  Select your gender. This will be configured as the authoritative default on your student profile.
-                </p>
-              </div>
-
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setStep(1)}
+                  onClick={() => setStep(3)}
                   className="px-4 py-2.5 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-100 flex items-center gap-1.5 transition"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -717,9 +933,9 @@ const Register = () => {
           )}
 
           {/* ================================================================= */}
-          {/* STEP 3 FORM: OTP VERIFICATION                                    */}
+          {/* STEP 4 FORM: OTP VERIFICATION                                    */}
           {/* ================================================================= */}
-          {step === 3 && !isSuccess && !noVerifiedContact && !accountRecovered && (
+          {step === 4 && !isSuccess && !noVerifiedContact && !accountRecovered && (
             <form onSubmit={handleStep3Submit} className="space-y-4">
               
               {/* Channel Selector if multiple channels exist */}
@@ -800,7 +1016,7 @@ const Register = () => {
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setStep(2)}
+                  onClick={() => setStep(3)}
                   className="px-4 py-2.5 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-100 flex items-center gap-1.5 transition"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -828,9 +1044,9 @@ const Register = () => {
           )}
 
           {/* ================================================================= */}
-          {/* STEP 4 FORM: PASSWORD SETUP                                      */}
+          {/* STEP 5 FORM: PASSWORD SETUP                                      */}
           {/* ================================================================= */}
-          {step === 4 && !isSuccess && !noVerifiedContact && !accountRecovered && (
+          {step === 5 && !isSuccess && !noVerifiedContact && !accountRecovered && (
             <form onSubmit={handleStep4Submit} className="space-y-4">
               <div className="p-3 rounded-lg bg-green-50 border border-green-200 text-xs text-green-900 flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-[#138601] shrink-0" />

@@ -88,12 +88,30 @@ export async function verifyStudentOtp({ stepToken, otpCode, purpose = 'SIGNUP' 
  * @param {{ authorizationToken: string, password: string, gender?: string }} params 
  * @returns {Promise<{ success: boolean, user?: object, error?: string, message?: string }>}
  */
-export async function completeStudentSignup({ authorizationToken, password, gender }) {
+export async function completeStudentSignup({
+  authorizationToken,
+  password,
+  gender,
+  dateOfBirth,
+  stateOfOrigin,
+  nationality,
+  dateOfEntry,
+  modeOfEntry
+}) {
   try {
     const res = await fetch('/api/auth/student/complete-signup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ authorizationToken, password, gender })
+      body: JSON.stringify({
+        authorizationToken,
+        password,
+        gender,
+        dateOfBirth,
+        stateOfOrigin,
+        nationality,
+        dateOfEntry,
+        modeOfEntry
+      })
     });
     const data = await res.json();
     if (data.success && data.user) {
