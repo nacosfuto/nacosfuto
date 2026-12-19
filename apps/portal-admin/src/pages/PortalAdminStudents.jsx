@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import PortalAdminLayout from '../components/PortalAdminLayout';
-import StudentProfileModal from '../components/StudentProfileModal';
 import { 
   Users, 
   Search, 
@@ -76,6 +75,7 @@ import {
 import { getPortalAdminSession, canAccessLevel, getAccessibleLevels } from '@nacos/auth';
 
 const AdminStudents = () => {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get('tab') === 'accounts' ? 'accounts' : 'roster';
 
@@ -281,7 +281,7 @@ const AdminStudents = () => {
     setTimeout(() => setFeedback({ message: '', type: '' }), 4000);
   };
 
-  // Merge roster row with matching active account record (if registered) and open profile modal
+  // Merge roster row with matching active account record (if registered) and navigate to full profile page
   const handleViewStudent = (student) => {
     if (!student) return;
     const targetReg = String(student.registration_number || student.matric_number || '').trim().toUpperCase();
@@ -291,11 +291,11 @@ const AdminStudents = () => {
       const accEmail = String(acc.email || '').trim().toLowerCase();
       return (targetReg && accReg === targetReg) || (targetEmail && accEmail === targetEmail);
     });
-    setSelectedStudent(
-      matchedAccount
-        ? { ...student, ...matchedAccount, _hasProfileAccount: true }
-        : { ...student }
-    );
+    const merged = matchedAccount
+      ? { ...student, ...matchedAccount, _hasProfileAccount: true }
+      : { ...student };
+    const routeId = encodeURIComponent(merged.registration_number || merged.matric_number || merged.id || merged.email || 'student');
+    navigate(`/students/${routeId}`, { state: { student: merged } });
   };
 
   // Real-time calculation for Add Modal
@@ -2087,19 +2087,7 @@ const AdminStudents = () => {
           </div>
         )}
 
-        {/* =========================================================================
-            MODAL 5: STUDENT FULL PROFILE VIEW
-            ========================================================================= */}
-        <StudentProfileModal
-          isOpen={Boolean(selectedStudent && !isResetPasswordModalOpen)}
-          student={selectedStudent}
-          onClose={() => setSelectedStudent(null)}
-          onEdit={(profileData) => {
-            setSelectedStudent(null);
-            setEditStudentData({ ...profileData });
-            setIsEditModalOpen(true);
-          }}
-        />
+        {/* Student profile now opens on its dedicated page: /students/:identifier */}
 
         {/* =========================================================================
             MODAL 6: PERMANENT USER DELETION FROM DATABASE

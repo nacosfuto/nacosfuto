@@ -25,7 +25,8 @@ import {
   Plus,
   ChevronDown,
   X,
-  ArrowLeft
+  ArrowLeft,
+  ArrowLeftRight
 } from 'lucide-react';
 import { getProgressiveLevels } from './Dues';
 import { 
@@ -2291,82 +2292,45 @@ const IdCard = ({ viewMode = false }) => {
                 </div>
               </div>
             ) : (
-              /* TWO-SIDED ID CARD GENERATED STUDIO VIEW */
+              /* OFFICIAL STUDENT ID CARD STUDIO VIEW */
               <div className="space-y-6">
                 <div id="nacos-id-card-stage" className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-[#083002] border border-gray-200/80 dark:border-[#138601]/30 shadow-xs space-y-5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 dark:border-[#138601]/20 pb-4">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-base font-bold text-gray-900 dark:text-white">
-                          Official Student Identity Card (Two-Sided)
-                        </h3>
-                        <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300">
-                          Active
-                        </span>
-                      </div>
-                      <p className="text-xs text-gray-500 dark:text-green-200/70 mt-0.5">
-                        Official NACOS FUTO double-sided identity card. Tap Front or Back to inspect each side.
-                      </p>
+                  <div className="flex flex-col items-center text-center gap-3 border-b border-gray-100 dark:border-[#138601]/20 pb-4">
+                    <div className="flex items-center justify-center gap-2">
+                      <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white">
+                        Official Student Identity Card
+                      </h3>
+                      <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300">
+                        Active
+                      </span>
                     </div>
 
-                    {/* Front / Back Toggle Buttons & Action Controls */}
-                    <div className="flex flex-wrap items-center gap-2">
+                    {/* Aligned Action Controls: Change Photo + Switch Front/Back */}
+                    <div className="flex items-center justify-center gap-2.5">
                       <button
                         type="button"
                         onClick={() => setIsChangingPhoto(true)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-700 dark:text-green-200 bg-gray-100 dark:bg-[#041801] hover:bg-gray-200 dark:hover:bg-[#138601]/20 border border-gray-200/80 dark:border-[#138601]/30 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 dark:text-green-200 bg-gray-100 dark:bg-[#041801] hover:bg-gray-200 dark:hover:bg-[#138601]/20 border border-gray-200/80 dark:border-[#138601]/30 transition-colors cursor-pointer"
                         title="Change ID Card Photograph"
                       >
                         <Camera className="w-3.5 h-3.5 text-[#138601] dark:text-[#4bd043]" />
                         <span>Change Photo</span>
                       </button>
 
-                      <div className="inline-flex p-1 rounded-xl bg-gray-100 dark:bg-[#041801] border border-gray-200/80 dark:border-[#138601]/30">
-                        <button
-                          type="button"
-                          onClick={() => setCurrentSide('front')}
-                          className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${currentSide === 'front'
-                              ? 'bg-[#138601] text-white shadow-xs'
-                              : 'text-gray-600 dark:text-green-200/70 hover:text-black dark:hover:text-white'
-                            }`}
-                        >
-                          Front Side
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setCurrentSide('back')}
-                          className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${currentSide === 'back'
-                              ? 'bg-[#138601] text-white shadow-xs'
-                              : 'text-gray-600 dark:text-green-200/70 hover:text-black dark:hover:text-white'
-                            }`}
-                        >
-                          Back Side
-                        </button>
-                      </div>
-
                       <button
                         type="button"
                         onClick={() => setCurrentSide(prev => prev === 'front' ? 'back' : 'front')}
-                        className="p-2 rounded-xl bg-gray-100 dark:bg-[#041801] hover:bg-gray-200 dark:hover:bg-[#138601]/20 text-gray-700 dark:text-green-200 border border-gray-200/80 dark:border-[#138601]/30 transition-colors cursor-pointer"
-                        title="Flip Card"
+                        className="inline-flex items-center justify-center p-2 rounded-xl bg-gray-100 dark:bg-[#041801] hover:bg-gray-200 dark:hover:bg-[#138601]/20 text-[#138601] dark:text-[#4bd043] border border-gray-200/80 dark:border-[#138601]/30 transition-colors cursor-pointer"
+                        title={currentSide === 'front' ? 'Switch to Back Side' : 'Switch to Front Side'}
+                        aria-label={currentSide === 'front' ? 'Switch to Back Side' : 'Switch to Front Side'}
                       >
-                        <RotateCcw className="w-4 h-4" />
+                        <ArrowLeftRight className="w-4 h-4" />
                       </button>
-
-                      <a
-                        href={`/verify/id/${encodeURIComponent(application?.id_card_number || application?.application_number || student?.registration_number || student?.matric || 'NACOS')}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-gray-700 dark:text-green-200 bg-gray-100 dark:bg-[#041801] hover:bg-gray-200 border border-gray-200/80 dark:border-[#138601]/30 transition-colors"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Verify</span>
-                      </a>
                     </div>
                   </div>
 
                   {/* Card Sides Preview Area (Portrait CR-80 Card: 662 × 1075 px) */}
-                  <div className="flex justify-center items-center py-4">
+                  <div className="flex justify-center items-center py-2">
                     <div className="max-w-xs sm:max-w-sm w-full rounded-2xl overflow-hidden shadow-2xl border-2 border-[#138601]/50 bg-[#083002]">
 
                       {/* FRONT SIDE */}
@@ -2393,71 +2357,19 @@ const IdCard = ({ viewMode = false }) => {
 
                   {/* Side indicator badge */}
                   <div className="text-center text-xs font-semibold text-gray-500 dark:text-green-200/70">
-                    Viewing: <span className="text-[#138601] dark:text-[#4bd043] uppercase font-bold">{currentSide} of official card</span>
+                    Viewing: <span className="text-[#138601] dark:text-[#4bd043] uppercase font-bold">{currentSide}</span>
                   </div>
 
-                  {/* Download Buttons Bar */}
-                  <div className="flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-gray-100 dark:border-[#138601]/20">
-                    <button
-                      type="button"
-                      onClick={() => handleDownloadImage('front')}
-                      className="px-4 py-2.5 min-h-[40px] text-xs font-semibold text-gray-800 dark:text-white bg-gray-100 dark:bg-[#041801] hover:bg-gray-200 dark:hover:bg-black rounded-xl transition-colors cursor-pointer inline-flex items-center gap-1.5"
-                    >
-                      <Download className="w-3.5 h-3.5 text-[#138601] dark:text-[#4bd043]" />
-                      <span>Front (PNG)</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDownloadImage('back')}
-                      className="px-4 py-2.5 min-h-[40px] text-xs font-semibold text-gray-800 dark:text-white bg-gray-100 dark:bg-[#041801] hover:bg-gray-200 dark:hover:bg-black rounded-xl transition-colors cursor-pointer inline-flex items-center gap-1.5"
-                    >
-                      <Download className="w-3.5 h-3.5 text-[#138601] dark:text-[#4bd043]" />
-                      <span>Back (PNG)</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDownloadImage('both')}
-                      className="px-4 py-2.5 min-h-[40px] text-xs font-semibold text-gray-800 dark:text-white bg-gray-100 dark:bg-[#041801] hover:bg-gray-200 dark:hover:bg-black rounded-xl transition-colors cursor-pointer inline-flex items-center gap-1.5"
-                    >
-                      <Download className="w-3.5 h-3.5 text-[#138601] dark:text-[#4bd043]" />
-                      <span>Both Sides (PNG)</span>
-                    </button>
-
+                  {/* Single Download Button (ZIP bundle) */}
+                  <div className="flex justify-center pt-4 border-t border-gray-100 dark:border-[#138601]/20">
                     <button
                       type="button"
                       onClick={handleDownloadZip}
-                      className="px-4 py-2.5 min-h-[40px] text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-xl transition-colors cursor-pointer inline-flex items-center gap-1.5"
-                      title="Download Front & Back as ZIP Archive"
+                      className="px-8 py-2.5 min-h-[42px] text-xs sm:text-sm font-semibold text-white bg-[#138601] hover:bg-[#0f6c01] rounded-xl shadow-xs transition-colors cursor-pointer inline-flex items-center gap-2"
+                      title="Download ID Card (Front & Back ZIP)"
                     >
-                      <Download className="w-3.5 h-3.5 text-[#138601] dark:text-[#4bd043]" />
-                      <span>Download Bundle (ZIP)</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleOpenReceipt(selectedObligation?.payment || {
-                        receiptNo: selectedObligation?.receiptNo,
-                        transactionId: selectedObligation?.transactionId,
-                        amount: selectedObligation?.amount,
-                        level: selectedObligation?.level,
-                        session: selectedObligation?.session,
-                        date: selectedObligation?.date
-                      })}
-                      className="px-5 py-2.5 min-h-[40px] text-xs font-semibold text-[#0e8040] hover:text-[#0b6a34] bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-xl transition-colors cursor-pointer inline-flex items-center gap-1.5"
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>Receipt ({selectedObligation?.level || 'Card'})</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleDownloadPdf}
-                      className="px-6 py-2.5 min-h-[40px] text-xs font-semibold text-white bg-[#138601] hover:bg-[#0f6c01] rounded-xl shadow-xs transition-colors cursor-pointer inline-flex items-center gap-2"
-                    >
-                      <Printer className="w-4 h-4" />
-                      <span>Print / Two-Sided PDF</span>
+                      <Download className="w-4 h-4" />
+                      <span>Download</span>
                     </button>
                   </div>
                 </div>

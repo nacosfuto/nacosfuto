@@ -6,6 +6,7 @@ import { NacosAnimationProvider, PageTransition } from '@nacos/animations';
 import PortalAdminLogin from './pages/PortalAdminLogin';
 const PortalAdminDashboard = React.lazy(() => import('./pages/PortalAdminDashboard'));
 const PortalAdminStudents = React.lazy(() => import('./pages/PortalAdminStudents'));
+const PortalAdminStudentProfile = React.lazy(() => import('./pages/PortalAdminStudentProfile'));
 const PortalAdminDues = React.lazy(() => import('./pages/PortalAdminDues'));
 const PortalAdminIdCards = React.lazy(() => import('./pages/PortalAdminIdCards'));
 const PortalAdminResources = React.lazy(() => import('./pages/PortalAdminResources'));
@@ -142,6 +143,14 @@ function App() {
             element={
               <PortalAdminProtectedRoute requiredPermission="student_portal.students">
                 <PortalAdminStudents />
+              </PortalAdminProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/students/:identifier" 
+            element={
+              <PortalAdminProtectedRoute requiredPermission="student_portal.students">
+                <PortalAdminStudentProfile />
               </PortalAdminProtectedRoute>
             } 
           />
