@@ -83,6 +83,7 @@ const Resources = ({ isPreviewPage = false }) => {
   const [targetResource, setTargetResource] = useState(null);
   const [targetFolderLabel, setTargetFolderLabel] = useState('');
   const [isInsideFolder, setIsInsideFolder] = useState(false);
+  const [matchingFolderCount, setMatchingFolderCount] = useState(0);
   const [folderResetSignal, setFolderResetSignal] = useState(0);
   const [activePreviewResource, setActivePreviewResource] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -769,33 +770,30 @@ const Resources = ({ isPreviewPage = false }) => {
           </div>
         )}
 
-        {/* ─── 1. Course Folders First (Protected: Sign-in required to open) ─── */}
+        {/* ─── Unified File Manager Grid: Folders First, Documents Flow Directly After ─── */}
         <CourseFoldersSection
           levelSlug={levelSlug}
           semesterSlug={semesterSlug}
           selectedLevel={selectedLevel}
           selectedSemester={selectedSemester}
+          searchQuery={debouncedSearch}
           isLoggedIn={isUserLoggedIn}
           onRequireAuth={handleRequireFolderAuth}
           onDrillStateChange={setIsInsideFolder}
+          onFolderMatchCountChange={setMatchingFolderCount}
           onToast={(msg, type) => showToast(msg, type)}
-        />
-
-        {/* ─── 2. Individual Uploaded Materials Grid (hidden when drilled inside a folder) ─── */}
-        {!isInsideFolder && (isLoading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="rounded-2xl bg-gray-100/70 dark:bg-white/[0.06] border border-gray-200/70 dark:border-white/[0.08] p-3.5 space-y-3 animate-pulse">
+        >
+          {isLoading ? (
+            [1, 2, 3, 4].map((i) => (
+              <div key={`skeleton-${i}`} className="rounded-2xl bg-gray-100/70 dark:bg-white/[0.06] border border-gray-200/70 dark:border-white/[0.08] p-3.5 space-y-3 animate-pulse">
                 <div className="w-12 h-14 mx-auto bg-gray-200 dark:bg-white/10 rounded-lg" />
                 <div className="h-3.5 bg-gray-200 dark:bg-white/10 rounded w-4/5 mx-auto" />
                 <div className="h-3 bg-gray-200 dark:bg-white/10 rounded w-1/2 mx-auto" />
                 <div className="h-8 bg-gray-200 dark:bg-white/10 rounded-lg w-full" />
               </div>
-            ))}
-          </div>
-        ) : resources.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-            {resources.map((resource) => {
+            ))
+          ) : (
+            resources.map((resource) => {
               const ext = String(resource.file_extension || '').toLowerCase();
               const type = String(resource.resource_type || resource.category?.name || '').toLowerCase();
               const isVideo = type.includes('video') || ext === 'mp4' || ext === 'mkv';
@@ -811,6 +809,15 @@ const Resources = ({ isPreviewPage = false }) => {
                     : 'bg-red-500/15 text-red-600 dark:text-red-300 border-red-400/30';
 
               const extLabel = (resource.file_extension || (isVideo ? 'MP4' : 'PDF')).toUpperCase();
+
+              const rawSem = String(resource.semester || '').toLowerCase();
+              const isFirstSem = rawSem.includes('first') || rawSem.includes('1st') || rawSem.includes('harmattan');
+              const isSecondSem = rawSem.includes('second') || rawSem.includes('2nd') || rawSem.includes('rain');
+              const semLabel = isFirstSem ? '1st Sem' : isSecondSem ? '2nd Sem' : null;
+              const semPillClass = isFirstSem
+                ? 'bg-sky-500/12 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300 border-sky-400/30'
+                : 'bg-amber-500/12 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 border-amber-400/30';
+              const shortLevel = resource.level ? `${String(resource.level).replace(/\s*Level/i, '').trim()}L` : null;
 
               return (
                 <div
@@ -844,12 +851,26 @@ const Resources = ({ isPreviewPage = false }) => {
                     <p className="mt-1 text-[10px] sm:text-[11px] text-gray-500 dark:text-gray-400 truncate max-w-full">
                       {[
                         resource.course_code || null,
-                        resource.level ? `${resource.level.replace(' Level', '')}L` : null,
                         formatFileSize(resource.file_size)
                       ]
                         .filter(Boolean)
                         .join(' • ')}
                     </p>
+
+                    {(shortLevel || semLabel) && (
+                      <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1">
+                        {shortLevel && (
+                          <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-gray-200/80 dark:bg-white/10 text-gray-700 dark:text-gray-200 leading-none">
+                            {shortLevel}
+                          </span>
+                        )}
+                        {semLabel && (
+                          <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold border leading-none ${semPillClass}`}>
+                            {semLabel}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </button>
 
                   {/* Compact File Actions */}
@@ -877,10 +898,13 @@ const Resources = ({ isPreviewPage = false }) => {
                   </div>
                 </div>
               );
-            })}
-          </div>
-        ) : (
-          <div className="text-center py-16 px-4 bg-white dark:bg-[#083002] rounded border border-dashed border-gray-300 dark:border-[#138601]/30">
+            })
+          )}
+        </CourseFoldersSection>
+
+        {/* Empty state when no folders or individual resources match */}
+        {!isInsideFolder && !isLoading && resources.length === 0 && matchingFolderCount === 0 && (
+          <div className="text-center py-12 px-4 bg-white dark:bg-[#083002] rounded-2xl border border-dashed border-gray-300 dark:border-[#138601]/30">
             <FiSearch className="mx-auto text-4xl text-gray-400 dark:text-gray-500 mb-3" />
             <h3 className="text-base font-bold text-gray-800 dark:text-white">No academic resources found</h3>
             <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 mt-1 max-w-md mx-auto leading-relaxed">
@@ -893,7 +917,7 @@ const Resources = ({ isPreviewPage = false }) => {
               Reset All Filters
             </button>
           </div>
-        ))}
+        )}
 
         {/* ─── Community Contribution Callout Banner (Before Footer) ─── */}
         <section className="pt-8 pb-4">

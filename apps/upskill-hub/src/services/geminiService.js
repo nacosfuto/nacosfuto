@@ -15,66 +15,30 @@ export const aiService = {
     referenceVideos = "",
     additionalInfo = ""
   ) {
-    const apiKey =
-      (typeof import.meta !== "undefined" && import.meta.env?.VITE_GEMINI_API_KEY) ||
-      (typeof process !== "undefined" && process.env?.GEMINI_API_KEY) ||
-      "";
-
-    if (!apiKey) {
-      console.info("Gemini API key not active, using generated curriculum template.");
-      return this.getMockGeneratedCurriculum(title, level);
-    }
-
-    let extraContext = "";
-    let extraRules = "";
-    let ruleIndex = 1;
-
-    if (referenceVideos && referenceVideos.trim() !== "") {
-      extraContext += `\n    User Reference Videos: "${referenceVideos}"`;
-      extraRules += `\n    ${ruleIndex++}. PROVIDED REFERENCE VIDEOS FIRST: You MUST extract and use these provided YouTube videos. Extract the 11-char video ID and assign it to 'video_url'.`;
-    }
-
-    if (additionalInfo && additionalInfo.trim() !== "") {
-      extraContext += `\n    User Additional Info: "${additionalInfo}"`;
-      extraRules += `\n    ${ruleIndex++}. ADDITIONAL INFO: Adhere to instructions inside User Additional Info.`;
-    }
-
-    const prompt = `Create a professional, high-impact curriculum for a ${level} course.
-    Title: "${title}"
-    Context: "${description}"
-    Tags: ${tags.join(", ")}${extraContext}
-    
-    CRITICAL QUALITY RULES:${extraRules}
-    ${ruleIndex++}. RELIABLE VIDEOS ONLY: Generate 4-8 topics with valid 11-character YouTube IDs.
-    ${ruleIndex++}. LONG SUMMARIES: Each topic must have a detailed educational summary text.
-
-    Return the results strictly as a JSON array of objects with keys: title, summary_text, video_url, duration, start_playing_at, order_index. Do not wrap in markdown tags.`;
-
     try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-          }),
-        }
-      );
+      // Proxy through server-side /api/ai/generate-curriculum so GEMINI_API_KEY is never exposed in browser bundles
+      const response = await fetch("/api/ai/generate-curriculum", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          description,
+          level,
+          tags,
+          referenceVideos,
+          additionalInfo,
+        }),
+      });
 
       if (!response.ok) {
-        throw new Error(`Gemini API returned status ${response.status}`);
+        throw new Error(`AI proxy returned status ${response.status}`);
       }
 
       const data = await response.json();
-      const text =
-        data.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
-      const cleanedJson = text
-        .replace(/```json/g, "")
-        .replace(/```/g, "")
-        .trim();
-
-      const topics = JSON.parse(cleanedJson);
+      const topics = Array.isArray(data.topics) ? data.topics : [];
+      if (topics.length === 0) {
+        return this.getMockGeneratedCurriculum(title, level);
+      }
 
       return topics.map((t, idx) => {
         let cleanId = t.video_url || "W6NZfCO5SIk";

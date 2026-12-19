@@ -890,17 +890,21 @@ const IdCard = ({ viewMode = false }) => {
       attempts++;
       const outcome = await checkPaymentStatusAuthoritative(reference, checkoutId, targetLevel);
       if (outcome === 'SUCCESS' || outcome === 'FAILED' || outcome === 'CANCELLED') {
-        if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+        if (pollIntervalRef.current) clearTimeout(pollIntervalRef.current);
         return;
       }
 
       if (attempts >= maxAttempts) {
-        if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+        if (pollIntervalRef.current) clearTimeout(pollIntervalRef.current);
         setIsPaymentDelayed(true);
+        return;
       }
+
+      const nextDelay = attempts < 3 ? 5000 : attempts < 7 ? 10000 : 15000;
+      pollIntervalRef.current = setTimeout(checkStatus, nextDelay);
     };
 
-    pollIntervalRef.current = setInterval(checkStatus, 5000);
+    pollIntervalRef.current = setTimeout(checkStatus, 5000);
   };
 
   const handleManualCheckStatus = async () => {

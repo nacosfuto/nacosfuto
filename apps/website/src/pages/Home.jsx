@@ -61,40 +61,8 @@ const Home = () => {
     };
     window.addEventListener('nacos_homepage_cms_updated', handleLocalCmsUpdate);
 
-    let channel = null;
-    if (supabase) {
-      channel = supabase
-        .channel('homepage_cms_realtime')
-        .on(
-          'postgres_changes',
-          {
-            event: '*',
-            schema: 'public',
-            table: 'id_card_settings',
-            filter: 'id=eq.store_homepage_content',
-          },
-          (payload) => {
-            try {
-              const raw = payload?.new?.academic_session;
-              if (raw) {
-                const parsed = JSON.parse(raw);
-                if (parsed && typeof parsed === 'object') {
-                  setCmsContent(prev => ({ ...prev, ...parsed }));
-                }
-              }
-            } catch (err) {
-              console.debug('Homepage CMS realtime parse notice:', err);
-            }
-          }
-        )
-        .subscribe();
-    }
-
     return () => {
       window.removeEventListener('nacos_homepage_cms_updated', handleLocalCmsUpdate);
-      if (channel && supabase) {
-        supabase.removeChannel(channel);
-      }
     };
   }, []);
 

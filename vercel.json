@@ -3,6 +3,16 @@
   "cleanUrls": false,
   "headers": [
     {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+      ]
+    },
+    {
       "source": "/(admin|portal-admin|upskill-admin|electra-admin|admin-hub|admin-portal|admin-gateway)(.*)",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
@@ -38,6 +48,34 @@
         { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
       ]
     }
+  ],
+  "redirects": [
+    { "source": "/calendar", "destination": "/about/calendar", "permanent": true },
+    { "source": "/login", "destination": "/portal/login", "permanent": true },
+    { "source": "/dashboard", "destination": "/portal/dashboard", "permanent": true },
+    { "source": "/results", "destination": "/portal/results", "permanent": true },
+    { "source": "/id-card", "destination": "/portal/id-card", "permanent": true },
+    { "source": "/id-card/:path*", "destination": "/portal/id-card/:path*", "permanent": true },
+    { "source": "/receipt", "destination": "/portal/receipt", "permanent": true },
+    { "source": "/receipt/:path*", "destination": "/portal/receipt/:path*", "permanent": true },
+    { "source": "/dues", "destination": "/portal/dues", "permanent": true },
+    { "source": "/dues/:path*", "destination": "/portal/dues/:path*", "permanent": true },
+    { "source": "/payment/:path*", "destination": "/portal/payment/:path*", "permanent": true },
+    { "source": "/admin-login", "destination": "/admin/login", "permanent": true },
+    { "source": "/courses", "destination": "/upskill-hub/courses", "permanent": true },
+    { "source": "/courses/:path*", "destination": "/upskill-hub/courses/:path*", "permanent": true },
+    { "source": "/upskill", "destination": "/upskill-hub", "permanent": true },
+    { "source": "/upskill/:path*", "destination": "/upskill-hub/:path*", "permanent": true },
+    { "source": "/hackathons/agentic-build", "destination": "/hackathons/the-agentic-build", "permanent": true },
+    { "source": "/hackathons/agentic-build/apply", "destination": "/hackathons/the-agentic-build/apply", "permanent": true },
+    { "source": "/hackathons/BuildXNACOS", "destination": "/hackathons/the-agentic-build", "permanent": true },
+    { "source": "/hackathons/BuildXNACOS/apply", "destination": "/hackathons/the-agentic-build/apply", "permanent": true },
+    { "source": "/portal/hackathons", "destination": "/hackathons/the-agentic-build", "permanent": true },
+    { "source": "/portal/hackathons/:path*", "destination": "/hackathons/the-agentic-build", "permanent": true },
+    { "source": "/portal/admin/:path*", "destination": "/admin/:path*", "permanent": true },
+    { "source": "/portal/portal-admin/:path*", "destination": "/portal-admin/:path*", "permanent": true },
+    { "source": "/portal/electra/:path*", "destination": "/electra/:path*", "permanent": true },
+    { "source": "/portal/electra-admin/:path*", "destination": "/electra-admin/:path*", "permanent": true }
   ],
   "rewrites": [
     {

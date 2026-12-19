@@ -42,7 +42,7 @@ function verifyStudentNameMatch(inputFirst, inputLast, official) {
     if (!str || typeof str !== 'string') return [];
     return str
       .toLowerCase()
-      .replace(/[-_.,\/#!$%\^&\*;:{}=`~()]/g, ' ')
+      .replace(/[-_.,/#!$%^&*;:{}=`~()]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim()
       .split(' ')
@@ -397,7 +397,7 @@ const HackathonApply = () => {
   const handleMemberChange = (idx, field, value) => {
     setStepError('');
     const updated = [...formData.members];
-    const formattedValue = field === 'matric' ? value.replace(/[\/\s\-]/g, '').toUpperCase() : value;
+    const formattedValue = field === 'matric' ? value.replace(/[/\s-]/g, '').toUpperCase() : value;
     updated[idx][field] = formattedValue;
 
     // Reset verification if identification fields change
@@ -629,7 +629,7 @@ const HackathonApply = () => {
           },
           body: JSON.stringify(payload)
         }).catch(() => {});
-      } catch (_) {}
+      } catch { /* background notification fallback failure is non-blocking */ }
 
       // Immediately display success state and celebratory confetti
       setIsSuccess(true);
@@ -888,7 +888,7 @@ const HackathonApply = () => {
                           placeholder="e.g. 20241400001"
                           value={formData.leadMatric}
                           onChange={(e) => {
-                            setFormData({ ...formData, leadMatric: e.target.value.replace(/[\/\s\-]/g, '').toUpperCase() });
+                            setFormData({ ...formData, leadMatric: e.target.value.replace(/[/\s-]/g, '').toUpperCase() });
                             setLeadVerification(prev => ({ ...prev, isVerified: false, error: '' }));
                           }}
                           className="w-full px-4 py-2.5 text-sm rounded border-2 border-gray-900 dark:border-[#138601]/60 bg-gray-50 dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400 font-mono"

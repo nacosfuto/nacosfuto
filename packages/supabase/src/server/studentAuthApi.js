@@ -19,12 +19,41 @@ import { dispatchEmail } from './emailDispatcher.js';
 import { renderEmailFooterHtml, buildBaseEmailLayout } from './emailTemplates.js';
 import { calculateAcademicProgression, getActiveAcademicSession } from '@nacos/config/academic';
 
-const AUTH_SECRET = process.env.SESSION_SECRET || process.env.VITE_SUPABASE_ANON_KEY || 'nacos_futo_auth_signature_key_2026';
-const SALT = 'nacos_futo_salt_2026';
+const LEGACY_SALT = 'nacos_futo_salt_2026';
 const OTP_EXPIRY_MINUTES = 15;
 const ACTION_TOKEN_EXPIRY_MINUTES = 15;
 const RATE_LIMIT_WINDOW_MINUTES = 15;
 const RATE_LIMIT_MAX_ATTEMPTS = 5;
+
+let ephemeralDevSecret = null;
+
+/**
+ * Constant-time string comparison to prevent HMAC/hash timing attacks.
+ */
+export function timingSafeEqualStr(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+/**
+ * Resolves the server-only HMAC signing secret.
+ * Never falls back to public anon keys or hardcoded strings in production.
+ */
+function getStudentAuthSecret() {
+  const secret = process.env.SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
+    throw new Error('CRITICAL: SESSION_SECRET environment variable is required in production.');
+  }
+  if (!ephemeralDevSecret) {
+    ephemeralDevSecret = crypto.randomBytes(32).toString('hex');
+    console.warn('[studentAuthApi] SESSION_SECRET not set; using ephemeral dev secret for this process.');
+  }
+  return ephemeralDevSecret;
+}
 
 // =============================================================================
 // CRYPTOGRAPHIC TOKEN HELPERS (HMAC-SHA256 Signed State Machine)
@@ -36,7 +65,7 @@ export function signAuthToken(payload) {
     timestamp: Date.now()
   };
   const jsonStr = Buffer.from(JSON.stringify(data)).toString('base64url');
-  const signature = crypto.createHmac('sha256', AUTH_SECRET).update(jsonStr).digest('base64url');
+  const signature = crypto.createHmac('sha256', getStudentAuthSecret()).update(jsonStr).digest('base64url');
   return `${jsonStr}.${signature}`;
 }
 
@@ -45,8 +74,14 @@ export function verifyAuthToken(token) {
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [jsonStr, signature] = parts;
-  const expectedSignature = crypto.createHmac('sha256', AUTH_SECRET).update(jsonStr).digest('base64url');
-  if (signature !== expectedSignature) return null;
+  let secret;
+  try {
+    secret = getStudentAuthSecret();
+  } catch (_) {
+    return null;
+  }
+  const expectedSignature = crypto.createHmac('sha256', secret).update(jsonStr).digest('base64url');
+  if (!timingSafeEqualStr(signature, expectedSignature)) return null;
   try {
     const payload = JSON.parse(Buffer.from(jsonStr, 'base64url').toString('utf8'));
     if (payload.exp && Date.now() > payload.exp) {
@@ -58,28 +93,37 @@ export function verifyAuthToken(token) {
   }
 }
 
-export function hashPasswordServer(password, salt = SALT) {
-  // Enterprise PBKDF2 with 100,000 iterations (NIST SP 800-63B compliant)
-  const hash = crypto.pbkdf2Sync(password, salt, 100000, 32, 'sha256').toString('hex');
-  return `pbkdf2$100000$${hash}`;
+export function hashPasswordServer(password, salt = null) {
+  // Enterprise PBKDF2 with unique per-user random salt & 100,000 iterations (NIST SP 800-63B compliant)
+  const effectiveSalt = salt || crypto.randomBytes(16).toString('hex');
+  const hash = crypto.pbkdf2Sync(password, effectiveSalt, 100000, 32, 'sha256').toString('hex');
+  return `pbkdf2$100000$${effectiveSalt}$${hash}`;
 }
 
-export function verifyPasswordServer(password, storedHash, salt = SALT) {
+export function verifyPasswordServer(password, storedHash, salt = LEGACY_SALT) {
   if (!password || !storedHash) return false;
   if (storedHash.startsWith('pbkdf2$')) {
     const parts = storedHash.split('$');
     const iters = parseInt(parts[1], 10) || 100000;
+    // New format: pbkdf2$<iters>$<perUserSalt>$<hash>
+    if (parts.length === 4) {
+      const [, , userSalt, expectedHex] = parts;
+      const computedHex = crypto.pbkdf2Sync(password, userSalt, iters, 32, 'sha256').toString('hex');
+      return timingSafeEqualStr(computedHex, expectedHex);
+    }
+    // Backward-compatible legacy format: pbkdf2$<iters>$<hash>
     const computed = `pbkdf2$${iters}$${crypto.pbkdf2Sync(password, salt, iters, 32, 'sha256').toString('hex')}`;
-    return computed === storedHash;
+    return timingSafeEqualStr(computed, storedHash);
   }
   // Legacy SHA-256 salted or unsalted
   const legacySalted = crypto.createHash('sha256').update(password + salt).digest('hex');
   const legacyUnsalted = crypto.createHash('sha256').update(password).digest('hex');
-  return storedHash === legacySalted || storedHash === legacyUnsalted;
+  return timingSafeEqualStr(storedHash, legacySalted) || timingSafeEqualStr(storedHash, legacyUnsalted);
 }
 
 export function hashOtpServer(otp) {
-  return crypto.createHash('sha256').update(otp + 'nacos_otp_salt_2026').digest('hex');
+  const otpSalt = process.env.OTP_SALT || process.env.SESSION_SECRET || 'nacos_otp_salt_2026';
+  return crypto.createHash('sha256').update(`${otp}${otpSalt}`).digest('hex');
 }
 
 // =============================================================================
@@ -1153,6 +1197,10 @@ export async function handleSensitiveActionVerifyPassword({ registrationNumber, 
 // =============================================================================
 
 export async function handleAdminDeleteStudent({ registrationNumber, studentId, email, adminSession = null }) {
+  if (!adminSession || !adminSession.sub) {
+    return { success: false, error: 'Unauthorized: Valid administrator session is required to delete student records.' };
+  }
+
   const cleanReg = String(registrationNumber || '').trim().toUpperCase();
   const cleanId = String(studentId || '').trim();
   const cleanEmail = String(email || '').trim().toLowerCase();

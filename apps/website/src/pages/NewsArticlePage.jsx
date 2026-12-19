@@ -28,7 +28,7 @@ const NewsArticlePage = () => {
     let decoded = String(slugTarget).trim();
     try {
       decoded = decodeURIComponent(decoded).trim();
-    } catch (_) {}
+    } catch { /* keep raw slug if URI decoding fails */ }
     const lower = decoded.toLowerCase();
 
     const stateArticle = location.state?.article;
@@ -92,7 +92,7 @@ const NewsArticlePage = () => {
         let decodedTarget = String(activeSlug).trim();
         try {
           decodedTarget = decodeURIComponent(decodedTarget).trim();
-        } catch (_) {}
+        } catch { /* keep raw slug if URI decoding fails */ }
 
         // Authoritatively load the live article for this slug from Supabase
         const resolved = await fetchNewsArticleBySlug(decodedTarget);
@@ -150,7 +150,7 @@ const NewsArticlePage = () => {
             setArticle(match);
           }
         }
-      } catch (_) {}
+      } catch { /* ignore transient live sync error */ }
     };
 
     window.addEventListener('nacos_news_updated', handleLiveNewsUpdate);
@@ -183,14 +183,14 @@ const NewsArticlePage = () => {
       try {
         await navigator.share({ title, url });
         return;
-      } catch (_) {}
+      } catch { /* share cancelled or unsupported; fallback to clipboard */ }
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       try {
         await navigator.clipboard.writeText(url);
         setShared(true);
         setTimeout(() => setShared(false), 2000);
-      } catch (_) {}
+      } catch { /* clipboard unavailable */ }
     }
   };
 

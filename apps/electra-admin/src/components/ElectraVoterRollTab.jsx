@@ -101,11 +101,9 @@ export default function ElectraVoterRollTab({
 
     const handleSync = () => loadRosterData(true);
     window.addEventListener('nacos_electra_election_updated', handleSync);
-    const intervalId = setInterval(() => loadRosterData(true), 20000);
 
     return () => {
       window.removeEventListener('nacos_electra_election_updated', handleSync);
-      clearInterval(intervalId);
     };
   }, [selectedElectionId]);
 

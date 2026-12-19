@@ -20,13 +20,37 @@ import { dispatchEmail, isValidEmail } from './emailDispatcher.js';
 import { renderEmailFooterHtml, buildBaseEmailLayout } from './emailTemplates.js';
 import { calculateAcademicProgression } from '@nacos/config/academic';
 
-const ELECTRA_AUTH_SECRET = process.env.SESSION_SECRET || process.env.VITE_SUPABASE_ANON_KEY || 'nacos_electra_futo_auth_key_2026';
-const ELECTRA_OTP_SALT = 'nacos_electra_otp_salt_2026';
 const OTP_EXPIRY_MINUTES = 15;
 const MAX_VERIFICATION_ATTEMPTS = 5;
 const RESEND_COOLDOWN_SECONDS = 30;
 const VOTING_SESSION_TTL_HOURS = 2;
 
+let ephemeralElectraSecret = null;
+
+function timingSafeEqualStr(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function getElectraAuthSecret() {
+  const secret = process.env.SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
+    throw new Error('CRITICAL: SESSION_SECRET environment variable is required for Electra in production.');
+  }
+  if (!ephemeralElectraSecret) {
+    ephemeralElectraSecret = crypto.randomBytes(32).toString('hex');
+    console.warn('[electraAuthApi] SESSION_SECRET not set; using ephemeral dev secret for this process.');
+  }
+  return ephemeralElectraSecret;
+}
+
+function getElectraOtpSalt() {
+  return process.env.ELECTRA_OTP_SALT || process.env.SESSION_SECRET || getElectraAuthSecret();
+}
 
 // =============================================================================
 // CRYPTOGRAPHIC TOKEN STATE MACHINE
@@ -38,7 +62,7 @@ export function signElectraToken(payload) {
     timestamp: Date.now()
   };
   const jsonStr = Buffer.from(JSON.stringify(data)).toString('base64url');
-  const signature = crypto.createHmac('sha256', ELECTRA_AUTH_SECRET).update(jsonStr).digest('base64url');
+  const signature = crypto.createHmac('sha256', getElectraAuthSecret()).update(jsonStr).digest('base64url');
   return `${jsonStr}.${signature}`;
 }
 
@@ -47,8 +71,14 @@ export function verifyElectraToken(token, expectedPurpose = null) {
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [jsonStr, signature] = parts;
-  const expectedSignature = crypto.createHmac('sha256', ELECTRA_AUTH_SECRET).update(jsonStr).digest('base64url');
-  if (signature !== expectedSignature) return null;
+  let secret;
+  try {
+    secret = getElectraAuthSecret();
+  } catch (_) {
+    return null;
+  }
+  const expectedSignature = crypto.createHmac('sha256', secret).update(jsonStr).digest('base64url');
+  if (!timingSafeEqualStr(signature, expectedSignature)) return null;
 
   try {
     const payload = JSON.parse(Buffer.from(jsonStr, 'base64url').toString('utf8'));
@@ -64,7 +94,7 @@ export function verifyElectraToken(token, expectedPurpose = null) {
   }
 }
 
-export function hashElectoralCode(code, salt = ELECTRA_OTP_SALT) {
+export function hashElectoralCode(code, salt = getElectraOtpSalt()) {
   return crypto.createHmac('sha256', salt).update(String(code).trim()).digest('hex');
 }
 

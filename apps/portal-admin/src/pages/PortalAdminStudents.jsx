@@ -179,73 +179,49 @@ const AdminStudents = () => {
       }
     }
 
-    // 1. Live Supabase Realtime Subscription: Instantly synchronize registry when database changes
+    // 1. Live Supabase Realtime Subscription (debounced 3s to prevent egress storms on bulk imports)
     let channel = null;
+    let realtimeDebounceTimer = null;
+    const scheduleDebouncedReload = () => {
+      if (realtimeDebounceTimer) clearTimeout(realtimeDebounceTimer);
+      realtimeDebounceTimer = setTimeout(() => {
+        loadData(true);
+      }, 3000);
+    };
+
     if (supabase) {
       channel = supabase
         .channel('admin-student-registry-live-sync')
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'profiles' },
-          (payload) => {
-            console.log('[Live Registry Sync] profiles changed:', payload.eventType);
-            loadData(true);
-          }
+          scheduleDebouncedReload
         )
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'verified_students' },
-          (payload) => {
-            console.log('[Live Registry Sync] verified_students changed:', payload.eventType);
-            loadData(true);
-          }
+          scheduleDebouncedReload
         )
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'account_recovery_requests' },
-          (payload) => {
-            console.log('[Live Registry Sync] recovery requests changed:', payload.eventType);
-            loadData(true);
-          }
+          scheduleDebouncedReload
         )
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'id_card_settings', filter: 'id=eq.store_verified_roster' },
-          (payload) => {
-            console.log('[Live Registry Sync] store_verified_roster changed:', payload.eventType);
-            loadData(true);
-          }
+          scheduleDebouncedReload
         )
         .subscribe((status) => {
           setIsLiveConnected(status === 'SUBSCRIBED');
         });
     }
 
-    // 2. Passive Polling Heartbeat (relaxed 5-minute fallback)
-    const pollingInterval = setInterval(() => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-        loadData(true);
-      }
-    }, 300000);
-
-    // 3. Re-sync on window focus / tab visibility change (with debounce guard)
-    let lastVisibilitySync = Date.now();
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible' && Date.now() - lastVisibilitySync > 30000) {
-        lastVisibilitySync = Date.now();
-        loadData(true);
-      }
-    };
-    window.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('focus', handleVisibility);
-
     return () => {
+      if (realtimeDebounceTimer) clearTimeout(realtimeDebounceTimer);
       if (channel && supabase) {
         supabase.removeChannel(channel);
       }
-      clearInterval(pollingInterval);
-      window.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('focus', handleVisibility);
     };
   }, []);
 

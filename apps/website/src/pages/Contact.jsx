@@ -56,7 +56,7 @@ const Contact = () => {
         if (res.ok && data.success) {
           sent = true;
         }
-      } catch (_) {}
+      } catch { /* fallback to FormSubmit below */ }
 
       // 2. Multi-tier fallback to FormSubmit to ensure inbox delivery under any network condition
       if (!sent) {
@@ -77,7 +77,7 @@ const Contact = () => {
             }),
           });
           if (formRes.ok) sent = true;
-        } catch (_) {}
+        } catch { /* FormSubmit fallback unavailable */ }
       }
 
       setFeedback({

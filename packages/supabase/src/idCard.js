@@ -2499,26 +2499,34 @@ export function subscribeToIdCardUpdates(matricOrId, callback) {
 
   const cleanMatric = matricOrId ? String(matricOrId).trim().toUpperCase() : null;
 
-  // 1. Supabase Realtime Channel
+  // 1. Supabase Realtime Channel (server-side filtered when watching a specific student)
   let channel = null;
   try {
     if (supabase && typeof supabase.channel === 'function') {
+      const subscriptionConfig = {
+        event: '*',
+        schema: 'public',
+        table: 'id_card_applications'
+      };
+      const isUuidVal = (v) => /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(String(v || '').trim());
+      if (cleanMatric && !isUuidVal(cleanMatric)) {
+        subscriptionConfig.filter = `registration_number=eq.${cleanMatric}`;
+      } else if (matricOrId && isUuidVal(matricOrId)) {
+        subscriptionConfig.filter = `id=eq.${String(matricOrId).trim()}`;
+      }
+
       channel = supabase
         .channel(`id_card_updates_${cleanMatric || 'all'}`)
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'id_card_applications' },
-          (payload) => {
-            const row = payload.new || payload.old;
-            if (!cleanMatric || (row && (
-              (row.registration_number && row.registration_number.toUpperCase() === cleanMatric) ||
-              (row.matric_number && row.matric_number.toUpperCase() === cleanMatric) ||
-              row.id === matricOrId
-            ))) {
-              callback(payload);
-            }
+        .on('postgres_changes', subscriptionConfig, (payload) => {
+          const row = payload.new || payload.old;
+          if (!cleanMatric || (row && (
+            (row.registration_number && row.registration_number.toUpperCase() === cleanMatric) ||
+            (row.matric_number && row.matric_number.toUpperCase() === cleanMatric) ||
+            row.id === matricOrId
+          ))) {
+            callback(payload);
           }
-        )
+        })
         .subscribe();
     }
   } catch (err) {
@@ -2533,33 +2541,11 @@ export function subscribeToIdCardUpdates(matricOrId, callback) {
   };
   window.addEventListener('storage', handleStorage);
 
-  // 3. Visibility and focus listeners (triggers live re-check when switching back to tab/phone)
-  const handleFocus = () => {
-    callback({ type: 'focus' });
-  };
-  window.addEventListener('focus', handleFocus);
-  const handleVisibility = () => {
-    if (document.visibilityState === 'visible') {
-      callback({ type: 'visibility' });
-    }
-  };
-  document.addEventListener('visibilitychange', handleVisibility);
-
-  // 4. Polling fallback (relaxed 60s passive heartbeat only when tab is visible)
-  const intervalId = setInterval(() => {
-    if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-      callback({ type: 'poll' });
-    }
-  }, 60000);
-
   return () => {
     if (channel && typeof supabase.removeChannel === 'function') {
       supabase.removeChannel(channel);
     }
     window.removeEventListener('storage', handleStorage);
-    window.removeEventListener('focus', handleFocus);
-    document.removeEventListener('visibilitychange', handleVisibility);
-    clearInterval(intervalId);
   };
 }
 

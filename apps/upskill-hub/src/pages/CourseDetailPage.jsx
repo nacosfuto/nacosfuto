@@ -366,10 +366,11 @@ const CourseDetailPage = () => {
                     className="w-full h-20 p-2 text-xs bg-white border border-gray-300 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#0056D2] resize-none"
                   />
                   <button
-                    onClick={() => alert('Note saved to your session!')}
-                    className="w-full py-1 bg-gray-200 hover:bg-gray-300 text-gray-800 text-[11px] font-bold rounded-lg transition-colors cursor-pointer"
+                    type="button"
+                    disabled
+                    className="w-full py-1.5 bg-gray-100 text-gray-500 text-[11px] font-bold rounded-lg cursor-not-allowed border border-gray-200"
                   >
-                    Save Note
+                    Note sync coming soon
                   </button>
                 </div>
               </div>
@@ -560,11 +561,12 @@ const CourseDetailPage = () => {
                 <div className="border border-gray-200 rounded-xl p-4 space-y-2">
                   <p className="text-xs font-bold text-gray-900">Module 1 Assessment</p>
                   <p className="text-[11px] text-gray-500">5 Multiple Choice Questions · 80% passing mark</p>
-                  <button 
-                    onClick={() => alert('Quiz simulation: Congratulations, you passed with 100%!')}
-                    className="w-full py-2 bg-[#0056D2] hover:bg-[#0043aa] text-white text-xs font-bold rounded-lg transition-colors cursor-pointer"
+                  <button
+                    type="button"
+                    disabled
+                    className="w-full py-2 bg-gray-100 text-gray-500 text-xs font-bold rounded-lg cursor-not-allowed border border-gray-200"
                   >
-                    Start Assessment
+                    Assessments Coming Soon
                   </button>
                 </div>
               </div>

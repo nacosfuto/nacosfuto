@@ -81,7 +81,7 @@ function cloudinaryDevPlugin() {
                     ...data,
                     replyTo: recipient
                   }, env);
-                } catch (_) {}
+                } catch { /* applicant confirmation email is best-effort */ }
               }
 
               res.setHeader('Content-Type', 'application/json');

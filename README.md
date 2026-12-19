@@ -1,6 +1,6 @@
 # NACOS FUTO Monorepo Platform
 
-> **One Repository. Five Dedicated Applications. Shared Infrastructure. Distinct Experiences. Unified Brand.**
+> **One Repository. Eight Dedicated Applications. Ten Shared Packages. Unified Serverless API.**
 
 Welcome to the official digital ecosystem for the **Nigeria Association of Computing Students (NACOS), Federal University of Technology, Owerri (FUTO) Chapter**.
 
@@ -40,19 +40,31 @@ nacosfuto/
 │   │   ├── src/pages/PortalAdminId*  # Digital Student ID Application Reviews & Approvals
 │   │   └── src/pages/PortalAdminSet* # Academic Session & System Settings
 │   │
-│   └── upskill-hub/                  # Interactive Peer Learning, Workshops & Courses
-│       ├── src/pages/CoursesPage.jsx # Technical Skill Tracks & Cohorts
-│       └── src/pages/Workshops*.jsx  # Live Student Developer Masterclasses
+│   ├── upskill-hub/                  # Interactive Peer Learning, Workshops & Courses
+│   │   ├── src/pages/CoursesPage.jsx # Technical Skill Tracks & Cohorts
+│   │   └── src/pages/Workshops*.jsx  # Live Student Developer Masterclasses
+│   │
+│   ├── upskill-admin/                # Upskill Hub Admin Console (Courses, Lessons, Workshops)
+│   │
+│   ├── electra/                      # ELECTRA E-Voting & Election Transparency Portal
+│   │
+│   └── electra-admin/                # ELECTRA Commission Admin Console
 │
 ├── packages/
+│   ├── animations/                   # Centralized Lenis, GSAP ScrollTrigger & Framer Motion
 │   ├── auth/                         # Shared Scoped Authentication & Role-Based Permissions
-│   ├── database/                     # Consolidated Supabase Client & Connection Engine
-│   ├── supabase/                     # Supabase Services (Auth, OTP, SMS, Email, ID Card, Migrations)
-│   ├── validation/                   # Student & Input Validation Schemas
+│   ├── config/                       # Central Academic Calendar, SEO & Styling Tokens
+│   ├── database/                     # Supabase Client Wrapper
 │   ├── media/                        # Cloudinary Asset Integration & Management
-│   ├── ui/                           # Shared Brand UI Components (Buttons, Badges, Modals, Cards)
-│   ├── types/                        # Shared TypeScript / JSDoc Interfaces
-│   └── config/                       # Central Academic Calendar & Styling Tokens
+│   ├── state/                        # TanStack Query Provider, Query Keys & Zustand Stores
+│   ├── supabase/                     # Supabase Services, Server APIs & Migrations
+│   ├── types/                        # Shared JSDoc Interfaces
+│   ├── ui/                           # Shared Brand UI Components
+│   └── validation/                   # Student & Input Validation Schemas
+│
+├── api/index.js                      # Consolidated Vercel Serverless API
+├── tests/security.test.mjs           # Automated Security & Contract Tests (node --test)
+├── .github/workflows/ci.yml          # GitHub Actions CI Pipeline
 │
 ├── supabase_schema.sql               # Single-File Copy-Paste Supabase Database Master Schema
 ├── turbo.json                        # Turborepo Build Pipeline Configuration
@@ -127,7 +139,23 @@ npm run dev:portal         # Student Portal (http://localhost:5174)
 npm run dev:website-admin  # Website CMS Admin (http://localhost:5175)
 npm run dev:portal-admin   # Portal Operations Admin (http://localhost:5176)
 npm run dev:upskill-hub    # Upskill Hub (http://localhost:5177)
+npm run dev:electra        # ELECTRA E-Voting Portal (http://localhost:5178)
+npm run dev:electra-admin  # ELECTRA Commission Admin (http://localhost:5179)
+npm run dev:upskill-admin  # Upskill Hub Admin (http://localhost:5180)
 ```
+
+### 4. Security Tests & Linting
+```bash
+node --test tests/security.test.mjs   # Run security & contract tests
+npm --prefix apps/website run lint    # Lint public website
+```
+
+### 5. Security & RLS Rollout Order (Critical)
+To keep all 4 admin dashboards working from their UI while locking down Supabase RLS:
+1. Ensure `SESSION_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `BACHS_WEBHOOK_SECRET`, Backblaze B2, and Cloudinary server env vars are configured in `.env` and Vercel.
+2. Deploy the hardened `api/index.js` (includes authenticated `/api/admin/db`, `/api/cloudinary/*`, `/api/resource-storage`, `/api/ai/generate-curriculum`, and blocking Bachs webhook verification).
+3. Verify admin dashboard operations succeed via `/api/*`.
+4. Run `packages/supabase/migrations/20261219_lockdown_rls_policies.sql` in the Supabase SQL Editor.
 
 ---
 
@@ -156,5 +184,10 @@ The monorepo builds into a unified root `./dist` directory via `scripts/bundle-d
 3. **Website Admin CMS**: `/admin` -> `dist/admin/index.html`
 4. **Portal Admin Operations**: `/portal-admin` -> `dist/portal-admin/index.html`
 5. **Upskill Hub**: `/upskill-hub` -> `dist/upskill-hub/index.html`
-6. **Unified Serverless API**: `/api/*` -> `api/index.js`
+6. **Upskill Admin**: `/upskill-admin` -> `dist/upskill-admin/index.html`
+7. **ELECTRA Voter Portal**: `/electra` -> `dist/electra/index.html`
+8. **ELECTRA Commission Admin**: `/electra-admin` -> `dist/electra-admin/index.html`
+9. **Unified Serverless API**: `/api/*` -> `api/index.js`
+
+Canonical legacy/alias routes are redirected at the edge via `vercel.json` HTTP `308` redirects.
 

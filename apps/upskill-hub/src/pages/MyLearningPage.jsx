@@ -698,11 +698,11 @@ const MyLearningPage = () => {
                     </span>
                     <button
                       type="button"
-                      onClick={() => alert(`Certificate for ${course.title} is ready! Digital verification code: NC-${course.id.slice(-6).toUpperCase()}`)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0056D2] text-white text-xs font-bold shadow-xs hover:bg-[#0043aa] cursor-pointer"
+                      disabled
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-100 text-gray-500 text-xs font-bold border border-gray-200 cursor-not-allowed"
                     >
                       <Award className="w-3.5 h-3.5" />
-                      <span>Download Certificate</span>
+                      <span>Certificate Soon</span>
                     </button>
                   </div>
                 </div>

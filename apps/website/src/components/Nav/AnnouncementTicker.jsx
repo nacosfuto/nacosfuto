@@ -16,7 +16,7 @@ const AnnouncementTicker = () => {
           linkText: parsed.announcement_link_text || 'Learn More'
         };
       }
-    } catch (_) {}
+    } catch { /* ignore invalid cached JSON */ }
     return {
       active: false,
       text: '',
@@ -43,7 +43,7 @@ const AnnouncementTicker = () => {
     setTickerData(prev => {
       // If the announcement message changed, un-dismiss it so visitors see the new announcement
       if (text !== prev.text) {
-        try { sessionStorage.removeItem('nacos_ticker_dismissed'); } catch (_) {}
+        try { sessionStorage.removeItem('nacos_ticker_dismissed'); } catch { /* storage unavailable */ }
         setDismissed(false);
       }
       return { active, text, link, linkText: linkText || 'Learn More' };
@@ -66,7 +66,7 @@ const AnnouncementTicker = () => {
           try {
             const parsed = JSON.parse(data.academic_session);
             updateStateFromRaw(parsed);
-          } catch (_) {}
+          } catch { /* ignore malformed announcement JSON */ }
         }
       } catch (err) {
         console.debug('Announcement ticker fetch notice:', err);
@@ -95,20 +95,21 @@ const AnnouncementTicker = () => {
                 try {
                   const parsed = JSON.parse(payload.new.academic_session);
                   updateStateFromRaw(parsed);
-                } catch (_) {}
+                  window.dispatchEvent(new CustomEvent('nacos_homepage_cms_updated', { detail: parsed }));
+                } catch { /* ignore malformed realtime payload */ }
               }
             }
           )
           .subscribe();
       }
-    } catch (_) {}
+    } catch { /* realtime subscription optional */ }
 
     // Listen to local storage & cross-tab events
     const handleStorageChange = (e) => {
       if (e.key === 'nacos_homepage_cms_db' && e.newValue) {
         try {
           updateStateFromRaw(JSON.parse(e.newValue));
-        } catch (_) {}
+        } catch { /* ignore malformed storage event */ }
       }
     };
 
@@ -137,7 +138,7 @@ const AnnouncementTicker = () => {
     setDismissed(true);
     try {
       sessionStorage.setItem('nacos_ticker_dismissed', 'true');
-    } catch (_) {}
+    } catch { /* storage unavailable */ }
   };
 
   const isExternalLink = useMemo(() => {

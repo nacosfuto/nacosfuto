@@ -10,10 +10,14 @@ export async function getB2AuthTokens(env = process.env, forceRefresh = false) {
     return cachedB2Auth;
   }
 
-  const keyId = env.VITE_B2_KEY_ID || env.B2_KEY_ID || '00504e4d4912f750000000001';
-  const appKey = env.VITE_B2_APPLICATION_KEY || env.B2_APPLICATION_KEY || 'K005IgcedfJWsbGIXMn6tQlFhUchfNo';
-  const bucketId = env.VITE_B2_BUCKET_ID || env.B2_BUCKET_ID || '50149e04ad14c911a20f0715';
-  const bucketName = env.VITE_B2_BUCKET_NAME || env.B2_BUCKET_NAME || 'nacos-resources';
+  const keyId = env.B2_KEY_ID || env.VITE_B2_KEY_ID || '';
+  const appKey = env.B2_APPLICATION_KEY || env.VITE_B2_APPLICATION_KEY || '';
+  const bucketId = env.B2_BUCKET_ID || env.VITE_B2_BUCKET_ID || '';
+  const bucketName = env.B2_BUCKET_NAME || env.VITE_B2_BUCKET_NAME || 'nacos-resources';
+
+  if (!keyId || !appKey || !bucketId) {
+    throw new Error('Backblaze B2 credentials are missing. Configure B2_KEY_ID, B2_APPLICATION_KEY, and B2_BUCKET_ID.');
+  }
 
   const creds = Buffer.from(`${keyId}:${appKey}`).toString('base64');
   const res = await fetch('https://api.backblazeb2.com/b2api/v3/b2_authorize_account', {

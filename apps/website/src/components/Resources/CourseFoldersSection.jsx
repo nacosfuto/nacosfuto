@@ -109,10 +109,13 @@ export const CourseFoldersSection = ({
   semesterSlug = '',
   selectedLevel = 'All Levels',
   selectedSemester = 'All Semesters',
+  searchQuery = '',
   onToast,
   isLoggedIn = false,
   onRequireAuth,
-  onDrillStateChange
+  onDrillStateChange,
+  onFolderMatchCountChange,
+  children = null
 }) => {
   const navigate = useNavigate();
   const [folders, setFolders] = useState(() => getLocalCourseFolders() || DEFAULT_COURSE_FOLDERS);
@@ -133,6 +136,34 @@ export const CourseFoldersSection = ({
   useEffect(() => {
     onDrillStateChange?.(isInsideLevel);
   }, [isInsideLevel, onDrillStateChange]);
+
+  useEffect(() => {
+    if (!onFolderMatchCountChange || isInsideLevel) return;
+    const hasLevelFilter = selectedLevel && selectedLevel !== 'All Levels';
+    const hasSemesterFilter = selectedSemester && selectedSemester !== 'All Semesters';
+    const normalizedSearch = String(searchQuery || '').trim().toLowerCase();
+    if (!normalizedSearch) {
+      onFolderMatchCountChange(folders.length);
+      return;
+    }
+    const levelsToSearch = hasLevelFilter
+      ? folders.filter((f) => f.level.toLowerCase() === selectedLevel.toLowerCase())
+      : folders;
+    const semestersToSearch = hasSemesterFilter ? [selectedSemester] : SEMESTER_LIST;
+    let count = 0;
+    if (!hasSemesterFilter) {
+      count += levelsToSearch.filter((lvl) => `${lvl.level} ${lvl.shortLevel || ''}`.toLowerCase().includes(normalizedSearch)).length;
+    }
+    for (const lvl of levelsToSearch) {
+      for (const semName of semestersToSearch) {
+        const list = Array.isArray(lvl.semesters?.[semName]) ? lvl.semesters[semName] : [];
+        count += list.filter((course) =>
+          `${course?.name || ''} ${course?.course_code || ''} ${lvl.level} ${lvl.shortLevel || ''} ${semName}`.toLowerCase().includes(normalizedSearch)
+        ).length;
+      }
+    }
+    onFolderMatchCountChange(count);
+  }, [folders, selectedLevel, selectedSemester, searchQuery, isInsideLevel, onFolderMatchCountChange]);
 
   useEffect(() => {
     let isMounted = true;
@@ -161,11 +192,7 @@ export const CourseFoldersSection = ({
   }, []);
 
   const notify = (msg) => {
-    if (onToast) {
-      onToast(msg, 'info');
-    } else {
-      alert(msg);
-    }
+    onToast?.(msg, 'info');
   };
 
   const guardAuth = (label) => {
@@ -207,10 +234,128 @@ export const CourseFoldersSection = ({
 
   return (
     <div className="mb-8 sm:mb-10">
-      {/* VIEW 1: /resources — RESPECTS TOP LEVEL & SEMESTER FILTERS */}
+      {/* VIEW 1: /resources — RESPECTS TOP LEVEL, SEMESTER & SEARCH FILTERS */}
       {!isInsideLevel && (() => {
         const hasLevelFilter = selectedLevel && selectedLevel !== 'All Levels';
         const hasSemesterFilter = selectedSemester && selectedSemester !== 'All Semesters';
+        const normalizedSearch = String(searchQuery || '').trim().toLowerCase();
+
+        // Case S: Active search query -> show only matching course/level folders
+        if (normalizedSearch) {
+          const levelsToSearch = hasLevelFilter
+            ? folders.filter((f) => f.level.toLowerCase() === selectedLevel.toLowerCase())
+            : folders;
+
+          const semestersToSearch = hasSemesterFilter ? [selectedSemester] : SEMESTER_LIST;
+
+          const matchedCourses = levelsToSearch.flatMap((lvl) =>
+            semestersToSearch.flatMap((semName) => {
+              const list = Array.isArray(lvl.semesters?.[semName]) ? lvl.semesters[semName] : [];
+              return list
+                .filter((course) => {
+                  const hay = `${course?.name || ''} ${course?.course_code || ''} ${lvl.level} ${lvl.shortLevel || ''} ${semName}`.toLowerCase();
+                  return hay.includes(normalizedSearch);
+                })
+                .map((course) => ({
+                  ...course,
+                  __levelLabel: lvl.shortLevel || lvl.level,
+                  __fullLevel: lvl.level,
+                  __semesterName: semName,
+                  __shortSem: semName === 'First Semester' ? '1st Sem' : semName === 'Second Semester' ? '2nd Sem' : semName
+                }));
+            })
+          );
+
+          const matchedTopLevels = !hasSemesterFilter
+            ? levelsToSearch.filter((lvl) => {
+                const hay = `${lvl.level} ${lvl.shortLevel || ''}`.toLowerCase();
+                return hay.includes(normalizedSearch);
+              })
+            : [];
+
+          if (matchedTopLevels.length === 0 && matchedCourses.length === 0) {
+            return children ? <div className={gridClass}>{children}</div> : null;
+          }
+
+          return (
+            <div className={gridClass}>
+              {matchedTopLevels.map((folder) => {
+                const totalCourses = getLevelCourseCount(folder);
+                return (
+                  <button
+                    key={`search-lvl-${folder.level}`}
+                    type="button"
+                    onClick={() => handleLevelClick(folder)}
+                    className={tileBaseClass}
+                    title={isLoggedIn ? `Open ${folder.level}` : `Sign in to open ${folder.level}`}
+                  >
+                    {!isLoggedIn && (
+                      <span className="absolute top-2.5 right-2.5 p-1 rounded-full bg-white/80 dark:bg-black/40 text-gray-500 dark:text-gray-300">
+                        <FiLock className="w-3 h-3" />
+                      </span>
+                    )}
+                    <BlueFolderIcon count={totalCourses > 0 ? totalCourses : 2} />
+                    <h3 className="mt-2 font-semibold text-gray-900 dark:text-white text-xs sm:text-sm leading-snug line-clamp-2 w-full">
+                      {folder.level}
+                    </h3>
+                    <span className="mt-0.5 text-[10px] sm:text-[11px] text-gray-500 dark:text-gray-400">
+                      {!isLoggedIn
+                        ? 'Sign in required'
+                        : totalCourses > 0
+                          ? `${totalCourses} item${totalCourses === 1 ? '' : 's'}`
+                          : '2 semesters'}
+                    </span>
+                  </button>
+                );
+              })}
+
+              {matchedCourses.map((course) => {
+                const hasUrl = Boolean(course.drive_url && course.drive_url.trim() && course.drive_url !== '#');
+                return (
+                  <a
+                    key={`search-${course.__fullLevel}-${course.__semesterName}-${course.id || course.name}`}
+                    href={isLoggedIn && hasUrl ? course.drive_url : '#'}
+                    target={isLoggedIn && hasUrl ? '_blank' : '_self'}
+                    rel={isLoggedIn && hasUrl ? 'noopener noreferrer' : undefined}
+                    onClick={(e) => {
+                      if (!guardAuth(`${course.__fullLevel} — ${course.name}`)) {
+                        e.preventDefault();
+                        return;
+                      }
+                      if (!hasUrl) {
+                        e.preventDefault();
+                        notify(`The Google Drive link for ${course.name} is being configured by the academic committee.`);
+                      }
+                    }}
+                    className={tileBaseClass}
+                    title={hasUrl ? `Open ${course.name} Google Drive Folder` : `${course.name} (link pending)`}
+                  >
+                    {!isLoggedIn ? (
+                      <span className="absolute top-2.5 right-2.5 p-1 rounded-full bg-white/80 dark:bg-black/40 text-gray-500 dark:text-gray-300">
+                        <FiLock className="w-3 h-3" />
+                      </span>
+                    ) : hasUrl ? (
+                      <span className="absolute top-2.5 right-2.5 text-gray-400 dark:text-gray-500 group-hover:text-blue-500 transition-colors">
+                        <FiExternalLink className="w-3 h-3" />
+                      </span>
+                    ) : null}
+
+                    <BlueFolderIcon count={null} />
+
+                    <h3 className="mt-2 font-semibold text-gray-900 dark:text-white text-xs sm:text-sm leading-snug line-clamp-2 w-full">
+                      {course.name}
+                    </h3>
+
+                    <span className="mt-0.5 text-[10px] sm:text-[11px] text-gray-500 dark:text-gray-400">
+                      {course.__levelLabel} &bull; {course.__shortSem} &bull; {!isLoggedIn ? 'Sign in' : hasUrl ? 'Drive' : 'Pending'}
+                    </span>
+                  </a>
+                );
+              })}
+              {children}
+            </div>
+          );
+        }
 
         // Case A: All Levels + All Semesters -> show top-level Level folders
         if (!hasLevelFilter && !hasSemesterFilter) {
@@ -248,6 +393,7 @@ export const CourseFoldersSection = ({
                   </button>
                 );
               })}
+              {children}
             </div>
           );
         }
@@ -257,7 +403,9 @@ export const CourseFoldersSection = ({
           const matchedLevel = folders.find(
             (f) => f.level.toLowerCase() === selectedLevel.toLowerCase()
           );
-          if (!matchedLevel) return null;
+          if (!matchedLevel) {
+            return children ? <div className={gridClass}>{children}</div> : null;
+          }
 
           return (
             <div className={gridClass}>
@@ -296,6 +444,7 @@ export const CourseFoldersSection = ({
                   </button>
                 );
               })}
+              {children}
             </div>
           );
         }
@@ -312,7 +461,9 @@ export const CourseFoldersSection = ({
           return list.map((course) => ({ ...course, __levelLabel: lvl.shortLevel || lvl.level, __fullLevel: lvl.level }));
         });
 
-        if (matchingCourses.length === 0) return null;
+        if (matchingCourses.length === 0) {
+          return children ? <div className={gridClass}>{children}</div> : null;
+        }
 
         return (
           <div className={gridClass}>
@@ -359,6 +510,7 @@ export const CourseFoldersSection = ({
                 </a>
               );
             })}
+            {children}
           </div>
         );
       })()}

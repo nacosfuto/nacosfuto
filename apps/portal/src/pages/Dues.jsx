@@ -634,12 +634,16 @@ const Dues = () => {
       }
 
       if (attempts >= 20) {
-        clearInterval(pollTimerRef.current);
+        clearTimeout(pollTimerRef.current);
         setIsAwaitingGateway(false);
+        return;
       }
+
+      const nextDelay = attempts < 4 ? 5000 : attempts < 10 ? 10000 : 15000;
+      pollTimerRef.current = setTimeout(checkPayment, nextDelay);
     };
 
-    pollTimerRef.current = setInterval(checkPayment, 5000);
+    pollTimerRef.current = setTimeout(checkPayment, 5000);
   };
 
   useEffect(() => {

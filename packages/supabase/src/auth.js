@@ -980,20 +980,35 @@ export async function updateStudentProfile(identifier, updates = {}) {
 
 export async function adminGetAllStudents() {
   // 1. Fetch live records from Supabase profiles table across pages (bypassing 1000 row PostgREST limit)
+  //    Use verified real column names (no password_hash) with automatic fallback if optional columns are missing.
   try {
     let allProfiles = [];
     let page = 0;
     const pageSize = 1000;
-    const PROFILE_BULK_FIELDS = 'id, first_name, middle_name, last_name, full_name, registration_number, matric_number, admission_year, email, phone_number, programme, department, faculty, programme_duration, institution, role, is_active, status, gender, date_of_birth, residential_address, bio, zone, created_at, updated_at, surname, cloudinary_public_id, photo_url, photo_alt';
-    const VERIFIED_BULK_FIELDS = 'id, registration_number, full_name, email, phone_number, department, faculty, level, admission_year, programme, programme_duration, academic_session, status, has_registered, is_registered, auth_user_id, registered_at, created_at, updated_at, first_name, last_name, surname, middle_name, cloudinary_public_id, photo_url';
+    const PROFILE_BULK_TIERS = [
+      'id, first_name, middle_name, last_name, full_name, registration_number, matric_number, admission_year, email, phone_number, programme, department, faculty, programme_duration, institution, role, is_active, gender, date_of_birth, nationality, state_of_origin, date_of_entry, mode_of_entry, residential_address, bio, campus_zone, created_at, updated_at, surname, cloudinary_public_id, profile_photo_url, avatar_url, photo_alt',
+      'id, first_name, middle_name, last_name, full_name, registration_number, matric_number, admission_year, email, phone_number, programme, department, faculty, programme_duration, institution, role, is_active, gender, date_of_birth, residential_address, bio, campus_zone, created_at, updated_at, surname, cloudinary_public_id, profile_photo_url, avatar_url, photo_alt',
+      'id, first_name, middle_name, last_name, full_name, registration_number, matric_number, admission_year, email, phone_number, programme, department, faculty, programme_duration, institution, role, is_active, created_at, updated_at, surname, cloudinary_public_id, profile_photo_url, avatar_url, photo_alt'
+    ];
+    let activeTierIndex = 0;
 
     while (true) {
-      const { data, error } = await supabase
+      let queryRes = await supabase
         .from('profiles')
-        .select(PROFILE_BULK_FIELDS)
+        .select(PROFILE_BULK_TIERS[activeTierIndex])
         .order('created_at', { ascending: false })
         .range(page * pageSize, (page + 1) * pageSize - 1);
 
+      while (queryRes.error && isMissingColumnError(queryRes.error) && activeTierIndex < PROFILE_BULK_TIERS.length - 1) {
+        activeTierIndex += 1;
+        queryRes = await supabase
+          .from('profiles')
+          .select(PROFILE_BULK_TIERS[activeTierIndex])
+          .order('created_at', { ascending: false })
+          .range(page * pageSize, (page + 1) * pageSize - 1);
+      }
+
+      const { data, error } = queryRes;
       if (error) {
         console.warn('adminGetAllStudents Supabase page fetch error:', error.message);
         break;
@@ -1010,11 +1025,22 @@ export async function adminGetAllStudents() {
     );
 
     try {
-      const { data: vsRegistered } = await supabase
+      const VERIFIED_FULL_FIELDS = 'id, registration_number, full_name, email, phone_number, department, faculty, level, admission_year, programme, programme_duration, academic_session, status, has_registered, is_registered, auth_user_id, registered_at, created_at, updated_at, first_name, last_name, surname, middle_name';
+      const VERIFIED_MINIMAL_FIELDS = 'id, registration_number, full_name, email, department, faculty, level, admission_year, status, has_registered, created_at, updated_at';
+
+      let vsRes = await supabase
         .from('verified_students')
-        .select(VERIFIED_BULK_FIELDS)
+        .select(VERIFIED_FULL_FIELDS)
         .or('has_registered.eq.true,is_registered.eq.true');
 
+      if (vsRes.error && isMissingColumnError(vsRes.error)) {
+        vsRes = await supabase
+          .from('verified_students')
+          .select(VERIFIED_MINIMAL_FIELDS)
+          .eq('has_registered', true);
+      }
+
+      const vsRegistered = vsRes?.data;
       if (Array.isArray(vsRegistered)) {
         vsRegistered.forEach(vs => {
           const reg = (vs.registration_number || vs.matric_number || '').trim().toUpperCase();

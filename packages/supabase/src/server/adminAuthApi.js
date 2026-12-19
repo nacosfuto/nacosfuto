@@ -63,17 +63,27 @@ export function isSuperAdminScope(admin) {
 }
 
 /**
- * Resolves candidate signing secrets to guarantee HMAC verification across all processes & environments.
+ * Resolves server-only signing secrets for HMAC verification.
+ * Never includes public anon keys or hardcoded strings in production.
  */
 export function getAuthSecrets() {
   const list = [
     process.env.SESSION_SECRET,
-    process.env.VITE_SUPABASE_ANON_KEY,
-    process.env.SUPABASE_ANON_KEY,
-    process.env.SUPABASE_SERVICE_ROLE_KEY,
-    'nacos_futo_auth_signature_key_2026'
+    process.env.SUPABASE_SERVICE_ROLE_KEY
   ].filter(Boolean);
-  return Array.from(new Set(list));
+  if (list.length > 0) return Array.from(new Set(list));
+  if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
+    throw new Error('CRITICAL: SESSION_SECRET environment variable is required in production.');
+  }
+  return [];
+}
+
+function timingSafeEqualStr(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
 }
 
 // =============================================================================
@@ -103,7 +113,11 @@ export function signAdminToken(adminData, customLifetimeMs = ONE_HOUR_MS) {
   };
 
   const jsonStr = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const secret = process.env.SESSION_SECRET || process.env.VITE_SUPABASE_ANON_KEY || 'nacos_futo_auth_signature_key_2026';
+  const secrets = getAuthSecrets();
+  if (secrets.length === 0) {
+    throw new Error('SESSION_SECRET must be configured before issuing admin session tokens.');
+  }
+  const secret = secrets[0];
   const signature = crypto.createHmac('sha256', secret).update(jsonStr).digest('base64url');
   return {
     token: `${jsonStr}.${signature}`,
@@ -121,12 +135,17 @@ export function verifyAdminToken(token) {
   if (parts.length !== 2) return null;
 
   const [jsonStr, signature] = parts;
-  const secrets = getAuthSecrets();
+  let secrets;
+  try {
+    secrets = getAuthSecrets();
+  } catch (_) {
+    return null;
+  }
 
   let validSig = false;
   for (const sec of secrets) {
     const expectedSig = crypto.createHmac('sha256', sec).update(jsonStr).digest('base64url');
-    if (signature === expectedSig) {
+    if (timingSafeEqualStr(signature, expectedSig)) {
       validSig = true;
       break;
     }
@@ -236,9 +255,9 @@ export async function handleAdminLogin({ email, password, targetPlatform = 'webs
         role === 'isec_admin' ||
         role === 'admin';
     } else if (targetPlatform === 'any' || !targetPlatform) {
-      isAllowed = true;
+      isAllowed = Boolean(scope || role);
     } else {
-      isAllowed = true;
+      isAllowed = false;
     }
   }
 

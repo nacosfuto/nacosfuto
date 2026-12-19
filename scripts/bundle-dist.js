@@ -74,7 +74,6 @@ if (fs.existsSync(websiteAdminDist)) {
   console.log('[bundle-dist] 2/5 Copying apps/website-admin/dist -> dist/admin (Website Admin)...');
   fs.mkdirSync(targetWebsiteAdminDist, { recursive: true });
   fs.cpSync(websiteAdminDist, targetWebsiteAdminDist, { recursive: true });
-  copyAssetsToRoot(websiteAdminDist, 'website-admin');
 } else {
   console.warn('[bundle-dist] Warning: apps/website-admin/dist was not found.');
 }
@@ -84,7 +83,6 @@ if (fs.existsSync(portalDist)) {
   console.log('[bundle-dist] 3/5 Copying apps/portal/dist -> dist/portal (Student Portal)...');
   fs.mkdirSync(targetPortalDist, { recursive: true });
   fs.cpSync(portalDist, targetPortalDist, { recursive: true });
-  copyAssetsToRoot(portalDist, 'portal');
 
   const portalIndex = path.join(portalDist, 'index.html');
   if (fs.existsSync(portalIndex)) {
@@ -104,7 +102,6 @@ if (fs.existsSync(portalAdminDist)) {
   console.log('[bundle-dist] 4/5 Copying apps/portal-admin/dist -> dist/portal-admin (Portal Admin)...');
   fs.mkdirSync(targetPortalAdminDist, { recursive: true });
   fs.cpSync(portalAdminDist, targetPortalAdminDist, { recursive: true });
-  copyAssetsToRoot(portalAdminDist, 'portal-admin');
 } else {
   console.warn('[bundle-dist] Warning: apps/portal-admin/dist was not found.');
 }
@@ -114,7 +111,6 @@ if (fs.existsSync(upskillHubDist)) {
   console.log('[bundle-dist] 5/8 Copying apps/upskill-hub/dist -> dist/upskill-hub (Upskill Hub)...');
   fs.mkdirSync(targetUpskillHubDist, { recursive: true });
   fs.cpSync(upskillHubDist, targetUpskillHubDist, { recursive: true });
-  copyAssetsToRoot(upskillHubDist, 'upskill-hub');
 
   const upskillIndex = path.join(upskillHubDist, 'index.html');
   if (fs.existsSync(upskillIndex)) {
@@ -129,7 +125,6 @@ if (fs.existsSync(upskillAdminDist)) {
   console.log('[bundle-dist] 6/8 Copying apps/upskill-admin/dist -> dist/upskill-admin (Upskill Admin)...');
   fs.mkdirSync(targetUpskillAdminDist, { recursive: true });
   fs.cpSync(upskillAdminDist, targetUpskillAdminDist, { recursive: true });
-  copyAssetsToRoot(upskillAdminDist, 'upskill-admin');
 
   const upskillAdminIndex = path.join(upskillAdminDist, 'index.html');
   if (fs.existsSync(upskillAdminIndex)) {
@@ -144,7 +139,6 @@ if (fs.existsSync(electraDist)) {
   console.log('[bundle-dist] 7/8 Copying apps/electra/dist -> dist/electra (ELECTRA Voter Portal)...');
   fs.mkdirSync(targetElectraDist, { recursive: true });
   fs.cpSync(electraDist, targetElectraDist, { recursive: true });
-  copyAssetsToRoot(electraDist, 'electra');
 
   const electraIndex = path.join(electraDist, 'index.html');
   if (fs.existsSync(electraIndex)) {
@@ -159,7 +153,6 @@ if (fs.existsSync(electraAdminDist)) {
   console.log('[bundle-dist] 8/8 Copying apps/electra-admin/dist -> dist/electra-admin (ELECTRA Commission Admin)...');
   fs.mkdirSync(targetElectraAdminDist, { recursive: true });
   fs.cpSync(electraAdminDist, targetElectraAdminDist, { recursive: true });
-  copyAssetsToRoot(electraAdminDist, 'electra-admin');
 
   const electraAdminIndex = path.join(electraAdminDist, 'index.html');
   if (fs.existsSync(electraAdminIndex)) {

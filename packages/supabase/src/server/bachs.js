@@ -989,7 +989,13 @@ export function verifyBachsWebhookSignature(rawBody, signatureHeader) {
       .digest('hex')
       .toLowerCase();
 
-    if (computed === cleanSig) return true;
+    const safeEq = (a, b) => {
+      const ba = Buffer.from(a, 'utf8');
+      const bb = Buffer.from(b, 'utf8');
+      return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+    };
+
+    if (safeEq(computed, cleanSig)) return true;
 
     // Fallback: If body was an object or had whitespace, try stringifying rawBody
     if (typeof rawBody === 'object') {
@@ -998,14 +1004,7 @@ export function verifyBachsWebhookSignature(rawBody, signatureHeader) {
         .update(JSON.stringify(rawBody))
         .digest('hex')
         .toLowerCase();
-      if (altComputed === cleanSig) return true;
-    }
-
-    // Safe comparison if buffer lengths match
-    const bComputed = Buffer.from(computed, 'utf8');
-    const bHeader = Buffer.from(cleanSig, 'utf8');
-    if (bComputed.length === bHeader.length) {
-      return crypto.timingSafeEqual(bComputed, bHeader);
+      if (safeEq(altComputed, cleanSig)) return true;
     }
 
     console.warn(`[Bachs Webhook] Signature mismatch. Received: ${cleanSig.slice(0, 8)}... vs Computed: ${computed.slice(0, 8)}...`);

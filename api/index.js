@@ -24,7 +24,8 @@ import {
   resolveDynamicFee,
   getBachsConfig,
   getDynamicAcademicSession,
-  verifyIdCardAccess
+  verifyIdCardAccess,
+  invalidateAuthoritativeSettingsCache
 } from '../packages/supabase/src/server/bachs.js';
 import {
   dispatchEmail,
@@ -85,10 +86,14 @@ async function getB2AuthTokens(forceRefresh = false) {
     return cachedB2Auth;
   }
 
-  const keyId = process.env.VITE_B2_KEY_ID || process.env.B2_KEY_ID || '00504e4d4912f750000000001';
-  const appKey = process.env.VITE_B2_APPLICATION_KEY || process.env.B2_APPLICATION_KEY || 'K005IgcedfJWsbGIXMn6tQlFhUchfNo';
-  const bucketId = process.env.VITE_B2_BUCKET_ID || process.env.B2_BUCKET_ID || '50149e04ad14c911a20f0715';
-  const bucketName = process.env.VITE_B2_BUCKET_NAME || process.env.B2_BUCKET_NAME || 'nacos-resources';
+  const keyId = process.env.B2_KEY_ID || process.env.VITE_B2_KEY_ID || '';
+  const appKey = process.env.B2_APPLICATION_KEY || process.env.VITE_B2_APPLICATION_KEY || '';
+  const bucketId = process.env.B2_BUCKET_ID || process.env.VITE_B2_BUCKET_ID || '';
+  const bucketName = process.env.B2_BUCKET_NAME || process.env.VITE_B2_BUCKET_NAME || 'nacos-resources';
+
+  if (!keyId || !appKey || !bucketId) {
+    throw new Error('Backblaze B2 credentials are not configured on the server.');
+  }
 
   const creds = Buffer.from(`${keyId}:${appKey}`).toString('base64');
   const res = await fetch('https://api.backblazeb2.com/b2api/v3/b2_authorize_account', {
@@ -134,11 +139,57 @@ async function parseRequestBody(req) {
   });
 }
 
+// --- Security Helpers (CORS Allow-List, Path Safety, Admin Auth) ---
+function isAllowedOrigin(origin) {
+  if (!origin) return false;
+  try {
+    const { hostname, protocol } = new URL(origin);
+    if (protocol !== 'https:' && protocol !== 'http:') return false;
+    if (hostname === 'localhost' || hostname === '127.0.0.1') return true;
+    if (hostname === 'nacosfuto.com.ng' || hostname.endsWith('.nacosfuto.com.ng')) return true;
+    if (hostname === 'nacosfuto.org.ng' || hostname.endsWith('.nacosfuto.org.ng')) return true;
+    if (hostname.endsWith('.vercel.app')) return true;
+    return false;
+  } catch (_) {
+    return false;
+  }
+}
+
+function sanitizeStorageKey(rawKey) {
+  const clean = String(rawKey || '').replace(/^\/+/, '').trim();
+  if (!clean || clean.includes('..') || clean.includes('\\') || clean.includes('\0')) {
+    return null;
+  }
+  return clean;
+}
+
+function extractAdminToken(req, fullUrl, body = null) {
+  const authHeader = req.headers?.authorization || '';
+  const bearer = authHeader.replace(/^Bearer\s+/i, '').trim();
+  if (bearer) return bearer;
+  const cookieHeader = req.headers?.cookie || '';
+  const cookieMatch = cookieHeader.match(/(?:^|;\s*)nacos_admin_token=([^;]+)/);
+  if (cookieMatch?.[1]) return decodeURIComponent(cookieMatch[1]);
+  return body?.token || fullUrl?.searchParams?.get('token') || fullUrl?.searchParams?.get('adminToken') || '';
+}
+
+function requireAdminSession(req, fullUrl, body = null) {
+  const token = extractAdminToken(req, fullUrl, body);
+  if (!token) return null;
+  return verifyAdminToken(token);
+}
+
 export default async function handler(req, res) {
-  // 1. Standard Global CORS Headers
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  // 1. Restricted CORS Headers (Explicit Origin Allow-List)
+  const requestOrigin = req.headers.origin;
+  if (requestOrigin && isAllowedOrigin(requestOrigin)) {
+    res.setHeader('Access-Control-Allow-Origin', requestOrigin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Vary', 'Origin');
+  }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Bachs-Signature, x-student-session');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -287,6 +338,10 @@ export default async function handler(req, res) {
 
       if (method === 'POST') {
         const body = await parseRequestBody(req);
+        const adminSession = requireAdminSession(req, fullUrl, body);
+        if (!adminSession) {
+          return res.status(401).json({ error: 'Unauthorized: Administrator authentication required to update fees.' });
+        }
         const key = String(body.feeKey || '').trim().toLowerCase();
         const num = Number(body.amount);
         if (!key || isNaN(num) || num <= 0) {
@@ -387,12 +442,11 @@ export default async function handler(req, res) {
           });
         }
 
-        // Validate signature safely (log warning if mismatch, but acknowledge to prevent endpoint disabling)
-        if (signature) {
-          const signatureValid = verifyBachsWebhookSignature(rawBody, signature);
-          if (!signatureValid) {
-            console.warn('[Bachs Webhook] Signature verification notice: continuing to ensure endpoint health.');
-          }
+        // Enforce strict blocking webhook signature verification
+        const signatureValid = verifyBachsWebhookSignature(rawBody, signature);
+        if (!signatureValid) {
+          console.warn('[Bachs Webhook] Rejected request with missing or invalid signature.');
+          return res.status(401).json({ error: 'Invalid or missing webhook signature.' });
         }
 
         const result = await processBachsWebhook(payload);
@@ -403,9 +457,16 @@ export default async function handler(req, res) {
       }
     }
 
-    // Sandbox / Local Simulation Endpoint
+    // Sandbox / Local Simulation Endpoint (Disabled in Production)
     if (route === '/api/payments/simulate-success' && method === 'POST') {
+      if (process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production') {
+        return res.status(404).json({ error: 'Endpoint not available in production.' });
+      }
       const body = await parseRequestBody(req);
+      const adminSession = requireAdminSession(req, fullUrl, body);
+      if (!adminSession) {
+        return res.status(401).json({ error: 'Unauthorized: Admin session required for payment simulation.' });
+      }
       const { reference, paymentType = 'ID_CARD' } = body;
       if (!reference) {
         return res.status(400).json({ error: 'Missing payment reference.' });
@@ -439,26 +500,26 @@ export default async function handler(req, res) {
 
     if ((route === '/api/b2-download-token' || route === '/api/resource-storage') && method === 'GET') {
       const auth = await getB2AuthTokens();
+      const requestedPrefix = sanitizeStorageKey(fullUrl.searchParams.get('prefix') || '') || '';
       const dlRes = await fetch(`${auth.apiUrl}/b2api/v3/b2_get_download_authorization`, {
         method: 'POST',
         headers: { Authorization: auth.authorizationToken, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bucketId: auth.bucketId, fileNamePrefix: '', validDurationInSeconds: 86400 })
+        body: JSON.stringify({ bucketId: auth.bucketId, fileNamePrefix: requestedPrefix, validDurationInSeconds: 3600 })
       });
       const dlData = await dlRes.json();
       return res.status(200).json({
         authorizationToken: dlData.authorizationToken,
         downloadUrl: auth.downloadUrl,
         bucketName: auth.bucketName,
-        expiresAt: Date.now() + 23 * 60 * 60 * 1000
+        expiresAt: Date.now() + 55 * 60 * 1000
       });
     }
 
     if (route === '/api/download' && method === 'GET') {
       const storageKey = fullUrl.searchParams.get('key') || fullUrl.searchParams.get('storageKey');
       const fileName = fullUrl.searchParams.get('name') || fullUrl.searchParams.get('fileName') || 'document.pdf';
-      if (!storageKey) return res.status(400).json({ error: 'Missing storage key' });
-
-      const cleanKey = String(storageKey).replace(/^\/+/, '');
+      const cleanKey = sanitizeStorageKey(storageKey);
+      if (!cleanKey) return res.status(400).json({ error: 'Invalid or missing storage key' });
       let auth = await getB2AuthTokens();
       const b2FileUrl = `${auth.downloadUrl}/file/${auth.bucketName}/${cleanKey}`;
       let b2Res = await fetch(b2FileUrl, { headers: { Authorization: auth.authorizationToken } });
@@ -483,9 +544,8 @@ export default async function handler(req, res) {
 
     if (route === '/api/preview' && method === 'GET') {
       const storageKey = fullUrl.searchParams.get('key') || fullUrl.searchParams.get('storageKey');
-      if (!storageKey) return res.status(400).json({ error: 'Missing storage key' });
-
-      const cleanKey = String(storageKey).replace(/^\/+/, '');
+      const cleanKey = sanitizeStorageKey(storageKey);
+      if (!cleanKey) return res.status(400).json({ error: 'Invalid or missing storage key' });
       let auth = await getB2AuthTokens();
       const b2FileUrl = `${auth.downloadUrl}/file/${auth.bucketName}/${cleanKey}`;
       let b2Res = await fetch(b2FileUrl, { headers: { Authorization: auth.authorizationToken } });
@@ -507,10 +567,18 @@ export default async function handler(req, res) {
       return res.send(Buffer.from(arrayBuffer));
     }
 
-    // Backblaze B2 Upload Target Generation & Management
+    // Backblaze B2 Upload Target Generation & Management (Admin Authenticated)
     if (route === '/api/resource-storage' && method === 'POST') {
       const body = await parseRequestBody(req);
-      const { action, storageKey } = body;
+      const adminSession = requireAdminSession(req, fullUrl, body);
+      if (!adminSession) {
+        return res.status(401).json({ error: 'Unauthorized: Administrator session required for storage mutations.' });
+      }
+      const { action } = body;
+      const storageKey = body.storageKey ? sanitizeStorageKey(body.storageKey) : null;
+      if (body.storageKey && !storageKey) {
+        return res.status(400).json({ error: 'Invalid storageKey.' });
+      }
       const auth = await getB2AuthTokens();
 
       if (action === 'get-upload-url' || action === 'presign-upload') {
@@ -623,8 +691,12 @@ export default async function handler(req, res) {
 
     if (route === '/api/delete' && method === 'POST') {
       const body = await parseRequestBody(req);
-      const cleanKey = String(body.storageKey || '').replace(/^\/+/, '');
-      if (!cleanKey) return res.status(400).json({ error: 'Missing storageKey' });
+      const adminSession = requireAdminSession(req, fullUrl, body);
+      if (!adminSession) {
+        return res.status(401).json({ error: 'Unauthorized: Administrator session required to delete storage objects.' });
+      }
+      const cleanKey = sanitizeStorageKey(body.storageKey);
+      if (!cleanKey) return res.status(400).json({ error: 'Invalid or missing storageKey' });
       const auth = await getB2AuthTokens();
 
       const listRes = await fetch(`${auth.apiUrl}/b2api/v3/b2_list_file_names`, {
@@ -709,6 +781,11 @@ export default async function handler(req, res) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       try {
         const body = await parseRequestBody(req);
+        const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
+        const rateCheck = checkServerEmailRateLimit({ email: body.leadEmail || '', ip: clientIp });
+        if (!rateCheck.allowed) {
+          return res.status(429).json({ success: false, error: rateCheck.error || 'Too many submissions. Please wait before retrying.' });
+        }
         const recipient = 'ict.nacosfuto@gmail.com';
 
         // 1. Send clean, minimal notification to Directorate of ICT
@@ -766,6 +843,7 @@ export default async function handler(req, res) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       try {
         const body = await parseRequestBody(req);
+        const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
         const name = body.name || body.fullName || 'Website Visitor';
         const email = body.email || '';
         const phone = body.phone || '';
@@ -774,6 +852,11 @@ export default async function handler(req, res) {
 
         if (!email || !message) {
           return res.status(400).json({ success: false, error: 'Email and message are required fields' });
+        }
+
+        const rateCheck = checkServerEmailRateLimit({ email, ip: clientIp });
+        if (!rateCheck.allowed) {
+          return res.status(429).json({ success: false, error: rateCheck.error || 'Too many enquiries. Please wait before retrying.' });
         }
 
         const emailResult = await dispatchEmail({
@@ -943,17 +1026,21 @@ export default async function handler(req, res) {
     // 7. CLOUDINARY MEDIA SIGNING & DELETION
     // =========================================================================
     if (route === '/api/cloudinary/sign') {
-      res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       if (method === 'OPTIONS') {
         return res.status(200).end();
       }
       if (method === 'POST') {
         const data = await parseRequestBody(req);
-        const cloudName = process.env.CLOUDINARY_CLOUD_NAME || process.env.VITE_CLOUDINARY_CLOUD_NAME || 'a2mmcttn';
-        const apiKey = process.env.CLOUDINARY_API_KEY || '412556172117636';
-        const apiSecret = process.env.CLOUDINARY_API_SECRET || '97tDoNGX7I72PWGoM64hpprsgfg';
+        const adminSession = requireAdminSession(req, fullUrl, data);
+        if (!adminSession) {
+          return res.status(401).json({ error: 'Unauthorized: Administrator session required to sign Cloudinary uploads.' });
+        }
+        const cloudName = process.env.CLOUDINARY_CLOUD_NAME || process.env.VITE_CLOUDINARY_CLOUD_NAME || '';
+        const apiKey = process.env.CLOUDINARY_API_KEY || '';
+        const apiSecret = process.env.CLOUDINARY_API_SECRET || '';
+        if (!cloudName || !apiKey || !apiSecret) {
+          return res.status(500).json({ error: 'Cloudinary server credentials are not configured.' });
+        }
         const timestamp = Math.round(Date.now() / 1000);
         const paramsToSign = {};
         if (data.folder) paramsToSign.folder = data.folder;
@@ -975,13 +1062,74 @@ export default async function handler(req, res) {
     }
 
     if (route === '/api/cloudinary/delete') {
-      res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       if (method === 'OPTIONS') {
         return res.status(200).end();
       }
-      return res.status(200).json({ result: 'ok' });
+      if (method !== 'POST') {
+        return res.status(405).json({ error: 'Method not allowed' });
+      }
+      const data = await parseRequestBody(req);
+      const adminSession = requireAdminSession(req, fullUrl, data);
+      if (!adminSession) {
+        return res.status(401).json({ error: 'Unauthorized: Administrator session required to delete media assets.' });
+      }
+      const publicId = String(data.public_id || data.publicId || '').trim();
+      if (!publicId) {
+        return res.status(400).json({ error: 'Missing public_id' });
+      }
+      const cloudName = process.env.CLOUDINARY_CLOUD_NAME || process.env.VITE_CLOUDINARY_CLOUD_NAME || '';
+      const apiKey = process.env.CLOUDINARY_API_KEY || '';
+      const apiSecret = process.env.CLOUDINARY_API_SECRET || '';
+      if (!cloudName || !apiKey || !apiSecret) {
+        return res.status(500).json({ error: 'Cloudinary server credentials are not configured.' });
+      }
+      const timestamp = Math.round(Date.now() / 1000);
+      const resourceType = data.resource_type || data.resourceType || 'image';
+      const sigBase = `public_id=${publicId}&timestamp=${timestamp}${apiSecret}`;
+      const signature = crypto.createHash('sha1').update(sigBase).digest('hex');
+      const formBody = new URLSearchParams({ public_id: publicId, api_key: apiKey, timestamp: String(timestamp), signature });
+      const destroyRes = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/destroy`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: formBody.toString()
+      });
+      const destroyJson = await destroyRes.json().catch(() => ({}));
+      return res.status(destroyRes.ok ? 200 : destroyRes.status).json(destroyJson);
+    }
+
+    // =========================================================================
+    // 7B. SERVER-SIDE AI CURRICULUM PROXY (/api/ai/generate-curriculum)
+    // =========================================================================
+    if (route === '/api/ai/generate-curriculum' && method === 'POST') {
+      const apiKey = process.env.GEMINI_API_KEY || '';
+      if (!apiKey) {
+        return res.status(503).json({ success: false, error: 'AI service is not configured on the server.' });
+      }
+      const body = await parseRequestBody(req);
+      const { title, description = '', level = 'beginner', tags = [], referenceVideos = '', additionalInfo = '' } = body;
+      if (!title || typeof title !== 'string') {
+        return res.status(400).json({ success: false, error: 'Course title is required.' });
+      }
+      const prompt = `Create a professional, high-impact curriculum for a ${level} course.
+Title: "${title}"
+Context: "${description}"
+Tags: ${Array.isArray(tags) ? tags.join(', ') : ''}
+${referenceVideos ? `User Reference Videos: "${referenceVideos}"` : ''}
+${additionalInfo ? `User Additional Info: "${additionalInfo}"` : ''}
+Generate 4-8 topics with valid 11-character YouTube IDs and detailed educational summaries.
+Return strictly a JSON array of objects with keys: title, summary_text, video_url, duration, start_playing_at, order_index. Do not wrap in markdown tags.`;
+      const aiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      if (!aiRes.ok) {
+        return res.status(502).json({ success: false, error: 'Upstream AI generation failed.' });
+      }
+      const data = await aiRes.json();
+      const text = (data.candidates?.[0]?.content?.parts?.[0]?.text || '[]').replace(/```json/g, '').replace(/```/g, '').trim();
+      const topics = JSON.parse(text);
+      return res.status(200).json({ success: true, topics });
     }
 
     // =========================================================================
@@ -990,7 +1138,11 @@ export default async function handler(req, res) {
     if (route === '/api/admin/students/delete' && method === 'POST') {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       const body = await parseRequestBody(req);
-      const result = await handleAdminDeleteStudent(body);
+      const adminSession = requireAdminSession(req, fullUrl, body);
+      if (!adminSession) {
+        return res.status(401).json({ success: false, error: 'Unauthorized: Administrator session required to delete students.' });
+      }
+      const result = await handleAdminDeleteStudent({ ...body, adminSession });
       return res.status(result.success ? 200 : 400).json(result);
     }
 
@@ -1009,6 +1161,14 @@ export default async function handler(req, res) {
       if (route === '/api/admin/auth/login' && method === 'POST') {
         const body = await parseRequestBody(req);
         const result = await handleAdminLogin(body);
+        if (result.success && result.token) {
+          const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+          const secureFlag = isProd ? '; Secure' : '';
+          res.setHeader(
+            'Set-Cookie',
+            `nacos_admin_token=${encodeURIComponent(result.token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=3600${secureFlag}`
+          );
+        }
         return res.status(result.success ? 200 : 401).json(result);
       }
 
@@ -1150,19 +1310,96 @@ export default async function handler(req, res) {
     }
 
     // =========================================================================
+    // 9B. AUTHENTICATED MINIMAL-EGRESS ADMIN DB PROXY (/api/admin/db)
+    // Allows admin dashboards to manage records from their UI after RLS lockdown
+    // while strictly enforcing explicit columns, row limits, and admin scopes.
+    // =========================================================================
+    if (route === '/api/admin/db' && method === 'POST') {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      const body = await parseRequestBody(req);
+      const adminSession = requireAdminSession(req, fullUrl, body);
+      if (!adminSession) {
+        return res.status(401).json({ success: false, error: 'Unauthorized: Administrator session required.' });
+      }
+      if (!supabase) {
+        return res.status(503).json({ success: false, error: 'Database client unavailable.' });
+      }
+
+      const ALLOWED_TABLES = new Set([
+        'announcements', 'events', 'gallery_items', 'media_assets', 'website_hero_slides',
+        'courses', 'academic_settings', 'verified_students', 'profiles', 'id_card_applications',
+        'id_card_settings', 'results', 'student_results', 'departmental_dues', 'payment_fees',
+        'payments', 'electra_elections', 'electra_positions', 'electra_candidates',
+        'electra_news', 'electra_accreditations', 'electra_election_results', 'audit_logs'
+      ]);
+
+      const { table, action = 'select', columns, filters = [], payload, orderBy, limit = 100, offset = 0 } = body;
+      if (!table || !ALLOWED_TABLES.has(table)) {
+        return res.status(403).json({ success: false, error: 'Table access not permitted.' });
+      }
+      // Enforce zero wildcard select('*') and bounded egress
+      const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 200);
+      const safeOffset = Math.max(Number(offset) || 0, 0);
+
+      let query;
+      if (action === 'select') {
+        if (!columns || typeof columns !== 'string' || columns.includes('*')) {
+          return res.status(400).json({ success: false, error: 'Explicit column list is required (wildcard * forbidden).' });
+        }
+        query = supabase.from(table).select(columns).range(safeOffset, safeOffset + safeLimit - 1);
+      } else if (action === 'insert') {
+        if (!payload || typeof payload !== 'object') {
+          return res.status(400).json({ success: false, error: 'Insert payload required.' });
+        }
+        query = supabase.from(table).insert(payload).select(columns && !columns.includes('*') ? columns : 'id');
+      } else if (action === 'update') {
+        if (!payload || typeof payload !== 'object' || !Array.isArray(filters) || filters.length === 0) {
+          return res.status(400).json({ success: false, error: 'Update payload and at least one filter are required.' });
+        }
+        query = supabase.from(table).update(payload);
+      } else if (action === 'upsert') {
+        if (!payload || typeof payload !== 'object') {
+          return res.status(400).json({ success: false, error: 'Upsert payload required.' });
+        }
+        query = supabase.from(table).upsert(payload).select(columns && !columns.includes('*') ? columns : 'id');
+      } else if (action === 'delete') {
+        if (!Array.isArray(filters) || filters.length === 0) {
+          return res.status(400).json({ success: false, error: 'Delete requires at least one explicit filter.' });
+        }
+        query = supabase.from(table).delete();
+      } else {
+        return res.status(400).json({ success: false, error: `Unsupported action: ${action}` });
+      }
+
+      for (const f of filters) {
+        if (!f || !f.column || f.value === undefined) continue;
+        const op = f.op || 'eq';
+        if (op === 'eq') query = query.eq(f.column, f.value);
+        else if (op === 'neq') query = query.neq(f.column, f.value);
+        else if (op === 'ilike') query = query.ilike(f.column, f.value);
+        else if (op === 'in' && Array.isArray(f.value)) query = query.in(f.column, f.value);
+      }
+
+      if (action === 'select' && orderBy?.column) {
+        query = query.order(orderBy.column, { ascending: Boolean(orderBy.ascending) });
+      }
+
+      const { data, error } = await query;
+      if (error) {
+        return res.status(400).json({ success: false, error: error.message });
+      }
+      return res.status(200).json({ success: true, data: data || [] });
+    }
+
+    // =========================================================================
     // 10. ADMIN PAYMENT EMAIL NOTIFICATIONS MONITORING & RETRY (/api/admin/payment-notifications/*)
     // =========================================================================
     if (route.startsWith('/api/admin/payment-notifications')) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
 
-      const authHeader = req.headers.authorization || '';
-      const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
-      const token = bearerToken || fullUrl.searchParams.get('token') || fullUrl.searchParams.get('adminToken');
-      
-      const session = verifyAdminToken(token);
-      const isDev = process.env.NODE_ENV !== 'production';
+      const session = requireAdminSession(req, fullUrl);
 
-      if (!session && !isDev) {
+      if (!session) {
         return res.status(401).json({ error: 'Unauthorized: Admin authentication token required' });
       }
 
@@ -1193,6 +1430,7 @@ export default async function handler(req, res) {
     return res.status(404).json({ error: `Endpoint not found: ${method} ${route}` });
   } catch (err) {
     console.error(`[API Serverless Router Error] ${method} ${route}:`, err);
-    return res.status(500).json({ error: err.message || 'Internal server error' });
+    const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+    return res.status(500).json({ error: isProd ? 'Internal server error' : (err.message || 'Internal server error') });
   }
 }

@@ -116,7 +116,7 @@ export default function PortalAdminDues() {
       if (debounceTimer) clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
         loadDuesData(true);
-      }, 1500);
+      }, 3000);
     };
 
     if (supabase) {

@@ -70,8 +70,30 @@
       var redirected = false;
       var redirectBtn = document.getElementById('redirect-btn');
 
+      function isAllowedRedirectUrl(rawUrl) {
+        if (!rawUrl || typeof rawUrl !== 'string') return false;
+        try {
+          var parsed = new URL(rawUrl, window.location.origin);
+          if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+          var host = parsed.hostname.toLowerCase();
+          return (
+            host === window.location.hostname.toLowerCase() ||
+            host === 'nacosfuto.com.ng' || host.endsWith('.nacosfuto.com.ng') ||
+            host === 'nacosfuto.org.ng' || host.endsWith('.nacosfuto.org.ng') ||
+            host === 'bachs.io' || host.endsWith('.bachs.io') ||
+            host === 'localhost' || host === '127.0.0.1'
+          );
+        } catch (_) {
+          return false;
+        }
+      }
+
       function doRedirect(targetUrl) {
         if (!targetUrl || redirected) return;
+        if (!isAllowedRedirectUrl(targetUrl)) {
+          console.warn('Blocked disallowed redirect destination.');
+          return;
+        }
         redirected = true;
         try {
           window.location.replace(targetUrl);

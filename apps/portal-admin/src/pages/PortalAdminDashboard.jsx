@@ -109,28 +109,10 @@ export const PortalAdminDashboard = () => {
       triggerDebouncedReload();
     });
 
-    // 3. Passive 5-minute refresh heartbeat
-    const pollInterval = setInterval(() => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-        loadDashboardData(true);
-      }
-    }, 300000);
-
-    let lastDashboardSync = Date.now();
-    const handleFocus = () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'visible' && Date.now() - lastDashboardSync > 60000) {
-        lastDashboardSync = Date.now();
-        loadDashboardData(true);
-      }
-    };
-    window.addEventListener('focus', handleFocus);
-
     return () => {
       if (channel && supabase) supabase.removeChannel(channel);
       if (typeof unsubscribeSession === 'function') unsubscribeSession();
       if (debounceTimer) clearTimeout(debounceTimer);
-      clearInterval(pollInterval);
-      window.removeEventListener('focus', handleFocus);
     };
   }, []);
 
