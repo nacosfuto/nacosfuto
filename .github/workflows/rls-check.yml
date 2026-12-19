@@ -1,0 +1,74 @@
+name: PostgreSQL RLS Check
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'packages/supabase/migrations/**'
+      - 'tests/rls-verify.sql'
+      - '.github/workflows/rls-check.yml'
+  pull_request:
+    branches: [main, master]
+    paths:
+      - 'packages/supabase/migrations/**'
+      - 'tests/rls-verify.sql'
+      - '.github/workflows/rls-check.yml'
+  workflow_dispatch:
+
+jobs:
+  rls-check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nacos_rls_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: nacos_rls_test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Bootstrap Supabase roles and minimal tables for RLS policy verification
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$ BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role NOLOGIN BYPASSRLS; END IF;
+          END $$;
+          CREATE TABLE IF NOT EXISTS public.id_card_settings (
+            id TEXT PRIMARY KEY,
+            academic_session TEXT,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE TABLE IF NOT EXISTS public.admin_scopes (id TEXT PRIMARY KEY);
+          CREATE TABLE IF NOT EXISTS public.profiles (id UUID PRIMARY KEY);
+          CREATE TABLE IF NOT EXISTS public.verified_students (id UUID PRIMARY KEY);
+          CREATE TABLE IF NOT EXISTS public.student_results (id UUID PRIMARY KEY);
+          CREATE TABLE IF NOT EXISTS public.payments (id UUID PRIMARY KEY);
+          SQL
+
+      - name: Apply hardened RLS and ADR-002 migrations
+        run: |
+          psql -v ON_ERROR_STOP=1 -f packages/supabase/migrations/20261219_lockdown_rls_policies.sql
+          psql -v ON_ERROR_STOP=1 -f packages/supabase/migrations/20261220_id_card_settings_versioning_and_rate_limits.sql
+          psql -v ON_ERROR_STOP=1 -f packages/supabase/migrations/20261220_privacy_data_requests.sql
+          psql -v ON_ERROR_STOP=1 -f packages/supabase/migrations/20261220_normalize_upskill_and_notifications.sql
+
+      - name: Run PostgreSQL RLS verification assertions
+        run: psql -v ON_ERROR_STOP=1 -f tests/rls-verify.sql
