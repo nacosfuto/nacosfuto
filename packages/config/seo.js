@@ -225,7 +225,7 @@ export const WEBSITE_ROUTES = {
   '/academics': {
     title: 'Academics & Curriculum | NACOS FUTO',
     description:
-      'Explore undergraduate B.Tech and postgraduate Computer Science academic structures, course handbooks, and study pathways at FUTO.',
+      'Explore the 5-year B.Tech Computer Science BMAS curriculum (100L–500L), 187 minimum credit units, 9-month SIWES scheme, 5.0 CGPA grading system, and course outlines at FUTO.',
     changefreq: 'weekly',
     priority: '0.9',
     breadcrumbs: [
@@ -236,7 +236,7 @@ export const WEBSITE_ROUTES = {
   '/programs': {
     title: 'Academic Programs & Degree Tracks | NACOS FUTO',
     description:
-      'Discover B.Tech, PGD, M.Sc, and Ph.D degree programs in Computer Science at the Federal University of Technology Owerri.',
+      'B.Tech (5 years, 187 units), PGD, M.Sc, and Ph.D Computer Science tracks at FUTO covering AI, Cloud Computing, Cybersecurity, DBMS, IoT, Computer Networks, and Software Engineering.',
     changefreq: 'monthly',
     priority: '0.8',
     breadcrumbs: [
@@ -270,7 +270,7 @@ export const WEBSITE_ROUTES = {
   '/admission-requirements': {
     title: 'Admission Requirements | NACOS FUTO',
     description:
-      'O-Level subject combinations, JAMB UTME requirements, and screening criteria for studying Computer Science at FUTO.',
+      'UTME (5 O-Level credits in Math, Physics, Chemistry/Computer Studies, Biology/Agric, and English in max 2 sittings) and Direct Entry (ND/HND Upper Credit, A-Level/JUPEB) requirements for FUTO Computer Science.',
     changefreq: 'monthly',
     priority: '0.8',
     breadcrumbs: [

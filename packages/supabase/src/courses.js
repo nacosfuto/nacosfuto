@@ -63,6 +63,7 @@ export function normalizeCourseRecord(c) {
     semester: normalizedSemester,
     academic_session: session,
     session,
+    curriculum: String(c.curriculum || 'BMAS').trim().toUpperCase(),
     course_type: c.course_type || c.type || 'Core / Compulsory',
     type: c.course_type || c.type || 'Core / Compulsory',
     lecturer: c.lecturer_name || c.lecturer || '',

@@ -773,6 +773,8 @@ const Resources = ({ isPreviewPage = false }) => {
         <CourseFoldersSection
           levelSlug={levelSlug}
           semesterSlug={semesterSlug}
+          selectedLevel={selectedLevel}
+          selectedSemester={selectedSemester}
           isLoggedIn={isUserLoggedIn}
           onRequireAuth={handleRequireFolderAuth}
           onDrillStateChange={setIsInsideFolder}
@@ -781,130 +783,97 @@ const Resources = ({ isPreviewPage = false }) => {
 
         {/* ─── 2. Individual Uploaded Materials Grid (hidden when drilled inside a folder) ─── */}
         {!isInsideFolder && (isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="bg-white dark:bg-[#083002] rounded-[var(--radius-card)] border border-gray-200 dark:border-[#138601]/20 p-4 sm:p-5 space-y-4 animate-pulse">
-                <div className="h-32 bg-gray-200 dark:bg-[#041801] rounded"></div>
-                <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/3"></div>
-                <div className="h-5 bg-gray-200 dark:bg-gray-700 rounded w-4/5"></div>
-                <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded w-full"></div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="rounded-2xl bg-gray-100/70 dark:bg-white/[0.06] border border-gray-200/70 dark:border-white/[0.08] p-3.5 space-y-3 animate-pulse">
+                <div className="w-12 h-14 mx-auto bg-gray-200 dark:bg-white/10 rounded-lg" />
+                <div className="h-3.5 bg-gray-200 dark:bg-white/10 rounded w-4/5 mx-auto" />
+                <div className="h-3 bg-gray-200 dark:bg-white/10 rounded w-1/2 mx-auto" />
+                <div className="h-8 bg-gray-200 dark:bg-white/10 rounded-lg w-full" />
               </div>
             ))}
           </div>
         ) : resources.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
             {resources.map((resource) => {
-              const isVideo = resource.resource_type === 'video' || resource.file_extension === 'mp4';
+              const ext = String(resource.file_extension || '').toLowerCase();
+              const type = String(resource.resource_type || resource.category?.name || '').toLowerCase();
+              const isVideo = type.includes('video') || ext === 'mp4' || ext === 'mkv';
+              const isBook = type.includes('book') || ext === 'epub';
+              const isDoc = ext === 'doc' || ext === 'docx' || ext === 'ppt' || ext === 'pptx';
+
+              const badgeColor = isVideo
+                ? 'bg-purple-500/15 text-purple-600 dark:text-purple-300 border-purple-400/30'
+                : isBook
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-400/30'
+                  : isDoc
+                    ? 'bg-blue-500/15 text-blue-600 dark:text-blue-300 border-blue-400/30'
+                    : 'bg-red-500/15 text-red-600 dark:text-red-300 border-red-400/30';
+
+              const extLabel = (resource.file_extension || (isVideo ? 'MP4' : 'PDF')).toUpperCase();
 
               return (
                 <div
                   key={resource.id}
-                  className="bg-white dark:bg-[#083002] rounded overflow-hidden shadow-xs hover:shadow-md transition-all duration-300 border border-gray-200 dark:border-[#138601]/30 flex flex-col justify-between group"
+                  className="group flex flex-col justify-between p-3 sm:p-4 rounded-2xl bg-gray-100/70 dark:bg-white/[0.06] hover:bg-gray-200/70 dark:hover:bg-white/[0.11] border border-gray-200/70 dark:border-white/[0.08] transition-all duration-200 text-center"
                 >
-                  {/* Card Visual Header */}
-                  <div className="h-32 sm:h-36 bg-[#041801] flex items-center justify-center text-white border-b border-[#138601]/20 relative overflow-hidden">
-                    {isVideo && (resource.thumbnail_storage_key || resource.thumbnail_key) ? (
-                      <div className="relative w-full h-full">
-                        <img 
-                          src={resource.thumbnail_storage_key || resource.thumbnail_key} 
-                          alt={resource.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform" 
-                        />
-                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                          <div className="w-10 h-10 rounded-full bg-[#138601] text-white flex items-center justify-center shadow-md">
-                            <FiPlay className="w-4 h-4 ml-0.5" />
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      getResourceIcon(resource.category?.name || resource.resource_type, resource.file_extension)
-                    )}
-
-                    {/* Format Badge */}
-                    <div className="absolute top-2.5 right-2.5">
-                      <span className="text-[10px] font-bold bg-black/75 backdrop-blur-xs text-white px-2 py-0.5 rounded border border-white/20 uppercase">
-                        {resource.file_extension || (isVideo ? 'MP4' : 'PDF')}
+                  {/* File Icon & Details */}
+                  <button
+                    type="button"
+                    onClick={() => handlePreviewClick(resource)}
+                    className="flex flex-col items-center w-full cursor-pointer"
+                    title={`Open ${resource.title}`}
+                  >
+                    <div className={`relative w-14 h-16 rounded-xl border flex flex-col items-center justify-center shadow-xs transition-transform duration-200 group-hover:scale-105 ${badgeColor}`}>
+                      {isVideo ? (
+                        <FiVideo className="w-6 h-6" />
+                      ) : isBook ? (
+                        <FiBook className="w-6 h-6" />
+                      ) : (
+                        <FiFileText className="w-6 h-6" />
+                      )}
+                      <span className="mt-1 text-[9px] font-extrabold tracking-wider leading-none uppercase">
+                        {extLabel.slice(0, 4)}
                       </span>
                     </div>
-                  </div>
 
-                  {/* Card Body */}
-                  <div className="p-4 sm:p-5 flex-grow flex flex-col justify-between space-y-3 sm:space-y-4">
-                    <div>
-                      {/* Top Meta Line: Course Code & Category */}
-                      <div className="flex justify-between items-center mb-1.5">
-                        <span className="text-xs font-bold text-[#138601] dark:text-[#4bd043] bg-emerald-50 dark:bg-[#041801] px-2 py-0.5 rounded border border-[#138601]/25">
-                          {resource.course_code || 'GEN'}
-                        </span>
-                        <span className="text-[11px] text-gray-500 dark:text-green-200/70 font-medium">
-                          {resource.category?.name || resource.resource_type || 'Material'}
-                        </span>
-                      </div>
+                    <h3 className="mt-2.5 text-xs sm:text-sm font-semibold text-gray-900 dark:text-white leading-snug line-clamp-2 w-full group-hover:text-[#138601] dark:group-hover:text-[#4bd043] transition-colors">
+                      {resource.title}
+                    </h3>
 
-                      {/* Course Title + Level & Semester Badges on the Same Line Header (Mobile Responsive) */}
-                      <div className="flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-x-2 gap-y-1">
-                        <h3 className="text-sm sm:text-base font-bold text-black dark:text-white leading-snug group-hover:text-[#138601] dark:group-hover:text-[#4bd043] transition-colors flex-1 min-w-[140px] break-words">
-                          {resource.title}
-                        </h3>
+                    <p className="mt-1 text-[10px] sm:text-[11px] text-gray-500 dark:text-gray-400 truncate max-w-full">
+                      {[
+                        resource.course_code || null,
+                        resource.level ? `${resource.level.replace(' Level', '')}L` : null,
+                        formatFileSize(resource.file_size)
+                      ]
+                        .filter(Boolean)
+                        .join(' • ')}
+                    </p>
+                  </button>
 
-                        {/* Level and Semester Badges on the same line */}
-                        <div className="flex items-center gap-1.5 shrink-0 mt-0.5 sm:mt-0">
-                          {resource.level && (
-                            <span className="text-[10px] sm:text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/40 whitespace-nowrap">
-                              {resource.level.replace(' Level', '')}L
-                            </span>
-                          )}
-                          {resource.semester && (
-                            <span className="text-[10px] sm:text-[11px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-[#041801] text-[#138601] dark:text-[#4bd043] border border-[#138601]/25 whitespace-nowrap">
-                              {resource.semester.includes('First') ? '1st Sem' : resource.semester.includes('Second') ? '2nd Sem' : resource.semester}
-                            </span>
-                          )}
-                        </div>
-                      </div>
+                  {/* Compact File Actions */}
+                  <div className="mt-3 pt-2.5 border-t border-gray-200/80 dark:border-white/[0.08] grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handlePreviewClick(resource)}
+                      className="flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-semibold bg-white dark:bg-black/30 hover:bg-gray-50 dark:hover:bg-black/50 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-white/10 transition-colors cursor-pointer"
+                      title={isVideo ? 'Watch' : 'Preview'}
+                    >
+                      <FiEye className="w-3 h-3" />
+                      <span className="hidden sm:inline">{isVideo ? 'Watch' : 'Open'}</span>
+                    </button>
 
-                      {(resource.author || resource.lecturer) && (
-                        <p className="text-xs text-black/70 dark:text-green-100/70 mt-1.5 font-medium">
-                          Instructor: {resource.author || resource.lecturer}
-                        </p>
-                      )}
-
-                      {resource.description && (
-                        <p className="text-xs text-gray-600 dark:text-gray-300 mt-2 line-clamp-2 leading-relaxed">
-                          {resource.description}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Card Footer Action Strip */}
-                    <div className="pt-3 border-t border-[#138601]/15 dark:border-white/10 space-y-2.5">
-                      <div className="flex items-center justify-between text-[11px] text-gray-500 dark:text-green-200/70 font-mono">
-                        <span>{formatFileSize(resource.file_size)}</span>
-                        <span>{resource.download_count || 0} downloads</span>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2">
-                        {/* Preview Button */}
-                        <button
-                          type="button"
-                          onClick={() => handlePreviewClick(resource)}
-                          className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded text-xs font-semibold bg-white dark:bg-[#041801] hover:bg-[#138601]/10 dark:hover:bg-[#138601]/20 text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-[#138601]/30 transition-colors cursor-pointer"
-                        >
-                          <FiEye className="w-3.5 h-3.5" />
-                          <span>{isVideo ? 'Watch' : 'Preview'}</span>
-                        </button>
-
-                        {/* Download Button */}
-                        <button
-                          type="button"
-                          disabled={downloadingId === resource.id}
-                          onClick={() => handleDownloadClick(resource)}
-                          className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded text-xs font-semibold text-white bg-[#138601] hover:bg-[#0f6c01] shadow-xs transition-colors cursor-pointer disabled:opacity-60"
-                        >
-                          <FiDownload className="w-3.5 h-3.5" />
-                          <span>{downloadingId === resource.id ? 'Loading...' : 'Download'}</span>
-                        </button>
-                      </div>
-                    </div>
+                    <button
+                      type="button"
+                      disabled={downloadingId === resource.id}
+                      onClick={() => handleDownloadClick(resource)}
+                      className="flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-semibold text-white bg-[#138601] hover:bg-[#0f6c01] transition-colors cursor-pointer disabled:opacity-60"
+                      title="Download"
+                    >
+                      <FiDownload className="w-3 h-3" />
+                      <span className="hidden sm:inline">{downloadingId === resource.id ? '...' : 'Save'}</span>
+                    </button>
                   </div>
                 </div>
               );

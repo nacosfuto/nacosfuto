@@ -1,12 +1,10 @@
 /**
  * @file packages/supabase/src/courseFoldersService.js
- * Authoritative Service for Course Google Drive Cloud Folders (100L - 500L)
- * 
- * Provides:
- * 1. Default schema for 100L, 200L, 300L, 400L, and 500L Google Drive folders.
- * 2. Real-time synchronization with Supabase (id_card_settings: 'store_course_folders').
- * 3. Client caching for zero-layout-shift instant page loads.
- * 4. Admin update persistence for Portal Admin / Website Admin.
+ * Authoritative Service for Course Google Drive Cloud Folders (100L - 500L + Other Resources)
+ *
+ * Only the fixed structural shell (levels + First/Second Semester) lives in code.
+ * All course folders inside each semester are strictly loaded from and saved to
+ * Supabase (id_card_settings: 'store_course_folders') — zero hardcoded courses.
  */
 
 import { supabase, isSupabaseConfigured } from './client.js';
@@ -97,7 +95,7 @@ export const DEFAULT_COURSE_FOLDERS = [
 const CACHE_KEY = 'nacos_course_folders_cache';
 
 /**
- * Returns locally cached course folders or default structure.
+ * Returns locally cached course folders or empty structural defaults.
  */
 export function getLocalCourseFolders() {
   if (typeof window === 'undefined') return DEFAULT_COURSE_FOLDERS;
@@ -114,7 +112,8 @@ export function getLocalCourseFolders() {
 }
 
 /**
- * Merges loaded folders with standard 100L-500L structure to guarantee completeness.
+ * Merges loaded folders with the standard 100L-500L + Other structural shell.
+ * Never injects hardcoded course folders.
  */
 function mergeWithDefaults(loadedFolders) {
   const map = new Map();
