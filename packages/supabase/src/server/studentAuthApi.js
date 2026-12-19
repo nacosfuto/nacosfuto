@@ -15,7 +15,7 @@
 import './loadEnv.js';
 import crypto from 'crypto';
 import { supabase } from '../client.js';
-import { dispatchEmail } from './emailDispatcher.js';
+import { dispatchEmail, checkDistributedRateLimit, recordServerEmailRequest } from './emailDispatcher.js';
 import { renderEmailFooterHtml, buildBaseEmailLayout } from './emailTemplates.js';
 import { calculateAcademicProgression, getActiveAcademicSession } from '@nacos/config/academic';
 
@@ -98,6 +98,38 @@ export function hashPasswordServer(password, salt = null) {
   const effectiveSalt = salt || crypto.randomBytes(16).toString('hex');
   const hash = crypto.pbkdf2Sync(password, effectiveSalt, 100000, 32, 'sha256').toString('hex');
   return `pbkdf2$100000$${effectiveSalt}$${hash}`;
+}
+
+export function sanitizePostgrestFilterValue(val) {
+  return String(val || '').replace(/[^a-zA-Z0-9/@._\-+\s]/g, '').trim();
+}
+
+function pbkdf2Async(password, salt, iterations, keylen = 32, digest = 'sha256') {
+  return new Promise((resolve, reject) => {
+    crypto.pbkdf2(password, salt, iterations, keylen, digest, (err, derivedKey) => {
+      if (err) reject(err);
+      else resolve(derivedKey.toString('hex'));
+    });
+  });
+}
+
+export async function verifyPasswordServerAsync(password, storedHash, salt = LEGACY_SALT) {
+  if (!password || !storedHash) return false;
+  if (storedHash.startsWith('pbkdf2$')) {
+    const parts = storedHash.split('$');
+    const iters = Math.min(Math.max(parseInt(parts[1], 10) || 100000, 1000), 600000);
+    if (parts.length === 4) {
+      const [, , userSalt, expectedHex] = parts;
+      const computedHex = await pbkdf2Async(password, userSalt, iters, 32, 'sha256');
+      return timingSafeEqualStr(computedHex, expectedHex);
+    }
+    const computedHex = await pbkdf2Async(password, salt, iters, 32, 'sha256');
+    const computed = `pbkdf2$${iters}$${computedHex}`;
+    return timingSafeEqualStr(computed, storedHash);
+  }
+  const legacySalted = crypto.createHash('sha256').update(password + salt).digest('hex');
+  const legacyUnsalted = crypto.createHash('sha256').update(password).digest('hex');
+  return timingSafeEqualStr(storedHash, legacySalted) || timingSafeEqualStr(storedHash, legacyUnsalted);
 }
 
 export function verifyPasswordServer(password, storedHash, salt = LEGACY_SALT) {
@@ -866,17 +898,27 @@ export async function handleCompleteSignup({
   if (supabase) {
     try {
       // 1. Create or update profile in public.profiles
-      const { data: existingProfile } = await supabase
+      const { data: existingProfile, error: lookupErr } = await supabase
         .from('profiles')
         .select('id')
-        .or(`registration_number.eq.${cleanReg},id.eq.${profileRecord.id}`)
+        .or(`registration_number.ilike.${cleanReg},id.eq.${profileRecord.id}`)
         .limit(1)
         .maybeSingle();
 
+      if (lookupErr) {
+        console.error('[handleCompleteSignup] profiles lookup failed:', lookupErr.code, lookupErr.message);
+        return {
+          success: false,
+          error: 'Unable to save your student account right now. Please try again shortly.'
+        };
+      }
+
+      let profileWriteErr = null;
       if (existingProfile) {
         profileRecord.id = existingProfile.id;
         const { error: updErr } = await supabase.from('profiles').update(profileRecord).eq('id', existingProfile.id);
         if (updErr) {
+          console.warn('[handleCompleteSignup] primary profiles update failed, retrying fallback:', updErr.code, updErr.message);
           const fallback = { ...profileRecord };
           delete fallback.gender;
           delete fallback.date_of_birth;
@@ -884,11 +926,13 @@ export async function handleCompleteSignup({
           delete fallback.state_of_origin;
           delete fallback.date_of_entry;
           delete fallback.mode_of_entry;
-          await supabase.from('profiles').update(fallback).eq('id', existingProfile.id);
+          const { error: fbErr } = await supabase.from('profiles').update(fallback).eq('id', existingProfile.id);
+          profileWriteErr = fbErr || null;
         }
       } else {
         const { error: insErr } = await supabase.from('profiles').insert([profileRecord]);
         if (insErr) {
+          console.warn('[handleCompleteSignup] primary profiles insert failed, retrying fallback:', insErr.code, insErr.message);
           const fallback = { ...profileRecord };
           delete fallback.gender;
           delete fallback.date_of_birth;
@@ -896,8 +940,24 @@ export async function handleCompleteSignup({
           delete fallback.state_of_origin;
           delete fallback.date_of_entry;
           delete fallback.mode_of_entry;
-          await supabase.from('profiles').insert([fallback]);
+          const { error: fbErr } = await supabase.from('profiles').insert([fallback]);
+          profileWriteErr = fbErr || null;
         }
+      }
+
+      if (profileWriteErr) {
+        console.error('[handleCompleteSignup] profiles write failed:', profileWriteErr.code, profileWriteErr.message, profileWriteErr.details || '');
+        const errText = `${profileWriteErr.message || ''} ${profileWriteErr.details || ''}`.toLowerCase();
+        if (profileWriteErr.code === '23505' && errText.includes('email')) {
+          return {
+            success: false,
+            error: 'This email address is already linked to another student account. Please use a different email or contact the department.'
+          };
+        }
+        return {
+          success: false,
+          error: 'Could not activate your student account due to a database error. Please try again or contact support.'
+        };
       }
 
       // 2. Mark verified_students as registered and persist email if provided
@@ -913,12 +973,11 @@ export async function handleCompleteSignup({
         vsUpdatePayload.masked_email = maskEmail(candidateEmail);
       }
 
-      try {
-        await supabase
-          .from('verified_students')
-          .update({ ...vsUpdatePayload, gender: cleanGender })
-          .eq('registration_number', cleanReg);
-      } catch (_) {
+      const { error: vsErr } = await supabase
+        .from('verified_students')
+        .update({ ...vsUpdatePayload, gender: cleanGender })
+        .eq('registration_number', cleanReg);
+      if (vsErr) {
         await supabase
           .from('verified_students')
           .update(vsUpdatePayload)
@@ -944,7 +1003,11 @@ export async function handleCompleteSignup({
           }, { onConflict: 'registration_number' });
       } catch (_) {}
     } catch (dbErr) {
-      console.warn('Database signup completion warning:', dbErr.message);
+      console.error('[handleCompleteSignup] database signup completion error:', dbErr.message);
+      return {
+        success: false,
+        error: 'Could not activate your student account due to a database error. Please try again or contact support.'
+      };
     }
   }
 
@@ -1108,17 +1171,38 @@ export async function handleCompleteResetPassword({ authorizationToken, newPassw
 
   if (supabase) {
     try {
-      await supabase
+      const { data: updatedProfiles, error: resetErr } = await supabase
         .from('profiles')
         .update({ password_hash: passwordHash, updated_at: nowIso })
-        .eq('registration_number', cleanReg);
+        .ilike('registration_number', cleanReg)
+        .select('id');
+
+      if (resetErr) {
+        console.error('[handleCompleteResetPassword] profiles update failed:', resetErr.code, resetErr.message);
+        return {
+          success: false,
+          error: 'Could not update your password due to a database error. Please try again or contact support.'
+        };
+      }
+
+      if (!updatedProfiles || updatedProfiles.length === 0) {
+        console.error('[handleCompleteResetPassword] no profile found for registration_number:', cleanReg);
+        return {
+          success: false,
+          error: 'No student profile was found for this registration number. Please complete account registration first or contact support.'
+        };
+      }
 
       await supabase
         .from('verification_sessions')
         .update({ is_consumed: true })
         .eq('session_token', authorizationToken);
     } catch (e) {
-      console.warn('Password reset database warning:', e.message);
+      console.error('[handleCompleteResetPassword] database error:', e.message);
+      return {
+        success: false,
+        error: 'Could not update your password due to a database error. Please try again or contact support.'
+      };
     }
   }
 
@@ -1563,11 +1647,28 @@ const STUDENT_LOGIN_PROFILE_FIELDS = 'id, first_name, middle_name, last_name, fu
 const STUDENT_LOGIN_PROFILE_FALLBACK_FIELDS = 'id, first_name, middle_name, last_name, full_name, registration_number, matric_number, admission_year, email, phone_number, programme, department, faculty, role, is_active, created_at, updated_at, profile_photo_url, password_hash';
 const STUDENT_LOGIN_VERIFIED_FIELDS = 'id, registration_number, full_name, status, is_registered, has_registered, registered_at';
 
-export async function handleStudentLogin({ identifier, password } = {}) {
-  const rawId = String(identifier || '').trim();
+export async function handleStudentLogin({ identifier, password, ipAddress = null } = {}) {
+  const rawId = sanitizePostgrestFilterValue(identifier);
   const cleanPass = String(password || '');
   if (!rawId || !cleanPass) {
     return { success: false, statusCode: 400, error: 'Registration number and password are required.' };
+  }
+  // SEC-06: Distributed brute-force rate limiting per IP + identifier
+  const rateLimitKey = `student_login:${rawId.toLowerCase()}`;
+  const rateCheck = await checkDistributedRateLimit({
+    email: rateLimitKey,
+    ip: ipAddress || 'unknown',
+    supabaseClient: supabase,
+    windowSeconds: RATE_LIMIT_WINDOW_MINUTES * 60,
+    maxRequests: 10
+  });
+  if (!rateCheck.allowed) {
+    return {
+      success: false,
+      statusCode: 429,
+      retryAfterSeconds: rateCheck.retryAfterSeconds,
+      error: rateCheck.error || 'Too many login attempts. Please wait before trying again.'
+    };
   }
   if (!supabase) {
     return { success: false, statusCode: 503, error: 'Database service unavailable.' };
@@ -1587,14 +1688,19 @@ export async function handleStudentLogin({ identifier, password } = {}) {
 
   const orFilters = [];
   for (const c of lookupCandidates) {
-    orFilters.push(`registration_number.ilike.${c}`);
-    orFilters.push(`matric_number.ilike.${c}`);
+    const safeC = sanitizePostgrestFilterValue(c);
+    if (!safeC) continue;
+    orFilters.push(`registration_number.ilike.${safeC}`);
+    orFilters.push(`matric_number.ilike.${safeC}`);
   }
   if (cleanId.includes('@')) {
     orFilters.push(`email.ilike.${cleanId}`);
-  } else {
+  } else if (cleanId) {
     orFilters.push(`email.ilike.${cleanId}`);
     orFilters.push(`email.ilike.${cleanId}@%`);
+  }
+  if (orFilters.length === 0) {
+    return { success: false, statusCode: 400, error: 'Please enter a valid registration number or email.' };
   }
 
   // 1. Look up profile using service_role (with explicit fallback columns if schema lags)
@@ -1640,8 +1746,11 @@ export async function handleStudentLogin({ identifier, password } = {}) {
       };
     }
 
-    const isValidPassword = verifyPasswordServer(cleanPass, profile.password_hash);
+    const isValidPassword = await verifyPasswordServerAsync(cleanPass, profile.password_hash);
     if (!isValidPassword) {
+      if (rateCheck.source !== 'distributed') {
+        recordServerEmailRequest({ email: rateLimitKey, ip: ipAddress || 'unknown' });
+      }
       return { success: false, statusCode: 401, error: 'Incorrect password. Please verify and try again.' };
     }
 
@@ -1658,8 +1767,14 @@ export async function handleStudentLogin({ identifier, password } = {}) {
         exp: Date.now() + 24 * 60 * 60 * 1000
       });
     } catch (tokenErr) {
-      // Allow login response with safeProfile only if SESSION_SECRET is temporarily missing during migration
-      console.warn('[handleStudentLogin] Could not sign sessionToken:', tokenErr.message);
+      console.error('[handleStudentLogin] Could not sign sessionToken:', tokenErr.message);
+      if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
+        return {
+          success: false,
+          statusCode: 503,
+          error: 'Authentication service is temporarily unavailable. Please contact the administrator.'
+        };
+      }
     }
 
     return {
