@@ -117,7 +117,7 @@ export default function GuidelinesPage() {
       <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 mb-8 shadow-xs space-y-4">
         <div className="space-y-2">
           <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 font-display tracking-tight">
-            How to Vote on ELECTRA
+            How to Vote on Electra
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
             Follow these simple steps to accredit yourself and cast your ballot online. Simple, secure, and transparent.
@@ -237,7 +237,7 @@ export default function GuidelinesPage() {
 
         <div className="space-y-1">
           <p className="text-base sm:text-lg font-bold text-white font-display">
-            ELECTRA &bull; Secure. Transparent. Accountable.
+            Electra &bull; Secure. Transparent. Accountable.
           </p>
           <p className="text-xs sm:text-sm text-slate-300">
             Your vote matters. Make it count!

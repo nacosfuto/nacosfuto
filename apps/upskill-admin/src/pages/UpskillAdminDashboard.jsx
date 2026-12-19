@@ -952,7 +952,7 @@ export default function UpskillAdminDashboard() {
                     rel="noreferrer"
                     className="flex items-center justify-between p-2 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-950/30 hover:text-[#0056D2] transition-colors"
                   >
-                    <span>ELECTRA Election Admin</span>
+                    <span>Electra Election Admin</span>
                     <ExternalLink className="w-3.5 h-3.5 opacity-60" />
                   </a>
                 </div>

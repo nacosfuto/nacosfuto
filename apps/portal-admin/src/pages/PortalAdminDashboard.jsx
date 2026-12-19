@@ -276,7 +276,7 @@ export const PortalAdminDashboard = () => {
       link: '/id-cards'
     },
     {
-      title: 'ELECTRA Commission',
+      title: 'Electra Commission',
       value: 'Elections',
       subtitle: 'Manage Year-by-Year Elections',
       icon: Vote,
@@ -682,7 +682,7 @@ export const PortalAdminDashboard = () => {
                 </div>
                 <div>
                   <h3 className="text-xs font-bold text-inherit flex items-center gap-1.5">
-                    <span>ELECTRA Election Engine</span>
+                    <span>Electra Election Engine</span>
                     <ExternalLink className="w-3 h-3 text-gray-400" />
                   </h3>
                   <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">

@@ -111,7 +111,7 @@ export async function generateElectionResultsPdf({ election = {}, resultsData = 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
     doc.setTextColor(15, 80, 1);
-    doc.text('ELECTRA • OFFICIAL ELECTION RESULTS REPORT', textStartX, y + 11.2);
+    doc.text('Electra • OFFICIAL ELECTION RESULTS REPORT', textStartX, y + 11.2);
 
     doc.setFont('helvetica', 'italic');
     doc.setFontSize(7);
@@ -305,7 +305,7 @@ export async function generateElectionResultsPdf({ election = {}, resultsData = 
     doc.setFontSize(6.5);
     doc.setTextColor(120, 120, 120);
     doc.text(
-      `NACOS FUTO ELECTRA • ${electionTitle} (${electionSession}) • Ref: ${docRef}`,
+      `NACOS FUTO Electra • ${electionTitle} (${electionSession}) • Ref: ${docRef}`,
       margin,
       pageHeight - 7
     );

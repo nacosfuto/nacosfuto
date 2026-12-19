@@ -63,13 +63,13 @@ export const PLATFORM_IDENTITIES = {
   electra: {
     key: 'electra',
     siteName: 'NACOS FUTO Electoral',
-    shortName: 'ELECTRA',
+    shortName: 'Electra',
     basePath: '/electra',
     url: `${SITE_ORIGIN}/electra`,
     description:
-      'NACOS FUTO Electoral (ELECTRA) is the official online election and e-voting platform for the Nigeria Association of Computing Students, FUTO Chapter. Accredit, review candidate manifestos, cast verified ballots, and follow live results.',
+      'NACOS FUTO Electoral (Electra) is the official online election and e-voting platform for the Nigeria Association of Computing Students, FUTO Chapter. Accredit, review candidate manifestos, cast verified ballots, and follow live results.',
     defaultImage: `${SITE_ORIGIN}/electra/electra-logo.png`,
-    defaultImageAlt: 'NACOS FUTO Electoral (ELECTRA) Official Election Platform',
+    defaultImageAlt: 'NACOS FUTO Electoral (Electra) Official Election Platform',
     twitterHandle: '@nacosfuto',
     locale: 'en_NG'
   },
@@ -490,13 +490,13 @@ export const WEBSITE_PLACEHOLDER_PATHS = new Set([
   '/safety-alerts'
 ]);
 
-export const ELECTRA_ROUTES = {
+export const Electra_ROUTES = {
   '/electra': {
-    title: 'NACOS FUTO Electoral (ELECTRA) | Official Election Platform',
+    title: 'NACOS FUTO Electoral (Electra) | Official Election Platform',
     description:
-      'Official electoral platform for NACOS FUTO (ELECTRA). Complete voter accreditation, inspect certified candidates and manifestos, cast encrypted ballots, and view live election results.',
+      'Official electoral platform for NACOS FUTO (Electra). Complete voter accreditation, inspect certified candidates and manifestos, cast encrypted ballots, and view live election results.',
     keywords:
-      'NACOS FUTO Electoral, ELECTRA NACOS FUTO, NACOS FUTO Election, NACOS ISEC, FUTO Computer Science Election, Online Student Voting',
+      'NACOS FUTO Electoral, Electra NACOS FUTO, NACOS FUTO Election, NACOS ISEC, FUTO Computer Science Election, Online Student Voting',
     changefreq: 'daily',
     priority: '0.9',
     breadcrumbs: [
@@ -507,7 +507,7 @@ export const ELECTRA_ROUTES = {
   '/electra/accreditation': {
     title: 'Voter Accreditation | NACOS FUTO Electoral',
     description:
-      'Verify your FUTO Computer Science registration number and email to obtain your official voter accreditation for NACOS FUTO elections on ELECTRA.',
+      'Verify your FUTO Computer Science registration number and email to obtain your official voter accreditation for NACOS FUTO elections on Electra.',
     changefreq: 'daily',
     priority: '0.8',
     breadcrumbs: [
@@ -590,7 +590,7 @@ export const ELECTRA_ROUTES = {
   }
 };
 
-export const ELECTRA_ALIAS_CANONICALS = {
+export const Electra_ALIAS_CANONICALS = {
   '/electra/candidates': '/electra/contestants',
   '/electra/how-to-vote': '/electra/guidelines',
   '/electra/in-person-voting': '/electra/where-to-vote',
@@ -1074,7 +1074,7 @@ export function resolveElectraSeo(rawPath = '/electra', dynamic = {}) {
   const platform = PLATFORM_IDENTITIES.electra;
 
   // Handle /electra/accreditation/:stepId -> canonical /electra/accreditation
-  let canonicalPath = ELECTRA_ALIAS_CANONICALS[fullPath] || fullPath;
+  let canonicalPath = Electra_ALIAS_CANONICALS[fullPath] || fullPath;
   if (canonicalPath.startsWith('/electra/accreditation/')) {
     canonicalPath = '/electra/accreditation';
   }
@@ -1089,7 +1089,7 @@ export function resolveElectraSeo(rawPath = '/electra', dynamic = {}) {
       ? `Cast Ballot - ${dynamic.election.title} | NACOS FUTO Electoral`
       : 'Cast Your Ballot | NACOS FUTO Electoral';
     const description =
-      'Secure electronic ballot terminal for accredited NACOS FUTO voters on ELECTRA.';
+      'Secure electronic ballot terminal for accredited NACOS FUTO voters on Electra.';
     return {
       title,
       description,
@@ -1113,16 +1113,16 @@ export function resolveElectraSeo(rawPath = '/electra', dynamic = {}) {
     };
   }
 
-  const entry = ELECTRA_ROUTES[canonicalPath] || ELECTRA_ROUTES['/electra'];
+  const entry = Electra_ROUTES[canonicalPath] || Electra_ROUTES['/electra'];
   const canonicalUrl = buildCanonicalUrl(
-    ELECTRA_ROUTES[canonicalPath] ? canonicalPath : '/electra'
+    Electra_ROUTES[canonicalPath] ? canonicalPath : '/electra'
   );
 
   // Enrich title dynamically if active election exists
   let title = entry.title;
   let description = entry.description;
   if (dynamic.election?.title && canonicalPath === '/electra') {
-    title = `NACOS FUTO Electoral (ELECTRA) | ${dynamic.election.title}`;
+    title = `NACOS FUTO Electoral (Electra) | ${dynamic.election.title}`;
   } else if (dynamic.election?.title && canonicalPath === '/electra/results') {
     title = `Live Results - ${dynamic.election.title} | NACOS FUTO Electoral`;
   } else if (dynamic.election?.title && canonicalPath === '/electra/contestants') {
@@ -1526,7 +1526,7 @@ export function getAllIndexableSitemapEntries(lastmod = '2026-12-04') {
     }
   };
   pushMap(WEBSITE_ROUTES);
-  pushMap(ELECTRA_ROUTES);
+  pushMap(Electra_ROUTES);
   pushMap(UPSKILL_ROUTES);
   pushMap(PORTAL_ROUTES);
   return entries;

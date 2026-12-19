@@ -36,7 +36,7 @@ export class ElectraErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    console.error('ELECTRA ErrorBoundary caught:', error, errorInfo);
+    console.error('Electra ErrorBoundary caught:', error, errorInfo);
   }
 
   render() {
@@ -48,7 +48,7 @@ export class ElectraErrorBoundary extends React.Component {
               !
             </div>
             <div className="space-y-1">
-              <h2 className="text-xl font-black text-slate-900 font-display">ELECTRA Ballot Engine</h2>
+              <h2 className="text-xl font-black text-slate-900 font-display">Electra Ballot Engine</h2>
               <p className="text-xs text-slate-500 leading-relaxed">
                 {this.state.error?.message || 'A render issue occurred while loading election data.'}
               </p>

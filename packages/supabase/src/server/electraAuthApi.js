@@ -934,14 +934,14 @@ export async function handleSendElectoralCode({ accreditationToken, email, ipAdd
   `;
 
   const emailHtml = buildBaseEmailLayout({
-    title: 'Your Voter Verification Code - ELECTRA NACOS FUTO',
+    title: 'Your Voter Verification Code - Electra NACOS FUTO',
     preheader: `Your voter verification code is ${rawCode}. Valid for ${OTP_EXPIRY_MINUTES} minutes.`,
     contentHtml
   });
 
   const emailResult = await dispatchEmail({
     to: targetEmail,
-    subject: 'Your Voter Verification Code - ELECTRA NACOS FUTO',
+    subject: 'Your Voter Verification Code - Electra NACOS FUTO',
     html: emailHtml,
     text: `Your NACOS FUTO electoral verification code is: ${rawCode}. This code is valid for ${OTP_EXPIRY_MINUTES} minutes. Do not share this code with anyone.`
   });

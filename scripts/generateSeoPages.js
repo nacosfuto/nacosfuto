@@ -1,7 +1,7 @@
 /**
  * @file scripts/generateSeoPages.js
  * Generates crawler-ready pre-rendered HTML snapshots for static routes across
- * all public platforms (Website, ELECTRA, Upskill Hub, Student Portal) as well
+ * all public platforms (Website, Electra, Upskill Hub, Student Portal) as well
  * as noindex HTML snapshots for private/authenticated routes, plus sitemap.xml
  * and robots.txt in the unified dist directory.
  */

@@ -793,7 +793,7 @@ export default function App() {
               onClick={() => setActiveTab('overview')}
               className="flex items-center gap-2 min-w-0 cursor-pointer"
             >
-              <img src={electraLogo} alt="ELECTRA" className="h-7 w-auto object-contain shrink-0" />
+              <img src={electraLogo} alt="Electra" className="h-7 w-auto object-contain shrink-0" />
               <span className="px-1.5 py-0.5 rounded-[var(--radius-control)] border border-slate-200 dark:border-[#138601]/35 text-[10px] font-semibold text-slate-500 dark:text-green-300 uppercase tracking-wider shrink-0">
                 Electra
               </span>
@@ -1021,7 +1021,7 @@ export default function App() {
 
             <div className="flex items-center gap-2 text-[13px] font-medium text-slate-700 dark:text-green-100 truncate">
               <Vote className="w-4 h-4 text-slate-400 dark:text-green-300 shrink-0" strokeWidth={1.75} />
-              <span className="truncate">ELECTRA Commission Administration</span>
+              <span className="truncate">Electra Commission Administration</span>
             </div>
           </div>
 

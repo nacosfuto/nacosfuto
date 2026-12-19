@@ -46,9 +46,9 @@ nacosfuto/
 │   │
 │   ├── upskill-admin/                # Upskill Hub Admin Console (Courses, Lessons, Workshops)
 │   │
-│   ├── electra/                      # ELECTRA E-Voting & Election Transparency Portal
+│   ├── electra/                      # Electra E-Voting & Election Transparency Portal
 │   │
-│   └── electra-admin/                # ELECTRA Commission Admin Console
+│   └── electra-admin/                # Electra Commission Admin Console
 │
 ├── packages/
 │   ├── animations/                   # Centralized Lenis, GSAP ScrollTrigger & Framer Motion
@@ -139,8 +139,8 @@ npm run dev:portal         # Student Portal (http://localhost:5174)
 npm run dev:website-admin  # Website CMS Admin (http://localhost:5175)
 npm run dev:portal-admin   # Portal Operations Admin (http://localhost:5176)
 npm run dev:upskill-hub    # Upskill Hub (http://localhost:5177)
-npm run dev:electra        # ELECTRA E-Voting Portal (http://localhost:5178)
-npm run dev:electra-admin  # ELECTRA Commission Admin (http://localhost:5179)
+npm run dev:electra        # Electra E-Voting Portal (http://localhost:5178)
+npm run dev:electra-admin  # Electra Commission Admin (http://localhost:5179)
 npm run dev:upskill-admin  # Upskill Hub Admin (http://localhost:5180)
 ```
 
@@ -185,8 +185,8 @@ The monorepo builds into a unified root `./dist` directory via `scripts/bundle-d
 4. **Portal Admin Operations**: `/portal-admin` -> `dist/portal-admin/index.html`
 5. **Upskill Hub**: `/upskill-hub` -> `dist/upskill-hub/index.html`
 6. **Upskill Admin**: `/upskill-admin` -> `dist/upskill-admin/index.html`
-7. **ELECTRA Voter Portal**: `/electra` -> `dist/electra/index.html`
-8. **ELECTRA Commission Admin**: `/electra-admin` -> `dist/electra-admin/index.html`
+7. **Electra Voter Portal**: `/electra` -> `dist/electra/index.html`
+8. **Electra Commission Admin**: `/electra-admin` -> `dist/electra-admin/index.html`
 9. **Unified Serverless API**: `/api/*` -> `api/index.js`
 
 Canonical legacy/alias routes are redirected at the edge via `vercel.json` HTTP `308` redirects.

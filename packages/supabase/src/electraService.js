@@ -1,6 +1,6 @@
 /**
  * electraService.js
- * Authoritative Database-First Election and Balloting Service for ELECTRA - NACOS FUTO.
+ * Authoritative Database-First Election and Balloting Service for Electra - NACOS FUTO.
  * 
  * CORE PRINCIPLES:
  * 1. Single Source of Truth: All elections, offices, candidates, news, accreditations,

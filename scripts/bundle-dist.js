@@ -136,7 +136,7 @@ if (fs.existsSync(upskillAdminDist)) {
 
 // 7. Copy electra voter portal dist into dist/electra
 if (fs.existsSync(electraDist)) {
-  console.log('[bundle-dist] 7/8 Copying apps/electra/dist -> dist/electra (ELECTRA Voter Portal)...');
+  console.log('[bundle-dist] 7/8 Copying apps/electra/dist -> dist/electra (Electra Voter Portal)...');
   fs.mkdirSync(targetElectraDist, { recursive: true });
   fs.cpSync(electraDist, targetElectraDist, { recursive: true });
 
@@ -150,7 +150,7 @@ if (fs.existsSync(electraDist)) {
 
 // 8. Copy electra admin commission dist into dist/electra-admin
 if (fs.existsSync(electraAdminDist)) {
-  console.log('[bundle-dist] 8/8 Copying apps/electra-admin/dist -> dist/electra-admin (ELECTRA Commission Admin)...');
+  console.log('[bundle-dist] 8/8 Copying apps/electra-admin/dist -> dist/electra-admin (Electra Commission Admin)...');
   fs.mkdirSync(targetElectraAdminDist, { recursive: true });
   fs.cpSync(electraAdminDist, targetElectraAdminDist, { recursive: true });
 

@@ -17,7 +17,7 @@ All 8 frontend applications are built independently via Vite and assembled into 
 - **Scroll & Motion:** Lenis smooth scroll (auto-disabled on `/admin-hub*`) + GSAP ScrollTrigger (`HeroCarousel`, `DepartmentStats`, `Cards`, `HomeNewsSection`, `PastEvents`, `Analytics`, `QuickHelpCTA`, `TechTeamSection`, `Home` Alumni) + Framer Motion (`PageTransition`, `MobileNav`, `ResourcesOverlay`, `NewsArticleModal`).
 
 ### B. Electoral Platform (`apps/electra` -> `/electra`)
-- **Purpose:** Official NACOS FUTO Independent Student Electoral Commission (ISEC) e-voting and election transparency platform (**NACOS FUTO Electoral / ELECTRA**).
+- **Purpose:** Official NACOS FUTO Independent Student Electoral Commission (ISEC) e-voting and election transparency platform (**NACOS FUTO Electoral / Electra**).
 - **Routes:** `/electra`, `/electra/accreditation`, `/electra/contestants`, `/electra/manifestos`, `/electra/results`, `/electra/guidelines`, `/electra/where-to-vote`, `/electra/news-and-press`, `/electra/vote` (session-gated ballot).
 - **Authentication Boundary:** Voter accreditation & single-use OTP verified server-side via `/api/electra/*`; voting session token stored client-side.
 - **Scroll & Motion:** **Native scrolling preserved** (`portal="electra"`, `smoothScroll: false`). Framer Motion `PageTransition`, `ElectraHome` card stagger, `ElectraNavbar` mobile drawer, `ManifestoModal`, and `BallotVotingModal` (zero delay on vote submission).

@@ -51,12 +51,12 @@ export default function ElectraNavbar({ voter, onDisconnect }) {
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-200 shadow-xs relative">
       <div className="site-container relative z-50 w-full h-16 sm:h-20 flex items-center justify-between">
         
-        {/* Brand: Official ELECTRA Logo */}
+        {/* Brand: Official Electra Logo */}
         <div className="flex items-center shrink-0">
           <Link to="/" className="flex items-center group py-1">
             <img 
               src={electraLogo} 
-              alt="ELECTRA NACOS FUTO" 
+              alt="Electra NACOS FUTO" 
               className="h-10 sm:h-12 w-auto object-contain transition-transform group-hover:scale-[1.02]" 
             />
           </Link>

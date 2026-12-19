@@ -73,7 +73,7 @@ export default function ElectraAdminLogin({ onLoginSuccess }) {
       {/* Top Banner */}
       <header className="p-6 flex items-center justify-between border-b border-[#138601]/20">
         <div className="flex items-center gap-3">
-          <img src={electraLogo} alt="ELECTRA" className="h-8 w-auto object-contain" />
+          <img src={electraLogo} alt="Electra" className="h-8 w-auto object-contain" />
           <span className="text-xs uppercase font-extrabold tracking-widest text-[#4bd043]">
             NACOS ISEC • Electoral Admin
           </span>

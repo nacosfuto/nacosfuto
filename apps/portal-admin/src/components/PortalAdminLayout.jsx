@@ -390,7 +390,7 @@ export const PortalAdminLayout = ({ children, title, subtitle }) => {
                   ? 'bg-purple-950/40 border-purple-800/40 text-purple-200 hover:bg-purple-900/40'
                   : 'bg-purple-50 border-purple-200 text-[#684BFD] hover:bg-purple-100'
               }`}
-              title="Open Dedicated ELECTRA Election Commission Console"
+              title="Open Dedicated Electra Election Commission Console"
             >
               <div className="flex items-center gap-2">
                 <Vote className="w-3.5 h-3.5 text-[#684BFD]" />
