@@ -1572,6 +1572,14 @@ export async function handleStudentLogin({ identifier, password } = {}) {
   if (!supabase) {
     return { success: false, statusCode: 503, error: 'Database service unavailable.' };
   }
+  if ((process.env.NODE_ENV === 'production' || process.env.VERCEL) && !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    console.error('[handleStudentLogin] CRITICAL: SUPABASE_SERVICE_ROLE_KEY is missing in production; RLS blocks anon reads on profiles.');
+    return {
+      success: false,
+      statusCode: 503,
+      error: 'Server configuration error: database service key is missing. Please contact the administrator.'
+    };
+  }
 
   const cleanId = rawId.toLowerCase();
   const strippedId = cleanId.replace(/[^a-zA-Z0-9]/g, '');

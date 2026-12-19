@@ -293,14 +293,17 @@ export default async function handler(req, res) {
     if (route === '/api/health' && method === 'GET') {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       const hasSessionSecret = Boolean(process.env.SESSION_SECRET);
+      const hasServiceRoleKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
       const hasSupabase = Boolean(supabase);
-      const healthy = hasSupabase && (process.env.NODE_ENV !== 'production' || hasSessionSecret);
+      const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+      const healthy = hasSupabase && (!isProd || (hasSessionSecret && hasServiceRoleKey));
       return res.status(healthy ? 200 : 503).json({
         status: healthy ? 'ok' : 'degraded',
         service: 'nacosfuto-api',
         timestamp: new Date().toISOString(),
         checks: {
           supabase: hasSupabase ? 'configured' : 'missing',
+          serviceRoleKey: hasServiceRoleKey ? 'configured' : 'missing',
           sessionSecret: hasSessionSecret ? 'configured' : 'missing'
         }
       });
