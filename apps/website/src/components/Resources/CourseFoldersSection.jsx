@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiExternalLink, FiChevronRight, FiArrowLeft, FiFolder, FiLock } from 'react-icons/fi';
+import { FiExternalLink, FiChevronRight, FiFolder, FiLock } from 'react-icons/fi';
 import {
   fetchCourseFolders,
   getLocalCourseFolders,
@@ -11,6 +11,12 @@ const SEMESTER_LIST = ['First Semester', 'Second Semester'];
 
 export const levelToSlug = (level) =>
   String(level || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-');
+
+export const semesterToSlug = (sem) =>
+  String(sem || '')
     .trim()
     .toLowerCase()
     .replace(/\s+/g, '-');
@@ -109,6 +115,7 @@ const getLevelCourseCount = (folder) => {
 
 export const CourseFoldersSection = ({
   levelSlug = '',
+  semesterSlug = '',
   onToast,
   isLoggedIn = false,
   onRequireAuth,
@@ -117,12 +124,18 @@ export const CourseFoldersSection = ({
   const navigate = useNavigate();
   const [folders, setFolders] = useState(() => getLocalCourseFolders() || DEFAULT_COURSE_FOLDERS);
 
-  const normalizedSlug = String(levelSlug || '').trim().toLowerCase();
-  const activeLevelObj = normalizedSlug
-    ? folders.find((f) => levelToSlug(f.level) === normalizedSlug || levelToSlug(f.shortLevel) === normalizedSlug) || null
+  const normalizedLevelSlug = String(levelSlug || '').trim().toLowerCase();
+  const activeLevelObj = normalizedLevelSlug
+    ? folders.find((f) => levelToSlug(f.level) === normalizedLevelSlug || levelToSlug(f.shortLevel) === normalizedLevelSlug) || null
     : null;
 
-  const isInsideLevel = Boolean(normalizedSlug && activeLevelObj);
+  const normalizedSemSlug = String(semesterSlug || '').trim().toLowerCase();
+  const activeSemesterName = normalizedSemSlug
+    ? SEMESTER_LIST.find((sem) => semesterToSlug(sem) === normalizedSemSlug) || null
+    : null;
+
+  const isInsideLevel = Boolean(normalizedLevelSlug && activeLevelObj);
+  const isInsideSemester = Boolean(isInsideLevel && activeSemesterName);
 
   useEffect(() => {
     onDrillStateChange?.(isInsideLevel);
@@ -176,9 +189,10 @@ export const CourseFoldersSection = ({
     navigate(`/resources/${levelToSlug(folder.level)}`);
   };
 
-  const handleBackToResources = () => {
+  const handleSemesterClick = (semesterName) => {
+    if (!guardAuth(`${activeLevelObj?.level || ''} — ${semesterName}`)) return;
     window.scrollTo(0, 0);
-    navigate('/resources');
+    navigate(`/resources/${levelToSlug(activeLevelObj.level)}/${semesterToSlug(semesterName)}`);
   };
 
   const handleCourseClick = (e, course) => {
@@ -195,48 +209,6 @@ export const CourseFoldersSection = ({
 
   return (
     <div className="mb-8 sm:mb-10">
-      {/* Breadcrumb Navigation Bar when viewing a Level Page (/resources/100-level, etc.) */}
-      {isInsideLevel && (
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-6 p-3 rounded-xl bg-gray-50 dark:bg-[#083002]/60 border border-gray-200/80 dark:border-[#138601]/30">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm font-semibold">
-            <button
-              type="button"
-              onClick={handleBackToResources}
-              className="inline-flex items-center gap-1 px-2.5 py-1 mr-1 rounded-lg bg-white dark:bg-[#041801] border border-gray-200 dark:border-[#138601]/30 text-gray-700 dark:text-green-200 hover:border-[#138601] hover:text-[#138601] dark:hover:text-[#4bd043] transition-colors cursor-pointer"
-            >
-              <FiArrowLeft className="w-3.5 h-3.5" />
-              <span>Back</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleBackToResources}
-              className="text-gray-500 dark:text-green-200/70 hover:text-[#138601] dark:hover:text-[#4bd043] transition-colors cursor-pointer"
-            >
-              Resources
-            </button>
-
-            <FiChevronRight className="w-3.5 h-3.5 text-gray-400" />
-
-            <span className="text-[#138601] dark:text-[#4bd043] font-bold">
-              {activeLevelObj.level}
-            </span>
-          </div>
-
-          {isLoggedIn && activeLevelObj.drive_url && activeLevelObj.drive_url.trim() && (
-            <a
-              href={activeLevelObj.drive_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#138601] dark:text-[#4bd043] hover:underline"
-            >
-              <span>Open {activeLevelObj.shortLevel || activeLevelObj.level} Root Drive</span>
-              <FiExternalLink className="w-3 h-3" />
-            </a>
-          )}
-        </div>
-      )}
-
       {/* VIEW 1: /resources — ACADEMIC LEVEL FOLDERS (100 Level - 500 Level) */}
       {!isInsideLevel && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
@@ -299,7 +271,7 @@ export const CourseFoldersSection = ({
         </div>
       )}
 
-      {/* VIEW 2: /resources/:levelSlug — GROUPED FIRST SEMESTER & SECOND SEMESTER CARDS */}
+      {/* VIEW 2 & 3: /resources/:levelSlug and /resources/:levelSlug/:semesterSlug */}
       {isInsideLevel && (
         !isLoggedIn ? (
           <div className="flex flex-col items-center justify-center py-16 px-6 text-center rounded-2xl bg-white dark:bg-[#083002]/60 border border-gray-200 dark:border-[#138601]/30 shadow-xs space-y-3">
@@ -320,70 +292,127 @@ export const CourseFoldersSection = ({
               Sign In to Portal
             </button>
           </div>
-        ) : (
-          <div className="space-y-6">
+        ) : !isInsideSemester ? (
+          /* VIEW 2: /resources/:levelSlug — FIRST SEMESTER & SECOND SEMESTER FOLDERS */
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
             {SEMESTER_LIST.map((semesterName) => {
               const semCourses = Array.isArray(activeLevelObj.semesters?.[semesterName])
                 ? activeLevelObj.semesters[semesterName]
                 : [];
 
               return (
-                <section
+                <button
                   key={semesterName}
-                  className="p-5 sm:p-7 rounded-2xl bg-white dark:bg-[#083002]/50 border border-gray-200/80 dark:border-[#138601]/30 shadow-xs space-y-5"
+                  type="button"
+                  onClick={() => handleSemesterClick(semesterName)}
+                  className="group relative flex flex-col items-center p-4 sm:p-5 rounded-xl bg-white dark:bg-[#083002]/40 hover:bg-gray-50/80 dark:hover:bg-[#083002] border border-gray-100 dark:border-[#138601]/20 hover:border-[#138601]/30 dark:hover:border-[#138601]/50 transition-all duration-300 hover:shadow-md hover:-translate-y-1 text-center cursor-pointer"
+                  title={`Open ${activeLevelObj.level} — ${semesterName}`}
                 >
-                  {/* Semester Card Header */}
-                  <div className="flex items-center justify-between gap-3">
-                    <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white tracking-tight">
-                      {semesterName}
-                    </h3>
-                    <span className="text-xs font-semibold text-gray-500 dark:text-green-200/70">
-                      {semCourses.length} folder{semCourses.length === 1 ? '' : 's'}
-                    </span>
+                  <div className="w-full flex items-center justify-center py-1">
+                    <CourseFolderGraphic />
                   </div>
 
-                  {/* Course Folders Grid inside Semester Card */}
-                  {semCourses.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-10 px-4 text-center rounded-xl bg-gray-50/70 dark:bg-[#041801]/40 border border-dashed border-gray-200 dark:border-[#138601]/25">
-                      <FiFolder className="w-8 h-8 text-amber-500/70 mb-2" />
-                      <p className="text-xs text-gray-500 dark:text-green-200/70">
-                        No course folders added yet for {activeLevelObj.level} &mdash; {semesterName}.
-                      </p>
+                  <div className="mt-2.5 space-y-1 w-full">
+                    <h3 className="font-extrabold text-gray-900 dark:text-white text-sm sm:text-base tracking-tight group-hover:text-[#138601] dark:group-hover:text-[#4bd043] transition-colors">
+                      {semesterName}
+                    </h3>
+
+                    <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-gray-500 dark:text-green-200/70 group-hover:text-[#138601] dark:group-hover:text-[#4bd043] transition-colors">
+                      <span>
+                        {semCourses.length > 0
+                          ? `${semCourses.length} folder${semCourses.length === 1 ? '' : 's'}`
+                          : 'No folders yet'}
+                      </span>
+                      <FiChevronRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
                     </div>
-                  ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6 items-stretch">
-                      {semCourses.map((course) => {
-                        const hasUrl = Boolean(course.drive_url && course.drive_url.trim() && course.drive_url !== '#');
-                        return (
-                          <a
-                            key={course.id || course.name}
-                            href={hasUrl ? course.drive_url : '#'}
-                            target={hasUrl ? '_blank' : '_self'}
-                            rel={hasUrl ? 'noopener noreferrer' : undefined}
-                            onClick={(e) => handleCourseClick(e, course)}
-                            className="group relative flex flex-col items-center p-2.5 sm:p-3 rounded-xl hover:bg-gray-50/90 dark:hover:bg-[#041801]/60 transition-all duration-200 hover:-translate-y-1 text-center cursor-pointer"
-                            title={hasUrl ? `Open ${course.name} Google Drive Folder` : `${course.name} (link pending)`}
-                          >
-                            <div className="w-full flex items-center justify-center">
-                              <CourseFolderGraphic compact />
-                            </div>
-                            <span className="mt-2 font-bold text-gray-900 dark:text-white text-xs sm:text-sm tracking-tight group-hover:text-[#138601] dark:group-hover:text-[#4bd043] transition-colors truncate max-w-full px-1">
-                              {course.name}
-                            </span>
-                            {!hasUrl && (
-                              <span className="text-[10px] text-amber-600 dark:text-amber-400 font-medium mt-0.5">
-                                Link pending
-                              </span>
-                            )}
-                          </a>
-                        );
-                      })}
-                    </div>
-                  )}
-                </section>
+                  </div>
+
+                  <div className="absolute top-2.5 right-2.5">
+                    <span
+                      className={`inline-block w-2 h-2 rounded-full ${
+                        semCourses.length > 0 ? 'bg-emerald-500' : 'bg-amber-400'
+                      }`}
+                    />
+                  </div>
+                </button>
               );
             })}
           </div>
+        ) : (
+          /* VIEW 3: /resources/:levelSlug/:semesterSlug — COURSE FOLDERS */
+          (() => {
+            const semCourses = Array.isArray(activeLevelObj.semesters?.[activeSemesterName])
+              ? activeLevelObj.semesters[activeSemesterName]
+              : [];
+
+            if (semCourses.length === 0) {
+              return (
+                <div className="flex flex-col items-center justify-center py-16 px-6 text-center rounded-2xl bg-gray-50/70 dark:bg-[#083002]/30 border border-dashed border-gray-300 dark:border-[#138601]/30">
+                  <FiFolder className="w-10 h-10 text-blue-500/80 mb-3" />
+                  <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white">
+                    No course folders yet for {activeLevelObj.level} &mdash; {activeSemesterName}
+                  </h3>
+                  <p className="text-xs text-gray-500 dark:text-green-200/70 mt-1 max-w-md">
+                    Course Drive folders created by the academic committee will appear here automatically.
+                  </p>
+                  {activeLevelObj.drive_url && activeLevelObj.drive_url.trim() && (
+                    <a
+                      href={activeLevelObj.drive_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#138601] hover:bg-[#0f6c01] text-white transition-colors"
+                    >
+                      <span>Open {activeLevelObj.level} Google Drive</span>
+                      <FiExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                </div>
+              );
+            }
+
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
+                {semCourses.map((course) => {
+                  const hasUrl = Boolean(course.drive_url && course.drive_url.trim() && course.drive_url !== '#');
+                  return (
+                    <a
+                      key={course.id || course.name}
+                      href={hasUrl ? course.drive_url : '#'}
+                      target={hasUrl ? '_blank' : '_self'}
+                      rel={hasUrl ? 'noopener noreferrer' : undefined}
+                      onClick={(e) => handleCourseClick(e, course)}
+                      className="group relative flex flex-col items-center p-3 sm:p-4 rounded-xl bg-white dark:bg-[#083002]/40 hover:bg-gray-50/80 dark:hover:bg-[#083002] border border-gray-100 dark:border-[#138601]/20 hover:border-[#138601]/30 dark:hover:border-[#138601]/50 transition-all duration-300 hover:shadow-md hover:-translate-y-1 text-center cursor-pointer"
+                      title={hasUrl ? `Open ${course.name} Google Drive Folder` : `${course.name} (link pending)`}
+                    >
+                      <div className="w-full flex items-center justify-center py-1">
+                        <CourseFolderGraphic />
+                      </div>
+
+                      <div className="mt-2 space-y-1 w-full">
+                        <h3 className="font-extrabold text-gray-900 dark:text-white text-sm sm:text-base tracking-tight group-hover:text-[#138601] dark:group-hover:text-[#4bd043] transition-colors truncate px-1">
+                          {course.name}
+                        </h3>
+
+                        <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-gray-500 dark:text-green-200/70 group-hover:text-[#138601] dark:group-hover:text-[#4bd043] transition-colors">
+                          <span>Google Drive</span>
+                          <FiExternalLink className="w-3 h-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        </div>
+                      </div>
+
+                      <div className="absolute top-2.5 right-2.5">
+                        <span
+                          className={`inline-block w-2 h-2 rounded-full ${
+                            hasUrl ? 'bg-emerald-500' : 'bg-amber-400'
+                          }`}
+                          title={hasUrl ? 'Live Google Drive Linked' : 'Drive Link Pending'}
+                        />
+                      </div>
+                    </a>
+                  );
+                })}
+              </div>
+            );
+          })()
         )
       )}
     </div>

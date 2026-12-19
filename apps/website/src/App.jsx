@@ -234,6 +234,7 @@ function App() {
               <Route path="/resources/preview/:id" element={<Resources isPreviewPage={true} />} />
               <Route path="/resources/:id/preview" element={<Resources isPreviewPage={true} />} />
               <Route path="/resources/:levelSlug" element={<Resources />} />
+              <Route path="/resources/:levelSlug/:semesterSlug" element={<Resources />} />
 
               {/* Admissions */}
               <Route path="/admissions" element={<Admissions />} />
