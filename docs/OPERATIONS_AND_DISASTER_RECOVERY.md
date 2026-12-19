@@ -87,6 +87,7 @@ Apply these migrations **only after** deploying the updated `api/index.js` and v
 3. `20261220_id_card_settings_versioning_and_rate_limits.sql`
 4. `20261220_privacy_data_requests.sql` (NDPA 2023 request persistence)
 5. `20261220_normalize_upskill_and_notifications.sql` (ADR-002 Wave 2 normalized tables)
+6. `20261220_backfill_normalized_from_id_card_settings.sql` (idempotent backfill from `id_card_settings`)
 
 ### Rollback Procedure
 - **Application / API:** In Vercel Dashboard → Deployments → select the previous known-good deployment → **Promote to Production** (instant rollback).

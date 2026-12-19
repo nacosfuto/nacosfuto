@@ -16,7 +16,7 @@ This document records key architectural decisions made during the NACOS FUTO rem
   3. Optimistic concurrency control (`version` column + `upsert_store_with_version` RPC) to eliminate silent lost updates.
 - **Staged Extraction Order (Zero-Downtime Dual-Read/Dual-Write):**
   1. **Wave 1 (PII / Auth / High-Contention):** `store_verified_roster` → `verified_students`; `store_electra_accreditations_db` → `electra_accreditations`; `store_electra_votes_db` → `electra_votes`.
-  2. **Wave 2 (Upskill & Notifications — Schema & Dual-Write Wired):** `20261220_normalize_upskill_and_notifications.sql` creates `admin_notifications`, `upskill_courses`, `upskill_topics`, `upskill_enrollments`, and `upskill_creator_applications`; non-blocking dual-write mirrors are wired in `upskillService.js` and `notificationService.js` (with mock `INITIAL_NOTIFICATIONS` removed).
+  2. **Wave 2 (Upskill & Notifications — Backfilled, Dual-Write & Read-Through Active):** `20261220_normalize_upskill_and_notifications.sql` and `20261220_backfill_normalized_from_id_card_settings.sql` establish and populate `admin_notifications`, `upskill_courses`, `upskill_topics`, `upskill_enrollments`, and `upskill_creator_applications` (registered in `api/index.js` `TABLE_SCOPES` and `adminDbClient.js` `PRIVATE_TABLES`). `upskillService.js` and `notificationService.js` prefer the normalized tables on read and dual-write on mutation (with mock `INITIAL_NOTIFICATIONS` removed).
   3. **Wave 3 (CMS):** `store_events`, `store_news`, `store_gallery`, `store_hero_slides`, `store_executives`, `store_alumni` → existing normalized CMS tables.
 
 ## ADR-003: Monolith Decomposition Plan
