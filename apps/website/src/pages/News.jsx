@@ -1,24 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import Navbar from '../components/Nav/Navbar';
 import Footer from '../components/Footer';
-import { useTheme } from '../context/ThemeContext';
-import { 
-  FaCalendarAlt, 
-  FaClock, 
-  FaNewspaper, 
-  FaTag, 
-  FaSearch, 
-  FaArrowRight, 
-  FaBookOpen 
+import {
+  FaCalendarAlt,
+  FaClock,
+  FaNewspaper,
+  FaSearch,
+  FaArrowRight
 } from 'react-icons/fa';
 import { getLocalNewsArticles, fetchNewsArticles } from '@nacos/supabase';
-import { useQuery, useQueryClient, QUERY_KEYS } from '@nacos/state';
+import { useQuery, QUERY_KEYS } from '@nacos/state';
 import { getCloudinaryAssetUrl } from '@nacos/media';
-import { resolveWebsiteSeo, applySeoMetadata } from '@nacos/config/seo';
-import NewsArticleModal from '../components/News/NewsArticleModal';
 
-const HERO_IMAGE_URL = getCloudinaryAssetUrl('header') || "https://res.cloudinary.com/a2mmcttn/image/upload/v1788569326/nacos/homepage/header.png";
+const HERO_IMAGE_URL =
+  getCloudinaryAssetUrl('header') ||
+  'https://res.cloudinary.com/a2mmcttn/image/upload/v1788569326/nacos/homepage/header.png';
 
 const CATEGORIES = [
   { id: 'all', label: 'All Articles' },
@@ -30,122 +27,36 @@ const CATEGORIES = [
   { id: 'Alumni', label: 'Alumni' }
 ];
 
-const News = ({ isArticlePage }) => {
-  const { id: routeArticleId } = useParams();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { theme } = useTheme();
-  const queryClient = useQueryClient();
+const News = () => {
   const { data: articles = [] } = useQuery({
     queryKey: QUERY_KEYS.news('published'),
     staleTime: 5 * 60 * 1000,
-    initialData: () => getLocalNewsArticles({ publishedOnly: true }),
+    initialData: () => {
+      const cached = getLocalNewsArticles({ publishedOnly: true });
+      return Array.isArray(cached) && cached.length > 0 ? cached : undefined;
+    },
+    initialDataUpdatedAt: 0,
     queryFn: async () => (await fetchNewsArticles({ publishedOnly: true })) || []
   });
+
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeArticleModal, setActiveArticleModal] = useState(null);
-  const [loadingArticle, setLoadingArticle] = useState(false);
-  const [articleNotFound, setArticleNotFound] = useState(false);
-
-  // Synchronize routeArticleId with activeArticleModal
-  useEffect(() => {
-    if (routeArticleId) {
-      const match = articles.find(
-        (a) => String(a.id) === String(routeArticleId) || a.slug === routeArticleId
-      );
-      if (match) {
-        setActiveArticleModal(match);
-        setArticleNotFound(false);
-      } else {
-        setLoadingArticle(true);
-        fetchNewsArticles({ publishedOnly: true }).then((fetched) => {
-          setLoadingArticle(false);
-          if (fetched && fetched.length > 0) {
-            queryClient.setQueryData(QUERY_KEYS.news('published'), fetched);
-            const refound = fetched.find(
-              (a) => String(a.id) === String(routeArticleId) || a.slug === routeArticleId
-            );
-            if (refound) {
-              setActiveArticleModal(refound);
-              setArticleNotFound(false);
-            } else {
-              setActiveArticleModal(null);
-              setArticleNotFound(true);
-            }
-          } else {
-            setActiveArticleModal(null);
-            setArticleNotFound(true);
-          }
-        }).catch(() => {
-          setLoadingArticle(false);
-          setArticleNotFound(true);
-        });
-      }
-    } else {
-      setActiveArticleModal(null);
-      setArticleNotFound(false);
-    }
-  }, [routeArticleId, articles.length]);
-
-  const handleOpenArticle = (item) => {
-    navigate(`/news/${encodeURIComponent(item.slug || item.id)}`);
-  };
-
-  const handleCloseArticle = () => {
-    if (routeArticleId) {
-      navigate('/news');
-    } else {
-      setActiveArticleModal(null);
-    }
-  };
-
-  // Dynamic SEO metadata for article reader route
-  useEffect(() => {
-    if (routeArticleId) {
-      applySeoMetadata(
-        resolveWebsiteSeo(location.pathname, {
-          article: activeArticleModal,
-          notFound: articleNotFound
-        })
-      );
-    }
-  }, [routeArticleId, location.pathname, activeArticleModal, articleNotFound]);
-
-  // Scroll lock and keyboard escape handler for full-screen article reader
-  useEffect(() => {
-    if (activeArticleModal || articleNotFound) {
-      document.body.style.overflow = 'hidden';
-      const handleKeyDown = (e) => {
-        if (e.key === 'Escape') {
-          handleCloseArticle();
-        }
-      };
-      window.addEventListener('keydown', handleKeyDown);
-      return () => {
-        document.body.style.overflow = 'auto';
-        window.removeEventListener('keydown', handleKeyDown);
-      };
-    } else {
-      document.body.style.overflow = 'auto';
-    }
-  }, [activeArticleModal, articleNotFound, routeArticleId]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.body.style.overflow = 'auto';
+    document.body.style.overflow = '';
   }, []);
 
-  const filtered = articles.filter(article => {
+  const filtered = articles.filter((article) => {
     const matchesCategory = activeCategory === 'all' || article.category === activeCategory;
     const q = searchQuery.toLowerCase().trim();
-    const matchesSearch = !q || (
+    const matchesSearch =
+      !q ||
       article.title.toLowerCase().includes(q) ||
       (article.excerpt && article.excerpt.toLowerCase().includes(q)) ||
       (article.summary && article.summary.toLowerCase().includes(q)) ||
       (article.content && article.content.toLowerCase().includes(q)) ||
-      (article.author && article.author.toLowerCase().includes(q))
-    );
+      (article.author && article.author.toLowerCase().includes(q));
     return matchesCategory && matchesSearch;
   });
 
@@ -168,10 +79,10 @@ const News = ({ isArticlePage }) => {
           <div className="relative z-10 text-center px-4 sm:px-6 max-w-4xl mx-auto flex flex-col items-center py-16 sm:py-20 md:py-0">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#138601]/80 text-white font-bold text-xs uppercase tracking-wider mb-4 border border-green-400/30 shadow">
               <FaNewspaper className="text-xs" />
-              <span>Official Press & Publications</span>
+              <span>Official Press &amp; Publications</span>
             </div>
             <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold text-white mb-4 drop-shadow-lg tracking-tight leading-[1.2]">
-              Department <span className="text-[#4bd043]">News & Journal</span>
+              Department <span className="text-[#4bd043]">News &amp; Journal</span>
             </h1>
             <p className="text-base sm:text-lg md:text-xl text-gray-100 max-w-2xl drop-shadow font-normal leading-relaxed text-center">
               Explore official announcements, research breakthroughs, academic milestones, and student leadership highlights from FUTO Computer Science.
@@ -182,10 +93,9 @@ const News = ({ isArticlePage }) => {
         {/* Category Filter and Search Toolbar */}
         <section className="py-6 bg-[#f8f9fa] dark:bg-[#083002]/50 border-b border-[#138601]/20 dark:border-[#138601]/30">
           <div className="site-container flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-            
             {/* Category Tabs */}
             <div className="flex flex-wrap items-center gap-1.5 p-1 bg-white dark:bg-[#041801] rounded-xl border border-gray-200 dark:border-[#138601]/30">
-              {CATEGORIES.map(cat => (
+              {CATEGORIES.map((cat) => (
                 <button
                   key={cat.id}
                   type="button"
@@ -221,7 +131,10 @@ const News = ({ isArticlePage }) => {
             <div className="py-16 text-center text-gray-500 dark:text-gray-400">
               <p className="text-base font-semibold">No news or journal articles found matching your criteria.</p>
               <button
-                onClick={() => { setSearchQuery(''); setActiveCategory('all'); }}
+                onClick={() => {
+                  setSearchQuery('');
+                  setActiveCategory('all');
+                }}
                 className="mt-4 px-5 py-2 text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] rounded-xl cursor-pointer"
               >
                 Reset Filters
@@ -229,109 +142,76 @@ const News = ({ isArticlePage }) => {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {filtered.map((item) => (
-                <article
-                  key={item.id || item.slug}
-                  className="group bg-white dark:bg-[#083002] rounded-2xl overflow-hidden border border-[#138601]/20 dark:border-[#138601]/30 hover:border-[#138601] dark:hover:border-[#4bd043] shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col h-full transform hover:-translate-y-1.5"
-                >
-                  <div 
-                    className="relative h-52 w-full overflow-hidden bg-gray-900 cursor-pointer"
-                    onClick={() => handleOpenArticle(item)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => { if (e.key === 'Enter') handleOpenArticle(item); }}
+              {filtered.map((item) => {
+                const articleHref = `/news/${encodeURIComponent(item.slug || item.id)}`;
+                return (
+                  <article
+                    key={item.id || item.slug}
+                    className="group bg-white dark:bg-[#083002] rounded-2xl overflow-hidden border border-[#138601]/20 dark:border-[#138601]/30 hover:border-[#138601] dark:hover:border-[#4bd043] shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col h-full transform hover:-translate-y-1.5"
                   >
-                    <img
-                      src={item.cover_image_url || item.image || getCloudinaryAssetUrl('research') || 'https://res.cloudinary.com/a2mmcttn/image/upload/v1788569339/nacos/gallery/research.jpg'}
-                      alt={item.title}
-                      className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-                    />
-                    <div className="absolute top-3 left-3 bg-[#138601] text-white px-2.5 py-0.5 rounded-lg font-bold text-[10px] uppercase tracking-wider shadow">
-                      {item.category}
-                    </div>
-                  </div>
+                    <Link
+                      to={articleHref}
+                      className="relative block h-52 w-full overflow-hidden bg-gray-900 cursor-pointer"
+                    >
+                      <img
+                        src={
+                          item.cover_image_url ||
+                          item.image ||
+                          getCloudinaryAssetUrl('research') ||
+                          'https://res.cloudinary.com/a2mmcttn/image/upload/v1788569339/nacos/gallery/research.jpg'
+                        }
+                        alt={item.title}
+                        className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+                      />
+                      <div className="absolute top-3 left-3 bg-[#138601] text-white px-2.5 py-0.5 rounded-lg font-bold text-[10px] uppercase tracking-wider shadow">
+                        {item.category}
+                      </div>
+                    </Link>
 
-                  <div className="p-6 flex flex-col flex-grow justify-between">
-                    <div>
-                      <div className="flex items-center gap-3 text-xs text-black/60 dark:text-green-200/60 mb-3">
-                        <span className="inline-flex items-center gap-1.5">
-                          <FaCalendarAlt className="text-[#138601] dark:text-[#4bd043]" />
-                          {item.date}
-                        </span>
-                        <span>&bull;</span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <FaClock className="text-[#138601] dark:text-[#4bd043]" />
-                          {item.readTime || `${item.read_time_minutes || 3} min read`}
-                        </span>
+                    <div className="p-6 flex flex-col flex-grow justify-between">
+                      <div>
+                        <div className="flex items-center gap-3 text-xs text-black/60 dark:text-green-200/60 mb-3">
+                          <span className="inline-flex items-center gap-1.5">
+                            <FaCalendarAlt className="text-[#138601] dark:text-[#4bd043]" />
+                            {item.date}
+                          </span>
+                          <span>&bull;</span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <FaClock className="text-[#138601] dark:text-[#4bd043]" />
+                            {item.readTime || `${item.read_time_minutes || 3} min read`}
+                          </span>
+                        </div>
+
+                        <h2 className="text-lg font-bold text-black dark:text-white group-hover:text-[#138601] dark:group-hover:text-[#4bd043] transition-colors line-clamp-2 mb-3 leading-snug">
+                          <Link to={articleHref} className="hover:underline">
+                            {item.title}
+                          </Link>
+                        </h2>
+
+                        <p className="text-sm text-black/75 dark:text-green-100/75 line-clamp-3 leading-relaxed mb-6">
+                          {item.summary || item.excerpt}
+                        </p>
                       </div>
 
-                      <h2 
-                        onClick={() => handleOpenArticle(item)}
-                        className="text-lg font-bold text-black dark:text-white group-hover:text-[#138601] dark:group-hover:text-[#4bd043] transition-colors line-clamp-2 mb-3 leading-snug cursor-pointer"
-                      >
-                        {item.title}
-                      </h2>
-
-                      <p className="text-sm text-black/75 dark:text-green-100/75 line-clamp-3 leading-relaxed mb-6">
-                        {item.summary || item.excerpt}
-                      </p>
+                      <div className="pt-4 border-t border-[#138601]/10 dark:border-white/10 flex items-center justify-between">
+                        <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 truncate max-w-[150px]">
+                          By {item.author || 'NACOS Press'}
+                        </span>
+                        <Link
+                          to={articleHref}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#138601] dark:text-[#4bd043] hover:underline"
+                        >
+                          <span>Read Article</span>
+                          <FaArrowRight className="text-[10px]" />
+                        </Link>
+                      </div>
                     </div>
-
-                    <div className="pt-4 border-t border-[#138601]/10 dark:border-white/10 flex items-center justify-between">
-                      <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 truncate max-w-[150px]">
-                        By {item.author || 'NACOS Press'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenArticle(item)}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#138601] dark:text-[#4bd043] hover:underline cursor-pointer"
-                      >
-                        <span>Read Article</span>
-                        <FaArrowRight className="text-[10px]" />
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>
-
-        {/* Modal for Full Article View - Full Screen */}
-        <NewsArticleModal
-          article={activeArticleModal}
-          onClose={handleCloseArticle}
-        />
-
-        {/* Full-Screen Article Not Found View */}
-        {articleNotFound && (
-          <div className="fixed inset-0 z-50 bg-white dark:bg-[#083002] overflow-y-auto flex flex-col justify-between">
-            <div className="w-full flex-grow flex flex-col items-center justify-center p-6 text-center">
-              <button
-                type="button"
-                onClick={handleCloseArticle}
-                className="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 w-11 h-11 rounded-full bg-black/75 hover:bg-black text-white flex items-center justify-center text-2xl font-bold transition-all shadow-xl cursor-pointer hover:scale-105"
-                title="Close"
-                aria-label="Close"
-              >
-                &times;
-              </button>
-              <div className="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center text-red-500 mb-4">
-                <FaNewspaper className="text-2xl" />
-              </div>
-              <h2 className="text-2xl font-bold text-black dark:text-white mb-2">Article Not Found</h2>
-              <p className="text-sm text-gray-600 dark:text-gray-300 max-w-md mb-6">
-                The article you are looking for could not be found or may have been unpublished.
-              </p>
-              <button
-                onClick={handleCloseArticle}
-                className="px-6 py-2.5 rounded-xl bg-[#138601] hover:bg-[#0f6c01] text-white font-bold text-sm transition-colors cursor-pointer"
-              >
-                Back to All Articles
-              </button>
-            </div>
-          </div>
-        )}
       </main>
 
       <Footer />

@@ -5,6 +5,7 @@
  */
 
 import { supabase, isSupabaseConfigured } from './client.js';
+import { publishRealtimeSync } from './realtimeSync.js';
 import { syncMediaAsset, deleteMediaAsset } from './media.js';
 import { CLOUDINARY_FOLDERS, getOptimizedImageUrl, getCloudinaryAssetUrl } from '@nacos/media';
 
@@ -61,6 +62,15 @@ function evictStaleLocalStorage() {
   } catch (_) {}
 }
 
+export function sanitizeNewsSlug(rawSlug, fallbackTitle = '') {
+  const source = String(rawSlug || fallbackTitle || '').trim();
+  const clean = source
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+  return clean;
+}
+
 export function normalizeArticle(a) {
   const publishedAt = a.published_at || a.created_at || new Date().toISOString();
   let formattedDate = 'Recent';
@@ -76,11 +86,14 @@ export function normalizeArticle(a) {
     cover = getCloudinaryAssetUrl('research') || 'https://res.cloudinary.com/a2mmcttn/image/upload/v1788569339/nacos/gallery/research.jpg';
   }
 
+  const resolvedId = a.id || `art-${Date.now()}`;
+  const resolvedSlug = sanitizeNewsSlug(a.slug, a.title) || sanitizeNewsSlug(resolvedId) || `article-${Date.now()}`;
+
   return {
     ...a,
-    id: a.id || `art-${Date.now()}`,
+    id: resolvedId,
     title: a.title || 'Untitled Article',
-    slug: a.slug || a.title?.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || `art-${Date.now()}`,
+    slug: resolvedSlug,
     summary: a.summary || a.excerpt || '',
     excerpt: a.summary || a.excerpt || '',
     content: a.content || a.summary || a.excerpt || '',
@@ -187,9 +200,7 @@ export function saveLocalNewsArticles(articles, { notify = true } = {}) {
   }
 
   if (notify) {
-    try {
-      window.dispatchEvent(new Event('nacos_website_articles_updated'));
-    } catch (_) {}
+    publishRealtimeSync('news', { count: normalized.length });
   }
 }
 
@@ -282,6 +293,51 @@ export async function fetchNewsArticles({ publishedOnly = true, category = 'all'
     console.warn('Supabase fetchNewsArticles error, falling back to local storage:', err);
   }
   return getLocalNewsArticles({ publishedOnly, category });
+}
+
+/**
+ * Resolves a single published news article authoritatively by its URL slug (or legacy ID fallback).
+ */
+export async function fetchNewsArticleBySlug(slugOrId) {
+  if (!slugOrId) return null;
+  let target = String(slugOrId).trim();
+  try {
+    target = decodeURIComponent(target).trim();
+  } catch (_) {}
+  const targetLower = target.toLowerCase();
+
+  const matchInList = (list) => {
+    if (!Array.isArray(list)) return null;
+    return (
+      list.find((a) => a && String(a.slug || '').toLowerCase() === targetLower) ||
+      list.find((a) => a && String(a.id || '').toLowerCase() === targetLower) ||
+      null
+    );
+  };
+
+  // Fetch authoritative published articles from Supabase first
+  const remoteList = await fetchNewsArticles({ publishedOnly: true });
+  const remoteMatch = matchInList(remoteList);
+  if (remoteMatch) return normalizeArticle(remoteMatch);
+
+  // Direct targeted lookup on news_articles table if slug exists there
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('news_articles')
+        .select('id, title, slug, summary, content, cover_image_url, cloudinary_public_id, author, category, read_time_minutes, is_published, is_featured, published_at, created_at')
+        .eq('slug', targetLower)
+        .eq('is_published', true)
+        .maybeSingle();
+      if (!error && data) {
+        return normalizeArticle(data);
+      }
+    } catch (_) {}
+  }
+
+  const localList = getLocalNewsArticles({ publishedOnly: true });
+  const localMatch = matchInList(localList);
+  return localMatch ? normalizeArticle(localMatch) : null;
 }
 
 async function getRemoteStoreNews() {

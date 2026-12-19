@@ -6,6 +6,7 @@
  */
 
 import { supabase } from './client.js';
+import { publishRealtimeSync } from './realtimeSync.js';
 
 const STORAGE_KEY_NOTICES = 'nacos_notices_db';
 const STORAGE_KEY_DISMISSED = 'nacos_dismissed_popups';
@@ -164,7 +165,7 @@ function setCachedNotices(notices, notify = false) {
     );
     localStorage.setItem(STORAGE_KEY_NOTICES, JSON.stringify(cleaned));
     if (notify) {
-      window.dispatchEvent(new Event('nacos_notices_updated'));
+      publishRealtimeSync('notices', { count: cleaned.length });
     }
   } catch (e) {
     console.warn('Could not save notices locally:', e);

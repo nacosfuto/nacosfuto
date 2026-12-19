@@ -1,6 +1,7 @@
 import { supabase } from './client.js';
 import { syncMediaAsset } from './media.js';
 import { invalidateStudentDataCache } from './studentDataCache.js';
+import { publishRealtimeSync } from './realtimeSync.js';
 import { ID_CARD_TEMPLATE } from '@nacos/config/idCardTemplate';
 import { getLocalStudentsDatabase } from './auth.js';
 import { uploadMedia, CLOUDINARY_FOLDERS, getOptimizedImageUrl, idTemplateMaster, idTemplateBack, idTemplateFrame } from '@nacos/media';
@@ -56,12 +57,22 @@ function getLocalIdSettingsDatabase() {
 export async function getIdCardSettings() {
   if (supabase) {
     try {
-      // 1. Primary check: id_card_settings for default row
-      const { data, error } = await supabase
+      // 1. Primary check: id_card_settings for default row (schema-resilient if optional payload column is absent)
+      let { data, error } = await supabase
         .from('id_card_settings')
         .select('id, id_card_fee, academic_session, is_application_open, updated_at, payload')
         .eq('id', 'default')
         .maybeSingle();
+
+      if (error) {
+        const retry = await supabase
+          .from('id_card_settings')
+          .select('id, id_card_fee, academic_session, is_application_open, updated_at')
+          .eq('id', 'default')
+          .maybeSingle();
+        data = retry.data;
+        error = retry.error;
+      }
 
       if (!error && data && data.id_card_fee != null && !isNaN(Number(data.id_card_fee)) && Number(data.id_card_fee) > 0) {
         if (data.academic_session && typeof data.academic_session === 'string' && data.academic_session.includes('/')) {
@@ -120,10 +131,10 @@ export async function getIdCardSettings() {
     }
   }
 
-  // 3. Client fetch from server fee resolver if running in browser
+  // 3. Client fetch from server fee resolver if running in browser (no-store so browser never caches old fee)
   if (typeof window !== 'undefined') {
     try {
-      const res = await fetch('/api/payments/fees?feeKey=id_card');
+      const res = await fetch('/api/payments/fees?feeKey=id_card', { cache: 'no-store' });
       if (res.ok) {
         const json = await res.json();
         if (json?.amount != null && !isNaN(Number(json.amount)) && Number(json.amount) > 0) {
@@ -176,7 +187,7 @@ export async function savePortalSettingsDirectly({ idCardFee, duesFee, academicS
 
       const updatedSessions = buildSessionsListWithCurrent(existingSessions, parsedYears.startYear);
 
-      const { error } = await supabase
+      let { error } = await supabase
         .from('id_card_settings')
         .upsert([
           {
@@ -209,6 +220,28 @@ export async function savePortalSettingsDirectly({ idCardFee, duesFee, academicS
             updated_at: now
           }
         ], { onConflict: 'id' });
+
+      if (error && (error.code === '42703' || String(error.message || '').includes('payload'))) {
+        const fallbackUpsert = await supabase
+          .from('id_card_settings')
+          .upsert([
+            {
+              id: 'default',
+              id_card_fee: feeNum,
+              academic_session: session,
+              is_application_open: isOpen,
+              updated_at: now
+            },
+            {
+              id: 'dues',
+              id_card_fee: duesNum,
+              academic_session: session,
+              is_application_open: true,
+              updated_at: now
+            }
+          ], { onConflict: 'id' });
+        error = fallbackUpsert.error;
+      }
 
       if (error) {
         console.error('[Portal Settings Database Save Error]:', error);
@@ -270,10 +303,10 @@ export async function savePortalSettingsDirectly({ idCardFee, duesFee, academicS
     };
     localStorage.setItem('nacos_dues_settings_db', JSON.stringify(duesSettings));
 
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('nacos_id_card_settings_updated', { detail: localSettings }));
-      window.dispatchEvent(new CustomEvent('nacos_dues_settings_updated', { detail: duesSettings }));
-    }
+    invalidateStudentDataCache();
+    publishRealtimeSync('id-card-settings', localSettings);
+    publishRealtimeSync('dues-settings', duesSettings);
+    publishRealtimeSync('academic-settings', { academicSession: session, activeSemester: semester });
   } catch (_) {}
 
   return { success: true };
@@ -327,9 +360,8 @@ export async function updateIdCardFee(newFee, session = null, allowRegistration 
 
   try {
     localStorage.setItem(ID_SETTINGS_STORAGE_KEY, JSON.stringify(settings));
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('nacos_id_card_settings_updated', { detail: settings }));
-    }
+    invalidateStudentDataCache();
+    publishRealtimeSync('id-card-settings', settings);
   } catch (_) {}
 
   return { success: true, settings };

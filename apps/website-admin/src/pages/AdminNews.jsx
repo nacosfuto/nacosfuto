@@ -13,8 +13,11 @@ import {
   Tag, 
   User,
   BookOpen,
-  Sparkles
+  Sparkles,
+  ExternalLink,
+  Link2
 } from 'lucide-react';
+import { getAppUrls } from '@nacos/config/urls';
 import { MediaUpload, CloudinaryImage, CLOUDINARY_FOLDERS, deleteMedia, getCloudinaryAssetUrl } from '@nacos/media';
 import { recordAdminAction } from '@nacos/supabase/adminAuth';
 import { 
@@ -23,7 +26,8 @@ import {
   saveNewsArticle, 
   deleteNewsArticle, 
   toggleNewsPublish,
-  generateUniqueSlug
+  generateUniqueSlug,
+  sanitizeNewsSlug
 } from '@nacos/supabase';
 import AdminSaveButton from '../components/AdminSaveButton';
 import { adminToast, getSafeErrorMessage } from '../utils/adminToast';
@@ -47,6 +51,26 @@ const AdminNews = () => {
   const [selectedArticleId, setSelectedArticleId] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const buildLiveArticleUrl = (articleSlug) => {
+    const cleanSlug = encodeURIComponent(sanitizeNewsSlug(articleSlug) || articleSlug || '');
+    const { website } = getAppUrls();
+    const base = (website || '/').replace(/\/+$/, '');
+    if (base.startsWith('http')) {
+      return `${base}/news/${cleanSlug}`;
+    }
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    return `${origin}${base}/news/${cleanSlug}`;
+  };
+
+  const handleCopyArticleUrl = (art) => {
+    const url = buildLiveArticleUrl(art.slug || art.id);
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(url).then(() => {
+        showFeedback(`Article link copied: /news/${art.slug || art.id}`);
+      });
+    }
+  };
 
   // Form State
   const [title, setTitle] = useState('');
@@ -383,9 +407,16 @@ const AdminNews = () => {
                   <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-green-50 dark:bg-[#041801] text-[#138601] dark:text-[#4bd043] border border-green-200 dark:border-[#138601]/30">
                     {art.category}
                   </span>
-                  <span className="text-[11px] text-gray-400 dark:text-green-200/50 font-mono">
-                    /{art.slug}
-                  </span>
+                  <a
+                    href={buildLiveArticleUrl(art.slug || art.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] text-gray-500 dark:text-green-200/70 hover:text-[#138601] dark:hover:text-[#4bd043] hover:underline font-mono inline-flex items-center gap-1"
+                    title="Open live article URL"
+                  >
+                    <span>/news/{art.slug}</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
                   <span className="text-[11px] text-gray-400 dark:text-green-200/50 flex items-center gap-1">
                     <Clock className="w-3 h-3" /> {art.read_time_minutes || 3} min read
                   </span>
@@ -402,7 +433,30 @@ const AdminNews = () => {
                 <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px] text-gray-400 dark:text-green-200/50 border-t border-gray-100 dark:border-[#138601]/20">
                   <span>By {art.author} • {art.date || new Date(art.published_at || art.created_at).toLocaleDateString()}</span>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {art.is_published && (
+                      <a
+                        href={buildLiveArticleUrl(art.slug || art.id)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1 rounded-lg border border-gray-300 dark:border-[#138601]/40 hover:bg-[#138601] hover:text-white dark:hover:bg-[#138601] text-gray-700 dark:text-green-200 cursor-pointer flex items-center gap-1 transition-colors"
+                        title="Open Live Article Page"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>View Live</span>
+                      </a>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => handleCopyArticleUrl(art)}
+                      className="px-3 py-1 rounded-lg border border-gray-300 dark:border-[#138601]/40 hover:bg-gray-100 dark:hover:bg-black text-gray-700 dark:text-green-200 cursor-pointer flex items-center gap-1 transition-colors"
+                      title="Copy Article Slug Link"
+                    >
+                      <Link2 className="w-3.5 h-3.5" />
+                      <span>Copy Link</span>
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => handleOpenEdit(art)}
@@ -543,14 +597,18 @@ const AdminNews = () => {
                   <input
                     type="text"
                     required
+                    placeholder="e.g. department-researchers-secure-ai-grant"
                     value={slug}
-                    onChange={(e) => setSlug(e.target.value)}
+                    onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, '-'))}
                     className={`w-full px-3 py-2 rounded-xl bg-gray-50 dark:bg-[#041801] border font-mono text-gray-900 dark:text-white focus:outline-none ${
                       isSlugConflict 
                         ? 'border-amber-500 focus:border-amber-500' 
                         : 'border-gray-300 dark:border-[#138601]/40 focus:border-[#138601]'
                     }`}
                   />
+                  <p className="mt-1 text-[11px] text-gray-500 dark:text-green-200/60 font-mono truncate">
+                    Article Link: {buildLiveArticleUrl(slug || 'article-slug')}
+                  </p>
                   {isSlugConflict && suggestedSlug && (
                     <div className="mt-1.5 flex items-center justify-between p-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 text-[11px] text-amber-800 dark:text-amber-300">
                       <span>Conflict detected. We suggest: <strong className="font-mono">{suggestedSlug}</strong></span>

@@ -28,8 +28,10 @@ import {
   getLocalPaymentsDatabase,
   getCachedStudentClearance,
   extractCachedDuesData,
-  invalidateStudentDataCache
+  invalidateStudentDataCache,
+  initRealtimeMirrorSync
 } from '@nacos/supabase';
+import { nacosQueryClient, QUERY_KEYS } from '@nacos/state';
 import { enrichStudentProfile } from '@nacos/supabase/auth';
 import {
   getActiveAcademicSession,
@@ -110,10 +112,12 @@ const Dues = () => {
   const initialDuesData = extractCachedDuesData(user, initialCache);
 
   const [duesFee, setDuesFee] = useState(() => {
-    if (initialDuesData?.duesFee != null && !isNaN(Number(initialDuesData.duesFee))) {
-      if (initialDuesData?.duesFee != null && !isNaN(Number(initialDuesData.duesFee)) && Number(initialDuesData.duesFee) > 0) {
-        return Number(initialDuesData.duesFee);
-      }
+    const rqCached = nacosQueryClient.getQueryData(QUERY_KEYS.duesSettings);
+    if (rqCached?.dues_amount != null && !isNaN(Number(rqCached.dues_amount)) && Number(rqCached.dues_amount) > 0) {
+      return Number(rqCached.dues_amount);
+    }
+    if (initialDuesData?.duesFee != null && !isNaN(Number(initialDuesData.duesFee)) && Number(initialDuesData.duesFee) > 0) {
+      return Number(initialDuesData.duesFee);
     }
     if (typeof window !== 'undefined') {
       try {
@@ -639,6 +643,7 @@ const Dues = () => {
   };
 
   useEffect(() => {
+    initRealtimeMirrorSync();
     // Check for explicit callback from payment gateway (URL: ?payment=verifying&reference=...)
     try {
       const paymentAction = searchParams.get('payment');
@@ -741,12 +746,16 @@ const Dues = () => {
     window.addEventListener('nacos_user_updated', handleUserUpdated);
 
     const handleDuesSettingsUpdated = (e) => {
-      if (e.detail?.dues_amount && !isNaN(Number(e.detail.dues_amount))) {
-        setDuesFee(Number(e.detail.dues_amount));
+      const incomingAmt = e?.detail?.dues_amount ?? e?.detail?.id_card_fee;
+      if (incomingAmt != null && !isNaN(Number(incomingAmt)) && Number(incomingAmt) > 0) {
+        const num = Number(incomingAmt);
+        setDuesFee(num);
+        nacosQueryClient.setQueryData(QUERY_KEYS.duesSettings, (prev) => ({ ...(prev || {}), ...(e.detail || {}), dues_amount: num }));
       } else {
         getDuesSettings().then(ds => {
           if (ds?.dues_amount && !isNaN(Number(ds.dues_amount))) {
             setDuesFee(Number(ds.dues_amount));
+            nacosQueryClient.setQueryData(QUERY_KEYS.duesSettings, ds);
           }
         }).catch(() => {});
       }
@@ -814,6 +823,7 @@ const Dues = () => {
             .then(ds => {
               if (ds?.dues_amount != null && !isNaN(Number(ds.dues_amount)) && Number(ds.dues_amount) > 0) {
                 setDuesFee(Number(ds.dues_amount));
+                nacosQueryClient.setQueryData(QUERY_KEYS.duesSettings, ds);
               }
               if (ds?.academic_session) {
                 setFormSession(ds.academic_session);

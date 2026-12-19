@@ -35,6 +35,7 @@ import {
   getDepartmentalDuesFee,
   getIdCardSettings,
   initAcademicSessionSync,
+  initRealtimeMirrorSync,
   getCachedStudentClearance,
   getStudentClearanceSummary,
   invalidateStudentDataCache,
@@ -262,6 +263,7 @@ const Dashboard = () => {
   };
 
   useEffect(() => {
+    initRealtimeMirrorSync();
     initAcademicSessionSync();
     const handleUserUpdate = async () => {
       const stored = localStorage.getItem('nacos_user');
@@ -296,6 +298,8 @@ const Dashboard = () => {
       }
     };
     window.addEventListener('nacos_student_cache_invalidated', handleCacheInvalidated);
+    window.addEventListener('nacos_id_card_settings_updated', handleCacheInvalidated);
+    window.addEventListener('nacos_dues_settings_updated', handleCacheInvalidated);
 
     const unsubSession = onAcademicSessionChange(() => {
       invalidateStudentDataCache();
@@ -308,6 +312,8 @@ const Dashboard = () => {
       window.removeEventListener('nacos_courses_updated', handleCoursesOrResultsUpdate);
       window.removeEventListener('nacos_results_updated', handleCoursesOrResultsUpdate);
       window.removeEventListener('nacos_student_cache_invalidated', handleCacheInvalidated);
+      window.removeEventListener('nacos_id_card_settings_updated', handleCacheInvalidated);
+      window.removeEventListener('nacos_dues_settings_updated', handleCacheInvalidated);
       if (unsubSession) unsubSession();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -35,6 +35,7 @@ const SpiritualLife = lazy(() => import("./pages/SpiritualLife"));
 const FAQsPage = lazy(() => import("./pages/FAQsPage"));
 const ReportIssue = lazy(() => import("./pages/ReportIssue"));
 const News = lazy(() => import("./pages/News"));
+const NewsArticlePage = lazy(() => import("./pages/NewsArticlePage"));
 const Resources = lazy(() => import("./pages/Resources"));
 const IdVerification = lazy(() => import("./pages/IdVerification"));
 const AdminHub = lazy(() => import("./pages/AdminHub"));
@@ -226,8 +227,8 @@ function App() {
               <Route path="/programs" element={<AcademicPrograms />} />
               <Route path="/administration" element={<Administration />} />
               <Route path="/news" element={<News />} />
-              <Route path="/news/:id" element={<News isArticlePage={true} />} />
-              <Route path="/news/article/:id" element={<News isArticlePage={true} />} />
+              <Route path="/news/:slug" element={<NewsArticlePage />} />
+              <Route path="/news/article/:slug" element={<NewsArticlePage />} />
               <Route path="/resources" element={<Resources />} />
               <Route path="/resources/preview/:id" element={<Resources isPreviewPage={true} />} />
               <Route path="/resources/:id/preview" element={<Resources isPreviewPage={true} />} />

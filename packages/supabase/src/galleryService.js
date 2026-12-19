@@ -5,6 +5,7 @@
  */
 
 import { supabase, isSupabaseConfigured } from './client.js';
+import { publishRealtimeSync } from './realtimeSync.js';
 import { syncMediaAsset, deleteMediaAsset } from './media.js';
 import { recordAdminAction } from './adminAuth.js';
 import { CLOUDINARY_FOLDERS } from '@nacos/media';
@@ -76,9 +77,7 @@ export function saveLocalGalleryItems(items, { notify = true } = {}) {
   }
 
   if (notify) {
-    try {
-      window.dispatchEvent(new Event('nacos_website_gallery_updated'));
-    } catch (_) {}
+    publishRealtimeSync('gallery', { count: normalized.length });
   }
 }
 

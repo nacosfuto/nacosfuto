@@ -28,7 +28,7 @@ import {
 
 const PAYMENT_RECORD_FIELDS = 'id, reference, provider_checkout_id, student_id, registration_number, payment_type, amount, currency, status, metadata, provider, paid_at, created_at, updated_at';
 
-// In-memory 30s cache for authoritative admin settings to eliminate repetitive database latency
+// Last-known fallback only on transient network failure; always fetch live primary-key rows so admin price updates reflect immediately
 let cachedIdCardSettings = null;
 let cachedIdCardSettingsExpiry = 0;
 
@@ -38,18 +38,15 @@ export function invalidateAuthoritativeSettingsCache() {
 }
 
 export async function getCachedAuthoritativeSettings() {
-  if (cachedIdCardSettings && Date.now() < cachedIdCardSettingsExpiry) {
-    return cachedIdCardSettings;
-  }
   try {
     if (supabase) {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('id_card_settings')
         .select('id, academic_session, id_card_fee, is_application_open, allow_reapplication_on_revoke, card_template_version, updated_at')
         .in('id', ['default', 'dues']);
-      if (Array.isArray(data) && data.length > 0) {
+      if (!error && Array.isArray(data) && data.length > 0) {
         cachedIdCardSettings = data;
-        cachedIdCardSettingsExpiry = Date.now() + 60000;
+        cachedIdCardSettingsExpiry = Date.now();
         return data;
       }
     }

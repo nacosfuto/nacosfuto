@@ -123,13 +123,15 @@ export function saveLocalPublishedHeroSlides(slides) {
 /**
  * Save slides to local cache and notify listeners
  */
-export function saveLocalHeroSlides(slides) {
+export function saveLocalHeroSlides(slides, { notify = true } = {}) {
   if (typeof window === 'undefined') return;
   try {
     const normalized = (slides || []).map(normalizeSlide);
     localStorage.setItem(HERO_SLIDES_STORAGE_KEY, JSON.stringify(normalized));
     saveLocalPublishedHeroSlides(normalized);
-    window.dispatchEvent(new CustomEvent(HERO_SLIDES_EVENT, { detail: normalized }));
+    if (notify) {
+      window.dispatchEvent(new CustomEvent(HERO_SLIDES_EVENT, { detail: normalized }));
+    }
   } catch (err) {
     console.warn('Error saving hero slides to local cache:', err);
   }
@@ -199,7 +201,7 @@ export async function fetchHeroSlides(options = {}) {
   // If remote records found, update local cache and return
   if (remoteSlides !== null) {
     if (!publishedOnly) {
-      saveLocalHeroSlides(remoteSlides);
+      saveLocalHeroSlides(remoteSlides, { notify: false });
     } else {
       saveLocalPublishedHeroSlides(remoteSlides);
     }

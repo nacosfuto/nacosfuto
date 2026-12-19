@@ -161,6 +161,25 @@ export const PortalAdminSettings = () => {
       if (sem) setActiveSemester(sem);
     });
 
+    const handleIdFeeSync = (e) => {
+      if (e?.detail?.id_card_fee != null && !isNaN(Number(e.detail.id_card_fee))) {
+        setIdCardFee(Number(e.detail.id_card_fee));
+      }
+      if (e?.detail?.is_application_open !== undefined) {
+        setAllowRegistration(Boolean(e.detail.is_application_open));
+      }
+    };
+
+    const handleDuesFeeSync = (e) => {
+      const amt = e?.detail?.dues_amount ?? e?.detail?.id_card_fee;
+      if (amt != null && !isNaN(Number(amt))) {
+        setDuesFee(Number(amt));
+      }
+    };
+
+    window.addEventListener('nacos_id_card_settings_updated', handleIdFeeSync);
+    window.addEventListener('nacos_dues_settings_updated', handleDuesFeeSync);
+
     const session = getPortalAdminSession();
     setCurrentAdmin(session);
 
@@ -169,6 +188,8 @@ export const PortalAdminSettings = () => {
     });
 
     return () => {
+      window.removeEventListener('nacos_id_card_settings_updated', handleIdFeeSync);
+      window.removeEventListener('nacos_dues_settings_updated', handleDuesFeeSync);
       if (unsubSession) unsubSession();
       if (unsubSemester) unsubSemester();
     };

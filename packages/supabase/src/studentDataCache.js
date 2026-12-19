@@ -61,26 +61,27 @@ export function deriveStudentLevelNum(student) {
 }
 
 /**
- * Synchronously retrieves cached clearance data if valid
+ * Synchronously retrieves cached clearance data for instant initial render (memory first, then sessionStorage placeholder).
+ * Note: sessionStorage is ONLY used as an initial synchronous placeholder to prevent ₦0 flashes on reload;
+ * getStudentClearanceSummary() only skips network revalidation when in-memory cache from the current runtime is fresh.
  */
 export function getCachedStudentClearance(student) {
   const identifier = getStudentIdentifier(student);
   if (!identifier) return null;
 
-  // 1. Check in-memory cache first
+  // 1. Check in-memory cache from the current page runtime
   const mem = memoryCache.get(identifier);
   if (mem && (Date.now() - mem.timestamp < CACHE_TTL_MS)) {
     return mem.data;
   }
 
-  // 2. Check sessionStorage fallback
+  // 2. Check sessionStorage strictly as synchronous placeholder (do NOT populate memoryCache so reload still revalidates!)
   if (typeof window !== 'undefined') {
     try {
       const raw = sessionStorage.getItem(`${SESSION_CACHE_PREFIX}${identifier}`);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && (Date.now() - parsed.timestamp < CACHE_TTL_MS)) {
-          memoryCache.set(identifier, parsed);
           return parsed.data;
         }
       }
@@ -99,11 +100,12 @@ export async function getStudentClearanceSummary(student, { forceRefresh = false
     return null;
   }
 
-  // If not forcing refresh, return valid cached data
+  // Only short-circuit across in-app SPA route transitions using current-runtime memoryCache.
+  // Explicit browser refreshes (F5) start with an empty memoryCache and ALWAYS revalidate against Supabase.
   if (!forceRefresh) {
-    const cached = getCachedStudentClearance(student);
-    if (cached) {
-      return cached;
+    const mem = memoryCache.get(identifier);
+    if (mem && (Date.now() - mem.timestamp < CACHE_TTL_MS)) {
+      return mem.data;
     }
   }
 
@@ -728,8 +730,14 @@ if (typeof window !== 'undefined') {
   // Clear cache when user logs out
   window.addEventListener('nacos_user_logged_out', clearStudentDataCache);
 
-  // Invalidate cache when cross-tab payment or user update occurs
+  // Invalidate cache when cross-tab payment, fee configuration, or user update occurs
   window.addEventListener('nacos_user_updated', () => {
+    invalidateStudentDataCache();
+  });
+  window.addEventListener('nacos_id_card_settings_updated', () => {
+    invalidateStudentDataCache();
+  });
+  window.addEventListener('nacos_dues_settings_updated', () => {
     invalidateStudentDataCache();
   });
 

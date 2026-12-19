@@ -14,7 +14,11 @@ const Events = () => {
   const { data: allEvents = [] } = useQuery({
     queryKey: QUERY_KEYS.events('published'),
     staleTime: 5 * 60 * 1000,
-    initialData: () => getEvents({ category: 'all', publishedOnly: true }),
+    initialData: () => {
+      const cached = getEvents({ category: 'all', publishedOnly: true });
+      return Array.isArray(cached) && cached.length > 0 ? cached : undefined;
+    },
+    initialDataUpdatedAt: 0,
     queryFn: async () => {
       const data = await fetchEventsFromSupabase();
       if (Array.isArray(data)) {

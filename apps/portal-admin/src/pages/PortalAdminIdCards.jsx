@@ -69,6 +69,14 @@ const AdminIdCards = () => {
         setAdminUser(JSON.parse(stored));
       } catch (e) { }
     }
+    const handleFeeSync = (e) => {
+      if (e?.detail?.id_card_fee != null && !isNaN(Number(e.detail.id_card_fee))) {
+        setSettings((prev) => ({ ...prev, ...e.detail, id_card_fee: Number(e.detail.id_card_fee) }));
+        setNewFeeInput(String(e.detail.id_card_fee));
+      }
+    };
+    window.addEventListener('nacos_id_card_settings_updated', handleFeeSync);
+    return () => window.removeEventListener('nacos_id_card_settings_updated', handleFeeSync);
   }, [statusFilter]);
 
   const loadData = async () => {

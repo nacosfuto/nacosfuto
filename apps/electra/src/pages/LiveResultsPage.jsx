@@ -45,7 +45,11 @@ export default function LiveResultsPage() {
   } = useQuery({
     queryKey: QUERY_KEYS.electionResults(electionId),
     staleTime: 60 * 1000, // Keep tallies cached across route changes; Realtime patches in-place
-    initialData: () => getLiveElectionResults(electionId),
+    initialData: () => {
+      const cached = getLiveElectionResults(electionId);
+      return cached?.resultsByPost?.length > 0 ? cached : undefined;
+    },
+    initialDataUpdatedAt: 0,
     queryFn: async () => {
       let targetId = electionId;
       if (!targetId) {

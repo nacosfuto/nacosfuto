@@ -98,223 +98,50 @@ export function calculateFutoGrade(testScore = 0, examScore = 0, units = 3) {
 }
 
 /**
- * Benchmark Seeded Student Results
+ * Clean empty fallback array (Zero Hardcoded Mock Data per AGENTS.md)
  */
-export const SEED_RESULTS = [
-  // 100 Level - 1st Semester
-  {
-    id: 'res-1',
-    matric_number: '20221234567',
-    student_name: 'Daniel Chukwuka',
-    course_code: 'CSC 101',
-    course_title: 'Introduction to Computing Systems',
-    units: 3,
-    level: 100,
-    semester: '1st Semester',
-    session: '2022/2023',
-    test: 27,
-    exam: 58,
-    score: 85,
-    grade: 'A',
-    gp: 15,
-    status: 'Passed'
-  },
-  {
-    id: 'res-2',
-    matric_number: '20221234567',
-    student_name: 'Daniel Chukwuka',
-    course_code: 'MTH 101',
-    course_title: 'Elementary Mathematics I (Algebra & Trig)',
-    units: 3,
-    level: 100,
-    semester: '1st Semester',
-    session: '2022/2023',
-    test: 25,
-    exam: 53,
-    score: 78,
-    grade: 'A',
-    gp: 15,
-    status: 'Passed'
-  },
-  {
-    id: 'res-3',
-    matric_number: '20221234567',
-    student_name: 'Daniel Chukwuka',
-    course_code: 'PHY 101',
-    course_title: 'General Physics I (Mechanics)',
-    units: 3,
-    level: 100,
-    semester: '1st Semester',
-    session: '2022/2023',
-    test: 23,
-    exam: 51,
-    score: 74,
-    grade: 'A',
-    gp: 15,
-    status: 'Passed'
-  },
-  {
-    id: 'res-4',
-    matric_number: '20221234567',
-    student_name: 'Daniel Chukwuka',
-    course_code: 'CHM 101',
-    course_title: 'General Chemistry I',
-    units: 3,
-    level: 100,
-    semester: '1st Semester',
-    session: '2022/2023',
-    test: 22,
-    exam: 48,
-    score: 70,
-    grade: 'A',
-    gp: 15,
-    status: 'Passed'
-  },
-  {
-    id: 'res-5',
-    matric_number: '20221234567',
-    student_name: 'Daniel Chukwuka',
-    course_code: 'GST 101',
-    course_title: 'Use of English I',
-    units: 2,
-    level: 100,
-    semester: '1st Semester',
-    session: '2022/2023',
-    test: 26,
-    exam: 55,
-    score: 81,
-    grade: 'A',
-    gp: 10,
-    status: 'Passed'
-  },
+export const SEED_RESULTS = [];
 
-  // 100 Level - 2nd Semester
-  {
-    id: 'res-6',
-    matric_number: '20221234567',
-    student_name: 'Daniel Chukwuka',
-    course_code: 'CSC 102',
-    course_title: 'Introduction to Problem Solving & Programming',
-    units: 3,
-    level: 100,
-    semester: '2nd Semester',
-    session: '2022/2023',
-    test: 28,
-    exam: 60,
-    score: 88,
-    grade: 'A',
-    gp: 15,
-    status: 'Passed'
-  },
-  {
-    id: 'res-7',
-    matric_number: '20221234567',
-    student_name: 'Daniel Chukwuka',
-    course_code: 'MTH 102',
-    course_title: 'Elementary Mathematics II (Calculus)',
-    units: 3,
-    level: 100,
-    semester: '2nd Semester',
-    session: '2022/2023',
-    test: 24,
-    exam: 54,
-    score: 78,
-    grade: 'A',
-    gp: 15,
-    status: 'Passed'
-  },
-  {
-    id: 'res-8',
-    matric_number: '20221234567',
-    student_name: 'Daniel Chukwuka',
-    course_code: 'CHM 102',
-    course_title: 'General Chemistry II',
-    units: 3,
-    level: 100,
-    semester: '2nd Semester',
-    session: '2022/2023',
-    test: 21,
-    exam: 47,
-    score: 68,
-    grade: 'B',
-    gp: 12,
-    status: 'Passed'
-  },
+const LEGACY_SEED_IDS = new Set([
+  'res-1', 'res-2', 'res-3', 'res-4', 'res-5',
+  'res-6', 'res-7', 'res-8', 'res-9', 'res-10', 'res-11'
+]);
 
-  // 200 Level - 1st Semester
-  {
-    id: 'res-9',
-    matric_number: '20221234567',
-    student_name: 'Daniel Chukwuka',
-    course_code: 'CSC 201',
-    course_title: 'Computer Programming I (C++)',
-    units: 3,
-    level: 200,
-    semester: '1st Semester',
-    session: '2023/2024',
-    test: 26,
-    exam: 58,
-    score: 84,
-    grade: 'A',
-    gp: 15,
-    status: 'Passed'
-  },
-  {
-    id: 'res-10',
-    matric_number: '20221234567',
-    student_name: 'Daniel Chukwuka',
-    course_code: 'CSC 203',
-    course_title: 'Discrete Structures',
-    units: 3,
-    level: 200,
-    semester: '1st Semester',
-    session: '2023/2024',
-    test: 25,
-    exam: 52,
-    score: 77,
-    grade: 'A',
-    gp: 15,
-    status: 'Passed'
-  },
-  {
-    id: 'res-11',
-    matric_number: '20221234567',
-    student_name: 'Daniel Chukwuka',
-    course_code: 'MTH 201',
-    course_title: 'Mathematical Methods I',
-    units: 3,
-    level: 200,
-    semester: '1st Semester',
-    session: '2023/2024',
-    test: 23,
-    exam: 50,
-    score: 73,
-    grade: 'A',
-    gp: 15,
-    status: 'Passed'
-  }
-];
+function scrubLegacySeedResults(list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter(
+    (r) =>
+      r &&
+      !LEGACY_SEED_IDS.has(String(r.id || '')) &&
+      !(String(r.matric_number || '') === '20221234567' && String(r.student_name || '') === 'Daniel Chukwuka')
+  );
+}
 
 export function getLocalResults() {
-  if (typeof window === 'undefined') return [...SEED_RESULTS];
+  if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY_RESULTS);
-    if (!raw) {
-      localStorage.setItem(STORAGE_KEY_RESULTS, JSON.stringify(SEED_RESULTS));
-      return [...SEED_RESULTS];
-    }
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : [...SEED_RESULTS];
+    if (!Array.isArray(parsed)) return [];
+    const cleaned = scrubLegacySeedResults(parsed);
+    if (cleaned.length !== parsed.length) {
+      localStorage.setItem(STORAGE_KEY_RESULTS, JSON.stringify(cleaned));
+    }
+    return cleaned;
   } catch (e) {
-    return [...SEED_RESULTS];
+    return [];
   }
 }
 
-export function saveLocalResults(results) {
+export function saveLocalResults(results, { notify = true } = {}) {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(STORAGE_KEY_RESULTS, JSON.stringify(results));
-    window.dispatchEvent(new Event('nacos_results_updated'));
+    const cleaned = scrubLegacySeedResults(results);
+    localStorage.setItem(STORAGE_KEY_RESULTS, JSON.stringify(cleaned));
+    if (notify) {
+      window.dispatchEvent(new Event('nacos_results_updated'));
+    }
   } catch (e) {
     console.warn('Failed to save results locally:', e);
   }
@@ -354,6 +181,52 @@ export async function fetchResultsForStudent(matricOrRegNo) {
   };
 }
 
+function normalizeAdminCatalogResult(r) {
+  if (!r) return null;
+  const units = Number(r.units ?? r.credit_units) || 3;
+  const rawLvl = String(r.level ?? '100');
+  const numLevel = parseInt(rawLvl.replace(/\D/g, ''), 10) || 100;
+  const grade = String(r.grade || 'F').trim().toUpperCase();
+  const point =
+    r.grade_point != null && !isNaN(Number(r.grade_point))
+      ? Number(r.grade_point)
+      : letterGradeToPoint(grade);
+  const gp =
+    r.gp != null && !isNaN(Number(r.gp))
+      ? Number(r.gp)
+      : r.quality_points != null && !isNaN(Number(r.quality_points))
+        ? Number(r.quality_points)
+        : calculateQualityPoints(units, point);
+  const rawSem = String(r.semester || '1st Semester').trim();
+  const semester =
+    rawSem.toLowerCase().includes('second') || rawSem.toLowerCase().includes('2nd')
+      ? '2nd Semester'
+      : '1st Semester';
+
+  return {
+    ...r,
+    id: r.id,
+    matric_number: String(r.matric_number || r.registration_number || '').trim().toUpperCase(),
+    student_name: r.student_name || 'Student',
+    course_code: String(r.course_code || '').trim().toUpperCase(),
+    course_title: r.course_title || r.course_code || '',
+    units,
+    credit_units: units,
+    level: numLevel,
+    semester,
+    session: String(r.session || r.academic_session || '2026/2027').trim(),
+    entry_mode: r.entry_mode || (r.score != null && r.score !== '' ? 'score' : 'grade'),
+    test: r.test != null && r.test !== '' ? Number(r.test) : null,
+    exam: r.exam != null && r.exam !== '' ? Number(r.exam) : null,
+    score: r.score != null && r.score !== '' ? Number(r.score) : null,
+    grade,
+    grade_point: point,
+    quality_points: gp,
+    gp,
+    status: r.status || (grade === 'F' ? 'Carry Over' : 'Passed')
+  };
+}
+
 /**
  * Admin: Query results catalog with filters
  */
@@ -361,65 +234,59 @@ export async function adminFetchResultsCatalog(options = {}) {
   const { level = null, semester = null, courseCode = null, session = null, search = '' } = options;
 
   let list = [];
+  let dbQueriedSuccessfully = false;
 
-  // 1. Authoritative query from Supabase
+  // 1. Authoritative query from Supabase (schema-resilient across extended & base columns; notify: false prevents read loops!)
   try {
     if (supabase) {
-      let query = supabase.from('student_results').select('id, matric_number, student_name, course_code, course_title, credit_units, score, grade, grade_point, semester, level, session, created_at').order('created_at', { ascending: false });
+      const columnSets = [
+        'id, registration_number, matric_number, student_name, course_code, course_title, credit_units, units, score, test, exam, grade, grade_point, quality_points, gp, status, semester, level, academic_session, session, created_at',
+        'id, registration_number, matric_number, student_name, course_code, course_title, credit_units, score, grade, grade_point, quality_points, semester, level, academic_session, created_at',
+        'id, matric_number, student_name, course_code, course_title, units, level, semester, session, test, exam, score, grade, gp, status, created_at'
+      ];
 
-      if (level) {
-        const cleanLevel = parseInt(String(level).replace(/[^0-9]/g, ''), 10);
-        if (!isNaN(cleanLevel)) {
-          query = query.eq('level', cleanLevel);
+      for (const cols of columnSets) {
+        let query = supabase.from('student_results').select(cols).order('created_at', { ascending: false });
+        if (courseCode && courseCode !== 'All') {
+          query = query.eq('course_code', courseCode.toUpperCase().trim());
         }
-      }
-
-      if (semester && semester !== 'All') {
-        query = query.ilike('semester', `%${semester}%`);
-      }
-
-      if (courseCode && courseCode !== 'All') {
-        query = query.eq('course_code', courseCode.toUpperCase().trim());
-      }
-
-      if (session && session !== 'All') {
-        query = query.eq('session', session);
-      }
-
-      const { data, error } = await query;
-      if (!error && Array.isArray(data) && data.length > 0) {
-        list = data;
-        saveLocalResults(list);
+        const { data, error } = await query;
+        if (!error && Array.isArray(data)) {
+          dbQueriedSuccessfully = true;
+          list = scrubLegacySeedResults(data).map(normalizeAdminCatalogResult).filter(Boolean);
+          saveLocalResults(list, { notify: false });
+          break;
+        }
       }
     }
   } catch (err) {
     console.warn('Supabase student_results query warning:', err);
   }
 
-  // 2. Fallback to local storage if database returned empty
-  if (list.length === 0) {
-    list = getLocalResults();
+  // 2. Fallback to local storage ONLY if database was unreachable
+  if (!dbQueriedSuccessfully && list.length === 0) {
+    list = getLocalResults().map(normalizeAdminCatalogResult).filter(Boolean);
+  }
 
-    if (level) {
-      const cleanLevel = parseInt(String(level).replace(/[^0-9]/g, ''), 10);
-      if (!isNaN(cleanLevel)) {
-        list = list.filter(r => Number(r.level) === cleanLevel);
-      }
+  if (level) {
+    const cleanLevel = parseInt(String(level).replace(/[^0-9]/g, ''), 10);
+    if (!isNaN(cleanLevel)) {
+      list = list.filter(r => Number(r.level) === cleanLevel);
     }
+  }
 
-    if (semester && semester !== 'All') {
-      const cleanSem = semester.toLowerCase();
-      list = list.filter(r => (r.semester || '').toLowerCase().includes(cleanSem));
-    }
+  if (semester && semester !== 'All') {
+    const cleanSem = semester.toLowerCase();
+    list = list.filter(r => (r.semester || '').toLowerCase().includes(cleanSem));
+  }
 
-    if (courseCode && courseCode !== 'All') {
-      const cleanCode = courseCode.toUpperCase().trim();
-      list = list.filter(r => (r.course_code || '').toUpperCase() === cleanCode);
-    }
+  if (courseCode && courseCode !== 'All') {
+    const cleanCode = courseCode.toUpperCase().trim();
+    list = list.filter(r => (r.course_code || '').toUpperCase() === cleanCode);
+  }
 
-    if (session && session !== 'All') {
-      list = list.filter(r => (r.session || '').toLowerCase() === session.toLowerCase());
-    }
+  if (session && session !== 'All') {
+    list = list.filter(r => (r.session || '').toLowerCase() === session.toLowerCase());
   }
 
   if (search && search.trim()) {
@@ -435,34 +302,113 @@ export async function adminFetchResultsCatalog(options = {}) {
   return { data: list, error: null };
 }
 
+function ensureResultUuid(candidateId) {
+  if (
+    typeof candidateId === 'string' &&
+    /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(candidateId)
+  ) {
+    return candidateId;
+  }
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 /**
  * Admin: Save or update a single student's course grade
  */
 export async function adminSaveSingleResult(resultData) {
   const units = parseInt(resultData.units, 10) || 3;
-  const gradeCalc = calculateFutoGrade(resultData.test, resultData.exam, units);
+  const entryMode = resultData.entry_mode === 'grade' ? 'grade' : 'score';
 
-  const id = resultData.id || `res-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`;
+  let gradeCalc;
+  if (entryMode === 'grade') {
+    const cleanGrade = validateGrade(resultData.grade) ? String(resultData.grade).trim().toUpperCase() : 'A';
+    const point = letterGradeToPoint(cleanGrade);
+    const gp = Number((point * units).toFixed(2));
+    gradeCalc = {
+      test: null,
+      exam: null,
+      score: null,
+      grade: cleanGrade,
+      point,
+      gp,
+      status: cleanGrade === 'F' ? 'Carry Over' : 'Passed'
+    };
+  } else {
+    gradeCalc = calculateFutoGrade(resultData.test, resultData.exam, units);
+  }
+
+  const id = ensureResultUuid(resultData.id);
   const cleanLevel = parseInt(String(resultData.level || 100).replace(/[^0-9]/g, ''), 10) || 100;
+  const matric = String(resultData.matric_number || '').trim().toUpperCase();
+  const session = String(resultData.session || '2026/2027').trim();
+  const semester = resultData.semester || '1st Semester';
+  const now = new Date().toISOString();
 
   const record = {
     id,
-    matric_number: String(resultData.matric_number || '').trim().toUpperCase(),
+    matric_number: matric,
     student_name: String(resultData.student_name || 'Department Student').trim(),
     course_code: String(resultData.course_code || '').trim().toUpperCase(),
     course_title: String(resultData.course_title || '').trim(),
     units,
     level: cleanLevel,
-    semester: resultData.semester || '1st Semester',
-    session: resultData.session || '2026/2027',
+    semester,
+    session,
+    entry_mode: entryMode,
     test: gradeCalc.test,
     exam: gradeCalc.exam,
     score: gradeCalc.score,
     grade: gradeCalc.grade,
+    grade_point: gradeCalc.point,
+    quality_points: gradeCalc.gp,
     gp: gradeCalc.gp,
     status: gradeCalc.status,
-    updated_at: new Date().toISOString()
+    updated_at: now
   };
+
+  try {
+    if (supabase) {
+      const extendedPayload = {
+        ...record,
+        student_id: matric,
+        registration_number: matric,
+        credit_units: units,
+        academic_session: session,
+        entry_mode: entryMode,
+        grade_point: gradeCalc.point,
+        quality_points: gradeCalc.gp
+      };
+      const { error } = await supabase.from('student_results').upsert([extendedPayload]);
+      if (error) {
+        const baseFallback = {
+          id,
+          matric_number: matric,
+          student_name: record.student_name,
+          course_code: record.course_code,
+          course_title: record.course_title,
+          units,
+          level: cleanLevel,
+          semester,
+          session,
+          test: gradeCalc.test,
+          exam: gradeCalc.exam,
+          score: gradeCalc.score,
+          grade: gradeCalc.grade,
+          gp: gradeCalc.gp,
+          status: gradeCalc.status,
+          updated_at: now
+        };
+        await supabase.from('student_results').upsert([baseFallback]);
+      }
+    }
+  } catch (e) {}
 
   const current = getLocalResults();
   const existingIdx = current.findIndex(r => 
@@ -476,13 +422,7 @@ export async function adminSaveSingleResult(resultData) {
     current.unshift(record);
   }
 
-  saveLocalResults(current);
-
-  try {
-    if (supabase) {
-      await supabase.from('student_results').upsert([record]);
-    }
-  } catch (e) {}
+  saveLocalResults(current, { notify: true });
 
   return { success: true, data: record };
 }
@@ -498,30 +438,34 @@ export async function adminUploadResultsBatch(records = []) {
 
   const current = getLocalResults();
   const processed = [];
+  const extendedProcessed = [];
+  const now = new Date().toISOString();
 
   for (const item of records) {
     if (!item.matric_number || !item.course_code) continue;
     const units = parseInt(item.units, 10) || 3;
     const gradeCalc = calculateFutoGrade(item.test, item.exam, units);
     const cleanLevel = parseInt(String(item.level || 100).replace(/[^0-9]/g, ''), 10) || 100;
+    const matric = String(item.matric_number).trim().toUpperCase();
+    const session = String(item.session || '2026/2027').trim();
 
     const record = {
-      id: item.id || `res-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
-      matric_number: String(item.matric_number).trim().toUpperCase(),
+      id: ensureResultUuid(item.id),
+      matric_number: matric,
       student_name: String(item.student_name || 'Department Student').trim(),
       course_code: String(item.course_code).trim().toUpperCase(),
       course_title: String(item.course_title || item.course_code).trim(),
       units,
       level: cleanLevel,
       semester: item.semester || '1st Semester',
-      session: item.session || '2026/2027',
+      session,
       test: gradeCalc.test,
       exam: gradeCalc.exam,
       score: gradeCalc.score,
       grade: gradeCalc.grade,
       gp: gradeCalc.gp,
       status: gradeCalc.status,
-      updated_at: new Date().toISOString()
+      updated_at: now
     };
 
     const existingIdx = current.findIndex(r => 
@@ -531,21 +475,35 @@ export async function adminUploadResultsBatch(records = []) {
     );
 
     if (existingIdx !== -1) {
+      record.id = ensureResultUuid(current[existingIdx].id);
       current[existingIdx] = { ...current[existingIdx], ...record };
     } else {
       current.unshift(record);
     }
 
     processed.push(record);
+    extendedProcessed.push({
+      ...record,
+      student_id: matric,
+      registration_number: matric,
+      credit_units: units,
+      academic_session: session,
+      entry_mode: 'score',
+      grade_point: gradeCalc.point,
+      quality_points: gradeCalc.gp
+    });
   }
-
-  saveLocalResults(current);
 
   try {
     if (supabase && processed.length > 0) {
-      await supabase.from('student_results').upsert(processed);
+      const { error } = await supabase.from('student_results').upsert(extendedProcessed);
+      if (error) {
+        await supabase.from('student_results').upsert(processed);
+      }
     }
   } catch (e) {}
+
+  saveLocalResults(current, { notify: true });
 
   return { success: true, count: processed.length, data: processed };
 }
@@ -554,15 +512,15 @@ export async function adminUploadResultsBatch(records = []) {
  * Admin: Delete a student result record
  */
 export async function adminDeleteResult(id) {
-  const current = getLocalResults();
-  const filtered = current.filter(r => r.id !== id);
-  saveLocalResults(filtered);
-
   try {
     if (supabase) {
       await supabase.from('student_results').delete().eq('id', id);
     }
   } catch (e) {}
+
+  const current = getLocalResults();
+  const filtered = current.filter(r => r.id !== id);
+  saveLocalResults(filtered, { notify: true });
 
   return { success: true };
 }

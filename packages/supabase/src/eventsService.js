@@ -5,6 +5,7 @@
  */
 
 import { supabase } from './client.js';
+import { publishRealtimeSync } from './realtimeSync.js';
 import { syncMediaAsset, deleteMediaAsset } from './media.js';
 import { recordAdminAction } from './adminAuth.js';
 import { generateUniqueSlug } from './newsService.js';
@@ -78,9 +79,7 @@ export function saveLocalEvents(events, { notify = true } = {}) {
   }
 
   if (notify) {
-    try {
-      window.dispatchEvent(new Event('nacos_website_events_updated'));
-    } catch (_) {}
+    publishRealtimeSync('events', { count: normalized.length });
   }
 }
 

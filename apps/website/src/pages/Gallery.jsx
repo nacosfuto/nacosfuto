@@ -12,7 +12,11 @@ const Gallery = () => {
     const { data: images = [] } = useQuery({
         queryKey: QUERY_KEYS.gallery,
         staleTime: 5 * 60 * 1000,
-        initialData: () => getGalleryItems(),
+        initialData: () => {
+            const cached = getGalleryItems();
+            return Array.isArray(cached) && cached.length > 0 ? cached : undefined;
+        },
+        initialDataUpdatedAt: 0,
         queryFn: async () => {
             const liveItems = await fetchGalleryFromSupabase();
             return Array.isArray(liveItems) ? liveItems : getGalleryItems();

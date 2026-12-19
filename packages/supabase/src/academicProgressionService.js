@@ -6,6 +6,7 @@
  */
 
 import { supabase } from './client.js';
+import { publishRealtimeSync } from './realtimeSync.js';
 import { 
   DEFAULT_ACADEMIC_YEAR_START,
   SUPPORTED_ACADEMIC_SESSIONS,
@@ -127,11 +128,20 @@ export async function fetchAcademicSessionsFromDatabase(options = {}) {
     try {
       if (supabase) {
         try {
-          // 1. Authoritative check: id_card_settings table (where Admin Dashboard saves settings)
-          const { data: idSettingsRows, error: idErr } = await supabase
+          // 1. Authoritative check: id_card_settings table (schema-resilient if payload column is absent)
+          let { data: idSettingsRows, error: idErr } = await supabase
             .from('id_card_settings')
             .select('id, academic_session, payload')
             .in('id', ['default', 'dues', 'store_academic_session_config']);
+
+          if (idErr) {
+            const fallbackRes = await supabase
+              .from('id_card_settings')
+              .select('id, academic_session')
+              .in('id', ['default', 'dues', 'store_academic_session_config']);
+            idSettingsRows = fallbackRes.data;
+            idErr = fallbackRes.error;
+          }
 
           if (!idErr && Array.isArray(idSettingsRows) && idSettingsRows.length > 0) {
             const defaultRow = idSettingsRows.find(r => r.id === 'default');
@@ -480,6 +490,11 @@ export async function setActiveAcademicSessionInDatabase(sessionIdentifier) {
 
   // 2. Update in-memory state and dispatch system-wide progression change event
   setActiveAcademicSession(targetStartYear);
+  publishRealtimeSync('academic-settings', {
+    academicSession: targetSessionName,
+    startYear: targetStartYear,
+    endYear: targetEndYear
+  });
 
   // 3. Save local sessions cache
   saveLocalSessions(updatedSessionsList);
@@ -648,6 +663,10 @@ export async function setActiveAcademicSemesterInDatabase(semesterIdentifier) {
 
   // Update in-memory state and broadcast system-wide
   setActiveAcademicSemester(normalized);
+  publishRealtimeSync('academic-settings', {
+    academicSession: currentSession,
+    activeSemester: normalized
+  });
 
   return {
     success: true,

@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { hashPassword, isLocalEnvironment, enrichStudentProfile } from '@nacos/supabase/auth';
-import { supabase, fetchNotices, fetchActivePopupNotice, clearStudentDataCache } from '@nacos/supabase';
+import { supabase, fetchNotices, fetchActivePopupNotice, clearStudentDataCache, initRealtimeMirrorSync } from '@nacos/supabase';
 import { calculateAcademicProgression, onAcademicSessionChange } from '@nacos/config/academic';
 import { getAppUrls } from '@nacos/config/urls';
 import NoticeModal from './NoticeModal';
@@ -77,6 +77,7 @@ const PortalLayout = ({ children }) => {
   });
 
   useEffect(() => {
+    initRealtimeMirrorSync();
     const handleUserUpdate = () => {
       const stored = localStorage.getItem('nacos_user');
       if (stored) {

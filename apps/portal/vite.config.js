@@ -209,6 +209,7 @@ function cloudinaryDevPlugin() {
         if (req.url?.startsWith('/api/payments/fees')) {
           (async () => {
             try {
+              res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
               const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost:5174'}`);
               const feeKey = urlObj.searchParams.get('feeKey') || urlObj.searchParams.get('paymentType');
               if (req.method === 'GET') {

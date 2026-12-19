@@ -8,6 +8,7 @@
  */
 
 import { supabase } from './client.js';
+import { publishRealtimeSync } from './realtimeSync.js';
 import { 
   getActiveAcademicSession, 
   getActiveAcademicSemester,
@@ -81,18 +82,13 @@ export function normalizeCourseRecord(c) {
  * Broadcast course updates across tabs
  */
 function broadcastCourseUpdate(action, payload) {
-  if (typeof window !== 'undefined') {
+  publishRealtimeSync('courses', { action, payload });
+  if (typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined') {
     try {
-      window.dispatchEvent(new CustomEvent('nacos_courses_updated', { detail: { action, payload } }));
+      const channel = new BroadcastChannel('nacos_courses_sync');
+      channel.postMessage({ action, payload, timestamp: Date.now() });
+      channel.close();
     } catch (_) {}
-
-    if (typeof BroadcastChannel !== 'undefined') {
-      try {
-        const channel = new BroadcastChannel('nacos_courses_sync');
-        channel.postMessage({ action, payload, timestamp: Date.now() });
-        channel.close();
-      } catch (_) {}
-    }
   }
 }
 

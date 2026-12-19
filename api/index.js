@@ -258,6 +258,7 @@ export default async function handler(req, res) {
 
     // Dynamic Fees Getter & Setter
     if (route === '/api/payments/fees') {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       if (method === 'GET') {
         const feeKey = fullUrl.searchParams.get('feeKey') || fullUrl.searchParams.get('paymentType');
         if (feeKey) {
@@ -291,7 +292,7 @@ export default async function handler(req, res) {
         if (!key || isNaN(num) || num <= 0) {
           return res.status(400).json({ error: 'Valid feeKey and positive amount required.' });
         }
-        const rowId = key === 'id_card' ? 'default' : key;
+        const rowId = (key === 'id_card' || key === 'idcard') ? 'default' : (key.includes('due') ? 'dues' : key);
         const now = new Date().toISOString();
         if (supabase) {
           await supabase.from('id_card_settings').upsert({
@@ -301,6 +302,7 @@ export default async function handler(req, res) {
             updated_at: now
           });
         }
+        invalidateAuthoritativeSettingsCache();
         return res.status(200).json({ success: true, feeKey: key, amount: num });
       }
     }

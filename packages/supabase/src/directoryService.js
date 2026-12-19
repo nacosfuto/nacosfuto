@@ -136,7 +136,6 @@ export async function fetchYellowPagesFromSupabase(statusFilter = 'all') {
         }));
         if (typeof window !== 'undefined') {
           localStorage.setItem(YELLOW_PAGES_STORAGE_KEY, JSON.stringify(mapped));
-          window.dispatchEvent(new Event('nacos_yellow_pages_updated'));
         }
         return mapped;
       }
@@ -612,8 +611,6 @@ export async function fetchAlumniFromSupabase(statusFilter = 'all') {
           if (Array.isArray(parsed) && parsed.length > 0) {
             if (typeof window !== 'undefined') {
               localStorage.setItem(ALUMNI_STORAGE_KEY, JSON.stringify(parsed));
-              window.dispatchEvent(new Event('nacos_alumni_updated'));
-              window.dispatchEvent(new Event('nacos_alumni_directory_updated'));
             }
             if (statusFilter === 'all') return parsed;
             return parsed.filter(a => a.status === statusFilter);

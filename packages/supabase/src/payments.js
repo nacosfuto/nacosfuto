@@ -150,6 +150,7 @@ import {
   getActiveAcademicYearStart, 
   setActiveAcademicSession 
 } from '@nacos/config/academic';
+import { publishRealtimeSync } from './realtimeSync.js';
 
 const DUES_SETTINGS_KEY = 'nacos_dues_settings_db';
 
@@ -223,7 +224,7 @@ export async function getDuesSettings() {
   // 3. Client fetch from server fee resolver if running in browser
   if (typeof window !== 'undefined') {
     try {
-      const res = await fetch('/api/payments/fees?feeKey=departmental_dues');
+      const res = await fetch('/api/payments/fees?feeKey=departmental_dues', { cache: 'no-store' });
       if (res.ok) {
         const json = await res.json();
         if (json?.amount != null && !isNaN(Number(json.amount)) && Number(json.amount) > 0) {
@@ -304,12 +305,8 @@ export async function updateDuesFee(amount, academicSession = null) {
 
   try {
     localStorage.setItem(DUES_SETTINGS_KEY, JSON.stringify(settings));
-  } catch (e) {}
-
-  try {
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('nacos_dues_settings_updated', { detail: settings }));
-    }
+    invalidateStudentDataCache();
+    publishRealtimeSync('dues-settings', settings);
   } catch (e) {}
 
   return { success: true, settings };
@@ -390,6 +387,24 @@ export async function updatePaymentFee(feeKey, amount, label = '', session = nul
           is_active: true,
           updated_at: now
         }, { onConflict: 'fee_key,academic_session' });
+    }
+    invalidateStudentDataCache();
+    if (key.includes('due')) {
+      publishRealtimeSync('dues-settings', {
+        id: 'dues',
+        dues_amount: num,
+        academic_session: targetSession,
+        is_open: true,
+        updated_at: now
+      });
+    } else if (rowId === 'default') {
+      publishRealtimeSync('id-card-settings', {
+        id: 'default',
+        id_card_fee: num,
+        academic_session: targetSession,
+        is_application_open: true,
+        updated_at: now
+      });
     }
     return { success: true, feeKey: key, amount: num, academicSession: targetSession };
   } catch (err) {

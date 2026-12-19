@@ -58,8 +58,10 @@ import {
   getCachedStudentClearance,
   extractCachedIdCardData,
   invalidateStudentDataCache,
-  getStudentClearanceSummary
+  getStudentClearanceSummary,
+  initRealtimeMirrorSync
 } from '@nacos/supabase';
+import { nacosQueryClient, QUERY_KEYS } from '@nacos/state';
 import { enrichStudentProfile } from '@nacos/supabase/auth';
 import { ID_CARD_TEMPLATE } from '@nacos/config/idCardTemplate';
 import { MediaUpload, uploadMedia, CLOUDINARY_FOLDERS, getOptimizedImageUrl, idTemplateMaster, idTemplateBack, idTemplateFrame } from '@nacos/media';
@@ -115,7 +117,11 @@ const IdCard = ({ viewMode = false }) => {
   const initialIdData = extractCachedIdCardData(student, initialCache);
 
   const [loading, setLoading] = useState(false);
-  const [settings, setSettings] = useState(() => initialIdData?.idCardSettings || { id_card_fee: null, academic_session: '2026/2027' });
+  const [settings, setSettings] = useState(
+    () =>
+      nacosQueryClient.getQueryData(QUERY_KEYS.idCardSettings) ||
+      initialIdData?.idCardSettings || { id_card_fee: null, academic_session: '2026/2027' }
+  );
   const [idCardPayments, setIdCardPayments] = useState(() => initialIdData?.collectedIdCardPays || []);
   const [isInitialLoading, setIsInitialLoading] = useState(() => !initialIdData);
   const [application, setApplication] = useState(null);
@@ -225,6 +231,7 @@ const IdCard = ({ viewMode = false }) => {
   }, [paymentTransaction]);
 
   useEffect(() => {
+    initRealtimeMirrorSync();
     loadStudentAndApplication();
 
     // Check for explicit callback from payment gateway (URL: ?payment=verifying&reference=...)
@@ -250,9 +257,17 @@ const IdCard = ({ viewMode = false }) => {
     } catch (_) {}
 
     const handleSettingsUpdated = (e) => {
-      if (e.detail) setSettings(e.detail);
-      else {
-        getIdCardSettings().then(cfg => { if (cfg) setSettings(cfg); });
+      if (e?.detail && e.detail.id_card_fee != null && !isNaN(Number(e.detail.id_card_fee))) {
+        const nextCfg = { ...settingsRef.current, ...e.detail, id_card_fee: Number(e.detail.id_card_fee) };
+        setSettings(nextCfg);
+        nacosQueryClient.setQueryData(QUERY_KEYS.idCardSettings, nextCfg);
+      } else {
+        getIdCardSettings().then(cfg => {
+          if (cfg) {
+            setSettings(cfg);
+            nacosQueryClient.setQueryData(QUERY_KEYS.idCardSettings, cfg);
+          }
+        });
       }
     };
 
@@ -421,7 +436,10 @@ const IdCard = ({ viewMode = false }) => {
         withTimeout(getStudentClearanceSummary(parsed), 6000).catch(() => null)
       ]);
 
-      if (cfg) setSettings(cfg);
+      if (cfg) {
+        setSettings(cfg);
+        nacosQueryClient.setQueryData(QUERY_KEYS.idCardSettings, cfg);
+      }
 
       let resolvedPhoto = parsed.profile_photo_url || parsed.avatar_url || null;
       if (profRow) {
@@ -829,10 +847,13 @@ const IdCard = ({ viewMode = false }) => {
         setPaymentStatusOutcome('SUCCESS');
         showNotification('Payment confirmed! Updating ID card...');
         loadStudentAndApplication(paidLvl ? normalizeLevel(paidLvl) : formLevelRef.current);
-      } else if (e.key === 'nacos_id_card_settings_db') {
+      } else if (e.key === 'nacos_id_settings_db' || e.key === 'nacos_id_card_settings_db') {
         try {
           const cfg = JSON.parse(e.newValue || '{}');
-          if (cfg?.id_card_fee) setSettings(cfg);
+          if (cfg?.id_card_fee != null) {
+            setSettings(cfg);
+            nacosQueryClient.setQueryData(QUERY_KEYS.idCardSettings, cfg);
+          }
         } catch (_) {}
       }
     };

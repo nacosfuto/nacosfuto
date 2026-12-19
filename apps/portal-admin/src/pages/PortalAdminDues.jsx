@@ -140,9 +140,19 @@ export default function PortalAdminDues() {
       setNewSession(sessionStr);
     });
 
+    const handleDuesFeeSync = (e) => {
+      const amt = e?.detail?.dues_amount ?? e?.detail?.id_card_fee;
+      if (amt != null && !isNaN(Number(amt))) {
+        setDuesSettings(prev => ({ ...prev, ...(e.detail || {}), dues_amount: Number(amt) }));
+        setNewRate(Number(amt));
+      }
+    };
+    window.addEventListener('nacos_dues_settings_updated', handleDuesFeeSync);
+
     return () => {
       if (debounceTimer) clearTimeout(debounceTimer);
       if (channel && supabase) supabase.removeChannel(channel);
+      window.removeEventListener('nacos_dues_settings_updated', handleDuesFeeSync);
       if (typeof unsubscribeSession === 'function') unsubscribeSession();
     };
   }, []);
