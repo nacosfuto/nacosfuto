@@ -92,10 +92,50 @@ function saveToLocal(key, data) {
   }
 }
 
-// Helper: Supabase store reader (id_card_settings)
+// Helper: Supabase store reader (prefers normalized ADR-002 Wave 2 tables, falls back to id_card_settings)
 async function readSupabaseStore(storeId, defaultFallback = []) {
   if (!supabase) return defaultFallback;
   try {
+    const NORMALIZED_MAP = {
+      store_upskill_courses: {
+        table: 'upskill_courses',
+        columns: 'id, title, slug, description, level, category, thumbnail_url, instructor_name, instructor_id, tags, is_published, created_at, updated_at',
+        order: 'created_at',
+        limit: 500
+      },
+      store_upskill_topics: {
+        table: 'upskill_topics',
+        columns: 'id, course_id, title, summary_text, video_url, duration, start_playing_at, order_index, created_at, updated_at',
+        order: 'order_index',
+        limit: 1000
+      },
+      store_upskill_enrollments: {
+        table: 'upskill_enrollments',
+        columns: 'id, course_id, student_id, registration_number, email, progress, completed_at, enrolled_at, updated_at',
+        order: 'enrolled_at',
+        limit: 1000
+      },
+      store_upskill_creator_applications: {
+        table: 'upskill_creator_applications',
+        columns: 'id, full_name, email, registration_number, proposed_topic, portfolio_url, status, review_notes, created_at, updated_at',
+        order: 'created_at',
+        limit: 500
+      }
+    };
+
+    const normCfg = NORMALIZED_MAP[storeId];
+    if (normCfg) {
+      const { data: normRows, error: normErr } = await supabase
+        .from(normCfg.table)
+        .select(normCfg.columns)
+        .order(normCfg.order, { ascending: normCfg.order === 'order_index' })
+        .limit(normCfg.limit);
+
+      if (!normErr && Array.isArray(normRows) && normRows.length > 0) {
+        return normRows;
+      }
+    }
+
     const { data, error } = await supabase
       .from('id_card_settings')
       .select('id, academic_session, updated_at')

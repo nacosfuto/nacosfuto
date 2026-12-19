@@ -8,6 +8,31 @@ const INITIAL_NOTIFICATIONS = [];
 export async function fetchAdminNotificationsFromSupabase() {
   try {
     if (supabase) {
+      // 1. Prefer normalized ADR-002 Wave 2 table (bounded to latest 50 rows)
+      const { data: normRows, error: normErr } = await supabase
+        .from('admin_notifications')
+        .select('id, scope, title, message, severity, is_read, metadata, created_at')
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (!normErr && Array.isArray(normRows) && normRows.length > 0) {
+        const mapped = normRows.map(r => ({
+          id: r.metadata?.legacyId || r.id,
+          type: r.scope || 'all',
+          title: r.title,
+          message: r.message,
+          entityId: r.metadata?.entityId || null,
+          link: r.metadata?.link || '/admin',
+          isRead: Boolean(r.is_read),
+          createdAt: r.created_at
+        }));
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(mapped));
+        }
+        return mapped;
+      }
+
+      // 2. Fallback to legacy id_card_settings JSON store until backfill migration is run
       const { data: row } = await supabase
         .from('id_card_settings')
         .select('academic_session')

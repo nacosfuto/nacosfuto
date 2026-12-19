@@ -1935,6 +1935,12 @@ export default async function handler(req, res) {
         electra_news: ['electoral_admin', 'electra_admin', 'electra'],
         electra_accreditations: ['electoral_admin', 'electra_admin', 'electra'],
         electra_election_results: ['electoral_admin', 'electra_admin', 'electra'],
+        // Normalized ADR-002 Wave 2 tables (Upskill & Admin Notifications)
+        upskill_courses: ['upskill_admin', 'upskill', 'student_portal', 'portal', 'portal_admin'],
+        upskill_topics: ['upskill_admin', 'upskill', 'student_portal', 'portal', 'portal_admin'],
+        upskill_enrollments: ['upskill_admin', 'upskill', 'student_portal', 'portal', 'portal_admin'],
+        upskill_creator_applications: ['upskill_admin', 'upskill', 'student_portal', 'portal', 'portal_admin'],
+        admin_notifications: ['super_admin', 'main_website', 'website', 'cms', 'student_portal', 'portal', 'portal_admin', 'upskill_admin', 'upskill', 'electoral_admin', 'electra_admin', 'electra'],
         // Audit / Admin tables
         admin_audit_logs: ['super_admin', 'main_website', 'website', 'cms', 'student_portal', 'portal', 'electoral_admin', 'electra_admin', 'electra'],
         audit_logs: ['super_admin']

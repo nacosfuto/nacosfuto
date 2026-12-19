@@ -31,7 +31,11 @@ const PRIVATE_TABLES = new Set([
   'resource_views',
   'electra_accreditations',
   'electra_votes',
-  'webhook_events'
+  'webhook_events',
+  'privacy_data_requests',
+  'admin_notifications',
+  'upskill_enrollments',
+  'upskill_creator_applications'
 ]);
 
 const STUDENT_PROXIED_TABLES = new Set([
