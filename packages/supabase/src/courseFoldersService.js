@@ -11,41 +11,78 @@
 
 import { supabase, isSupabaseConfigured } from './client.js';
 
+export const SEMESTER_NAMES = ['First Semester', 'Second Semester'];
+
+const createEmptySemesters = () => ({
+  'First Semester': [],
+  'Second Semester': []
+});
+
+const normalizeCourseFolderItem = (item) => {
+  if (!item || typeof item !== 'object') return null;
+  const name = String(item.name || item.title || '').trim();
+  if (!name) return null;
+  return {
+    id: item.id || `fld-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    name,
+    drive_url: String(item.drive_url || '').trim()
+  };
+};
+
+const normalizeSemesters = (rawSemesters) => {
+  const result = createEmptySemesters();
+  if (!rawSemesters || typeof rawSemesters !== 'object') return result;
+
+  SEMESTER_NAMES.forEach((sem) => {
+    const list = rawSemesters[sem];
+    if (Array.isArray(list)) {
+      result[sem] = list.map(normalizeCourseFolderItem).filter(Boolean);
+    }
+  });
+
+  return result;
+};
+
 export const DEFAULT_COURSE_FOLDERS = [
   {
     level: '100 Level',
     shortLevel: '100L',
     title: '100 Level',
     description: 'First year foundational courses, lecture notes & past questions',
-    drive_url: ''
+    drive_url: '',
+    semesters: createEmptySemesters()
   },
   {
     level: '200 Level',
     shortLevel: '200L',
     title: '200 Level',
     description: 'Second year departmental courses & past questions',
-    drive_url: ''
+    drive_url: '',
+    semesters: createEmptySemesters()
   },
   {
     level: '300 Level',
     shortLevel: '300L',
     title: '300 Level',
     description: 'Third year core computing & practical courses',
-    drive_url: ''
+    drive_url: '',
+    semesters: createEmptySemesters()
   },
   {
     level: '400 Level',
     shortLevel: '400L',
     title: '400 Level',
     description: 'Fourth year advanced modules, SIWES & past questions',
-    drive_url: ''
+    drive_url: '',
+    semesters: createEmptySemesters()
   },
   {
     level: '500 Level',
     shortLevel: '500L',
     title: '500 Level',
     description: 'Final year research, projects & specialized electives',
-    drive_url: ''
+    drive_url: '',
+    semesters: createEmptySemesters()
   }
 ];
 
@@ -89,7 +126,8 @@ function mergeWithDefaults(loadedFolders) {
       ...(existing || {}),
       level: def.level,
       shortLevel: def.shortLevel,
-      title: def.title
+      title: def.title,
+      semesters: normalizeSemesters(existing?.semesters)
     };
   });
 }
