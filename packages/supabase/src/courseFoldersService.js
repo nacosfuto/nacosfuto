@@ -83,6 +83,14 @@ export const DEFAULT_COURSE_FOLDERS = [
     description: 'Final year research, projects & specialized electives',
     drive_url: '',
     semesters: createEmptySemesters()
+  },
+  {
+    level: 'Other Resources',
+    shortLevel: 'Other',
+    title: 'Other Resources',
+    description: 'General guides, handbooks, tools & supplementary materials',
+    drive_url: '',
+    semesters: createEmptySemesters()
   }
 ];
 

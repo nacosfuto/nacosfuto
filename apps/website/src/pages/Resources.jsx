@@ -44,7 +44,7 @@ import { resolveWebsiteSeo, applySeoMetadata } from '@nacos/config/seo';
 // Pure real-time resource catalog connected to Supabase & Backblaze B2
 
 const Resources = ({ isPreviewPage = false }) => {
-  const { id: routeResourceId } = useParams();
+  const { id: routeResourceId, levelSlug } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const isPreviewRoute = Boolean(isPreviewPage || routeResourceId || location.pathname.includes('/preview'));
@@ -771,10 +771,10 @@ const Resources = ({ isPreviewPage = false }) => {
 
         {/* ─── 1. Course Folders First (Protected: Sign-in required to open) ─── */}
         <CourseFoldersSection
+          levelSlug={levelSlug}
           isLoggedIn={isUserLoggedIn}
           onRequireAuth={handleRequireFolderAuth}
           onDrillStateChange={setIsInsideFolder}
-          resetSignal={folderResetSignal}
           onToast={(msg, type) => showToast(msg, type)}
         />
 

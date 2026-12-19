@@ -14,6 +14,8 @@ import { createOTPVerification, verifyOTP, maskEmail, maskPhone } from './otpSer
 import { sendPasswordResetEmail } from './emailService.js';
 import { fetchAcademicSessionsFromDatabase } from './academicProgressionService.js';
 
+export const AUTH_PROFILE_MINIMAL_FIELDS = 'id, first_name, middle_name, last_name, full_name, registration_number, matric_number, admission_year, email, phone_number, programme, department, faculty, programme_duration, institution, role, is_active, created_at, updated_at, surname, cloudinary_public_id, profile_photo_url, avatar_url, photo_alt, password_hash';
+
 export const AUTH_PROFILE_CORE_FIELDS = 'id, first_name, middle_name, last_name, full_name, registration_number, matric_number, admission_year, email, phone_number, programme, department, faculty, programme_duration, institution, role, is_active, gender, date_of_birth, residential_address, bio, campus_zone, created_at, updated_at, surname, cloudinary_public_id, profile_photo_url, avatar_url, photo_alt, password_hash';
 
 export const AUTH_PROFILE_FIELDS = 'id, first_name, middle_name, last_name, full_name, registration_number, matric_number, admission_year, email, phone_number, programme, department, faculty, programme_duration, institution, role, is_active, gender, date_of_birth, nationality, state_of_origin, date_of_entry, mode_of_entry, residential_address, bio, campus_zone, created_at, updated_at, surname, cloudinary_public_id, profile_photo_url, avatar_url, photo_alt, password_hash';
@@ -31,9 +33,12 @@ const isMissingColumnError = (err) => {
 };
 
 async function selectProfileWithFallback(buildQuery) {
-  const res = await buildQuery(AUTH_PROFILE_FIELDS);
+  let res = await buildQuery(AUTH_PROFILE_FIELDS);
   if (res?.error && isMissingColumnError(res.error)) {
-    return buildQuery(AUTH_PROFILE_CORE_FIELDS);
+    res = await buildQuery(AUTH_PROFILE_CORE_FIELDS);
+  }
+  if (res?.error && isMissingColumnError(res.error)) {
+    res = await buildQuery(AUTH_PROFILE_MINIMAL_FIELDS);
   }
   return res;
 }
