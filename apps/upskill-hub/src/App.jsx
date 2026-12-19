@@ -20,6 +20,8 @@ const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const SignUpPage = lazy(() => import("./pages/SignUpPage"));
 const InstructorProfilePage = lazy(() => import("./pages/InstructorProfilePage"));
+const InstructorLoginPage = lazy(() => import("./pages/InstructorLoginPage"));
+const InstructorDashboardPage = lazy(() => import("./pages/InstructorDashboardPage"));
 const UpskillAdminPage = lazy(() => import("./pages/UpskillAdminPage"));
 
 const UpskillPageLoader = () => (
@@ -100,6 +102,8 @@ export function App() {
                 <Route path="/courses/:id/preview" element={<CoursePreviewPage />} />
                 <Route path="/courses/:id/learn" element={<CourseDetailPage />} />
                 <Route path="/resources" element={<ResourcesPage />} />
+                <Route path="/resources/:levelSlug" element={<ResourcesPage />} />
+                <Route path="/resources/:levelSlug/:semesterSlug" element={<ResourcesPage />} />
                 <Route path="/my-learning" element={<MyLearningPage />} />
                 <Route path="/my-courses" element={<Navigate to="/my-learning" replace />} />
                 <Route path="/workshops" element={<WorkshopsPage />} />
@@ -112,6 +116,8 @@ export function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/forgot-password" element={<LoginPage initialForgotPassword={true} />} />
               <Route path="/sign-up" element={<SignUpPage />} />
+              <Route path="/instructor/login" element={<InstructorLoginPage />} />
+              <Route path="/instructor" element={<InstructorDashboardPage />} />
 
               {/* Administrative Control Dashboard */}
               <Route path="/admin" element={<UpskillAdminPage />} />

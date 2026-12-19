@@ -1,25 +1,61 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { dropdownVariants, MOTION_EASINGS } from '@nacos/animations';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuthStore } from '../../stores/authStore';
-import { getAppUrls } from '@nacos/config/urls';
 import upskillLogo from '../../assets/upskill-full-logo.png';
 import upskillLogoMark from '../../assets/upskill-logo-mark.png';
-import { FiMenu, FiX, FiSearch, FiUser, FiRefreshCw, FiPlusCircle, FiBookOpen } from 'react-icons/fi';
+import { FiMenu, FiX, FiSearch } from 'react-icons/fi';
 import { BsSun, BsMoon } from 'react-icons/bs';
 
 const Navbar = () => {
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, isAuthenticated, logout, activeMode, switchMode, isCreatorApproved } = useAuthStore();
+  const { user, isAuthenticated, logout } = useAuthStore();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const profileRef = useRef(null);
 
-  const isApproved = isCreatorApproved ? isCreatorApproved() : false;
+  // Close profile dropdown on outside click, Escape, scroll, or route change
+  useEffect(() => {
+    setProfileOpen(false);
+    setMobileNavOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!profileOpen) return undefined;
+
+    const handleClickOutside = (event) => {
+      if (profileRef.current && !profileRef.current.contains(event.target)) {
+        setProfileOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setProfileOpen(false);
+      }
+    };
+
+    const handleScroll = () => {
+      setProfileOpen(false);
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('scroll', handleScroll, { passive: true, capture: true });
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('scroll', handleScroll, { capture: true });
+    };
+  }, [profileOpen]);
 
   const isActive = (path) => {
     if (path === '/' && location.pathname === '/') return true;
@@ -37,19 +73,15 @@ const Navbar = () => {
   };
 
   const displayName = user?.user_metadata?.full_name || user?.name || user?.email?.split('@')[0] || 'Scholar';
-  const isNacosStudent = user?.isNacosStudent || user?.user_metadata?.is_nacos_student;
   const matricNo = user?.user_metadata?.matric_number || user?.registration_number;
-  const urls = getAppUrls();
 
-  // Standard Unified Navigation Links
+  // Streamlined Learner Navigation Links (Standalone Upskill Hub)
   const navLinks = [
     { name: 'HOME', path: '/' },
     { name: 'COURSES', path: '/courses' },
     { name: 'RESOURCES', path: '/resources' },
     { name: 'WORKSHOPS', path: '/workshops' },
     { name: 'MY LEARNING', path: '/my-learning' },
-    { name: 'TEACH', path: '/create-course' },
-    { name: 'ADMIN', href: urls.upskillAdmin, isExternal: true },
   ];
 
   return (
@@ -133,11 +165,13 @@ const Navbar = () => {
 
           {/* User Profile or Sign In Buttons */}
           {isAuthenticated ? (
-            <div className="relative">
+            <div className="relative" ref={profileRef}>
               <button
                 type="button"
-                onClick={() => setProfileOpen(!profileOpen)}
+                onClick={() => setProfileOpen((prev) => !prev)}
                 className="flex items-center gap-2 p-1 pl-1.5 pr-2 rounded border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer"
+                aria-expanded={profileOpen}
+                aria-haspopup="menu"
               >
                 <div className="w-7 h-7 rounded bg-[#0056D2] flex items-center justify-center text-white text-xs font-bold">
                   {displayName.slice(0, 2).toUpperCase()}
@@ -150,6 +184,7 @@ const Navbar = () => {
               <AnimatePresence>
                 {profileOpen && (
                   <motion.div
+                    role="menu"
                     variants={dropdownVariants}
                     initial="hidden"
                     animate="visible"
@@ -180,24 +215,21 @@ const Navbar = () => {
                     Scholar Profile
                   </Link>
 
-                  <a
-                    href={urls.upskillAdmin}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Link
+                    to="/create-course"
                     onClick={() => setProfileOpen(false)}
                     className="block px-4 py-2 text-xs font-bold text-[#0056D2] hover:bg-blue-50"
                   >
-                    Admin Console
-                  </a>
+                    Creator Studio
+                  </Link>
 
-                  <a
-                    href={getAppUrls().portal}
-                    target="_blank"
-                    rel="noreferrer"
+                  <Link
+                    to="/instructor"
+                    onClick={() => setProfileOpen(false)}
                     className="block px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-blue-50 hover:text-[#0056D2]"
                   >
-                    Student Portal
-                  </a>
+                    Instructor Workspace
+                  </Link>
 
                   <div className="pt-1 border-t border-gray-100">
                     <button
