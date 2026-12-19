@@ -1,13 +1,15 @@
 /**
  * @file packages/supabase/src/adminDbClient.js
- * Minimal-egress authenticated client helper and transparent browser write proxy
- * for Admin Dashboards to execute mutations via POST /api/admin/db after
- * Supabase RLS is locked down.
+ * Minimal-egress authenticated client helper and transparent browser proxy
+ * for Admin Dashboards (via POST /api/admin/db) and logged-in Students
+ * (via POST /api/student/db) so all shared services work seamlessly behind
+ * locked-down Supabase RLS.
  *
  * Ensures:
- * - All 26 shared service files keep working from the admin UI without brittle rewrites.
- * - Reads remain fast & cached via @nacos/state + explicit column selection.
- * - Server strictly enforces admin auth, table-level RBAC scopes, and zero wildcard `*`.
+ * - Zero weakening of RLS: sensitive PII/auth/payment/voting tables stay service_role only.
+ * - Admin dashboards can READ counts/lists AND execute writes on private tables.
+ * - Logged-in students can READ their own profile/payments/ID cards/results AND save courses.
+ * - Public CMS reads continue directly to Supabase CDN with minimal egress.
  */
 
 const ADMIN_SESSION_KEYS = [
@@ -16,6 +18,42 @@ const ADMIN_SESSION_KEYS = [
   'nacos_electra_admin_session',
   'nacos_upskill_admin_session'
 ];
+
+const STUDENT_TOKEN_KEY = 'nacos_student_session_token';
+
+// Tables locked to service_role only by 20261219_lockdown_rls_policies.sql
+const PRIVATE_TABLES = new Set([
+  'profiles',
+  'verified_students',
+  'id_card_applications',
+  'student_results',
+  'results',
+  'payments',
+  'payment_fees',
+  'departmental_dues',
+  'dues_payments',
+  'payment_notifications',
+  'account_recovery_requests',
+  'admin_audit_logs',
+  'audit_logs',
+  'resource_downloads',
+  'resource_views',
+  'electra_accreditations',
+  'electra_votes',
+  'webhook_events'
+]);
+
+const STUDENT_PROXIED_TABLES = new Set([
+  'profiles',
+  'verified_students',
+  'id_card_applications',
+  'student_results',
+  'results',
+  'payments',
+  'payment_fees',
+  'departmental_dues',
+  'dues_payments'
+]);
 
 function getActiveAdminTokenFromBrowser() {
   if (typeof window === 'undefined' || !window.localStorage) return '';
@@ -32,6 +70,15 @@ function getActiveAdminTokenFromBrowser() {
   return '';
 }
 
+function getActiveStudentTokenFromBrowser() {
+  if (typeof window === 'undefined' || !window.localStorage) return '';
+  try {
+    return window.localStorage.getItem(STUDENT_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
 export async function adminDbRequest({
   token,
   table,
@@ -42,7 +89,7 @@ export async function adminDbRequest({
   payload,
   options,
   orderBy,
-  limit = 50,
+  limit = 500,
   offset = 0
 }) {
   if (action === 'select' && (!columns || typeof columns !== 'string' || columns.includes('*'))) {
@@ -70,28 +117,34 @@ export async function adminDbRequest({
 }
 
 /**
- * Builds a thenable PostgREST-compatible query builder that executes via POST /api/admin/db
- * when awaited (for insert/update/upsert/delete chains inside browser admin sessions).
+ * Builds a thenable PostgREST-compatible query builder that executes via
+ * POST /api/admin/db or POST /api/student/db when awaited.
  */
-function createProxiedWriteBuilder(table, action, payload, options) {
+function createProxiedQueryBuilder({ endpoint, token, table, action, columns, payload, options }) {
   const ops = [];
   const execute = async () => {
-    const token = getActiveAdminTokenFromBrowser();
     const headers = { 'Content-Type': 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
 
     try {
-      const res = await fetch('/api/admin/db', {
+      const res = await fetch(endpoint, {
         method: 'POST',
         credentials: 'include',
         headers,
-        body: JSON.stringify({ table, action, payload, options, ops })
+        body: JSON.stringify({
+          table,
+          action,
+          columns,
+          payload,
+          options,
+          ops
+        })
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || json.success === false) {
         return {
           data: null,
-          error: { message: json.error || `Admin DB request failed (${res.status})`, code: json.code || String(res.status) },
+          error: { message: json.error || `DB proxy request failed (${res.status})`, code: json.code || String(res.status) },
           count: null
         };
       }
@@ -131,9 +184,11 @@ function createProxiedWriteBuilder(table, action, payload, options) {
 }
 
 /**
- * Wraps a Supabase browser client so that when an authenticated admin session exists
- * in the browser, all write operations (.insert/.update/.upsert/.delete) automatically
- * route through the authenticated, scope-checked POST /api/admin/db endpoint.
+ * Wraps a Supabase browser client so that:
+ * - Authenticated ADMIN sessions route ALL writes + private-table reads (and id_card_settings)
+ *   through POST /api/admin/db (enforces scopes, explicit columns, and zero wildcard `*`).
+ * - Authenticated STUDENT sessions route self-scoped reads & allowed writes on private tables
+ *   through POST /api/student/db.
  */
 export function createSupabaseAdminWriteProxy(rawClient) {
   if (typeof window === 'undefined' || !rawClient) return rawClient;
@@ -143,23 +198,103 @@ export function createSupabaseAdminWriteProxy(rawClient) {
       if (prop === 'from') {
         return (table) => {
           const baseQuery = target.from(table);
-          if (!getActiveAdminTokenFromBrowser()) {
-            return baseQuery;
-          }
-          return new Proxy(baseQuery, {
-            get(qTarget, qProp) {
-              if (qProp === 'insert' || qProp === 'update' || qProp === 'upsert' || qProp === 'delete') {
-                return (payloadOrOptions, maybeOptions) => {
-                  if (qProp === 'delete') {
-                    return createProxiedWriteBuilder(table, 'delete', undefined, payloadOrOptions);
-                  }
-                  return createProxiedWriteBuilder(table, qProp, payloadOrOptions, maybeOptions);
-                };
+          const adminToken = getActiveAdminTokenFromBrowser();
+
+          if (adminToken) {
+            return new Proxy(baseQuery, {
+              get(qTarget, qProp) {
+                if (qProp === 'insert' || qProp === 'update' || qProp === 'upsert' || qProp === 'delete') {
+                  return (payloadOrOptions, maybeOptions) => {
+                    if (qProp === 'delete') {
+                      return createProxiedQueryBuilder({
+                        endpoint: '/api/admin/db',
+                        token: adminToken,
+                        table,
+                        action: 'delete',
+                        options: payloadOrOptions
+                      });
+                    }
+                    return createProxiedQueryBuilder({
+                      endpoint: '/api/admin/db',
+                      token: adminToken,
+                      table,
+                      action: qProp,
+                      payload: payloadOrOptions,
+                      options: maybeOptions
+                    });
+                  };
+                }
+                if (qProp === 'select' && (PRIVATE_TABLES.has(table) || table === 'id_card_settings')) {
+                  return (columns, options) => {
+                    if (typeof columns === 'string' && !columns.includes('*') && !columns.includes('(') && !/password_hash/i.test(columns)) {
+                      return createProxiedQueryBuilder({
+                        endpoint: '/api/admin/db',
+                        token: adminToken,
+                        table,
+                        action: 'select',
+                        columns,
+                        options
+                      });
+                    }
+                    return qTarget.select(columns, options);
+                  };
+                }
+                const val = qTarget[qProp];
+                return typeof val === 'function' ? val.bind(qTarget) : val;
               }
-              const val = qTarget[qProp];
-              return typeof val === 'function' ? val.bind(qTarget) : val;
-            }
-          });
+            });
+          }
+
+          const studentToken = getActiveStudentTokenFromBrowser();
+          if (studentToken && STUDENT_PROXIED_TABLES.has(table)) {
+            return new Proxy(baseQuery, {
+              get(qTarget, qProp) {
+                if (qProp === 'select') {
+                  return (columns, options) => {
+                    if (typeof columns === 'string' && !columns.includes('*') && !columns.includes('(') && !/password_hash/i.test(columns)) {
+                      return createProxiedQueryBuilder({
+                        endpoint: '/api/student/db',
+                        token: studentToken,
+                        table,
+                        action: 'select',
+                        columns,
+                        options
+                      });
+                    }
+                    return qTarget.select(columns, options);
+                  };
+                }
+                if (
+                  (qProp === 'insert' || qProp === 'update' || qProp === 'upsert' || qProp === 'delete') &&
+                  (table === 'student_results' || table === 'results' || (table === 'profiles' && qProp === 'update'))
+                ) {
+                  return (payloadOrOptions, maybeOptions) => {
+                    if (qProp === 'delete') {
+                      return createProxiedQueryBuilder({
+                        endpoint: '/api/student/db',
+                        token: studentToken,
+                        table,
+                        action: 'delete',
+                        options: payloadOrOptions
+                      });
+                    }
+                    return createProxiedQueryBuilder({
+                      endpoint: '/api/student/db',
+                      token: studentToken,
+                      table,
+                      action: qProp,
+                      payload: payloadOrOptions,
+                      options: maybeOptions
+                    });
+                  };
+                }
+                const val = qTarget[qProp];
+                return typeof val === 'function' ? val.bind(qTarget) : val;
+              }
+            });
+          }
+
+          return baseQuery;
         };
       }
       const value = target[prop];

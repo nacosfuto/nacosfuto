@@ -38,6 +38,7 @@ import {
 import { reportServerError } from '../packages/supabase/src/server/errorReporter.js';
 import {
   handleStudentLogin,
+  verifyAuthToken,
   handleSignupStep1,
   handleSignupStep2,
   handleSendOtp,
@@ -1630,10 +1631,13 @@ export default async function handler(req, res) {
         results: ['student_portal', 'portal'],
         student_results: ['student_portal', 'portal'],
         departmental_dues: ['student_portal', 'portal'],
+        dues_payments: ['student_portal', 'portal'],
         payment_fees: ['student_portal', 'portal'],
         payments: ['student_portal', 'portal'],
         payment_notifications: ['student_portal', 'portal'],
         account_recovery_requests: ['student_portal', 'portal'],
+        resource_downloads: ['student_portal', 'portal'],
+        resource_views: ['student_portal', 'portal'],
         // Electra tables
         electra_elections: ['electoral_admin', 'electra_admin', 'electra'],
         electra_positions: ['electoral_admin', 'electra_admin', 'electra'],
@@ -1747,15 +1751,19 @@ export default async function handler(req, res) {
       }
 
       // Enforce zero wildcard select('*') and bounded egress
-      const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 200);
+      const safeLimit = Math.min(Math.max(Number(limit) || 500, 1), 1000);
       const safeOffset = Math.max(Number(offset) || 0, 0);
+      const selectOpts = options && typeof options === 'object' ? options : undefined;
 
       let query;
       if (action === 'select') {
         if (!columns || typeof columns !== 'string' || columns.includes('*') || columns.includes('(') || columns.includes(')') || /password_hash/i.test(columns)) {
           return res.status(400).json({ success: false, error: 'Explicit safe column list is required (wildcard *, embedding, and password_hash are forbidden).' });
         }
-        query = supabase.from(table).select(columns).range(safeOffset, safeOffset + safeLimit - 1);
+        query = supabase.from(table).select(columns, selectOpts);
+        if (!selectOpts?.head) {
+          query = query.range(safeOffset, safeOffset + safeLimit - 1);
+        }
       } else if (action === 'insert') {
         if (!payload || typeof payload !== 'object') {
           return res.status(400).json({ success: false, error: 'Insert payload required.' });
@@ -1818,11 +1826,11 @@ export default async function handler(req, res) {
             }
             query = query.select(...args);
           } else if (step.op === 'limit') {
-            const requestedLimit = Math.min(Math.max(Number(args[0]) || 50, 1), 200);
+            const requestedLimit = Math.min(Math.max(Number(args[0]) || 500, 1), 1000);
             query = query.limit(requestedLimit);
           } else if (step.op === 'range') {
             const from = Math.max(Number(args[0]) || 0, 0);
-            const to = Math.min(Math.max(Number(args[1]) || from + 49, from), from + 199);
+            const to = Math.min(Math.max(Number(args[1]) || from + 499, from), from + 999);
             query = query.range(from, to);
           } else if (step.op === 'or') {
             const expr = String(args[0] || '');
@@ -1843,6 +1851,150 @@ export default async function handler(req, res) {
 
       if (action === 'select' && orderBy?.column) {
         query = query.order(orderBy.column, { ascending: Boolean(orderBy.ascending) });
+      }
+
+      const { data, error, count } = await query;
+      if (error) {
+        const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+        return res.status(400).json({ success: false, error: isProd ? 'Database operation failed.' : error.message, code: error.code });
+      }
+      return res.status(200).json({ success: true, data: data ?? null, count: count ?? null });
+    }
+
+    // =========================================================================
+    // 9C. AUTHENTICATED SELF-SCOPED STUDENT DB PROXY (/api/student/db)
+    // Allows logged-in students to read their own profile/payments/ID cards/results
+    // and save/update their own courses (`student_results`) behind locked-down RLS
+    // without ever exposing other students' data or `password_hash`.
+    // =========================================================================
+    if (route === '/api/student/db' && method === 'POST') {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      const body = await parseRequestBody(req);
+      const authHeader = req.headers?.authorization || '';
+      const bearer = authHeader.replace(/^Bearer\s+/i, '').trim();
+      const studentToken = bearer || req.headers?.['x-student-session'] || '';
+      const session = verifyAuthToken(studentToken);
+      if (!session || session.type !== 'STUDENT_SESSION' || (!session.sub && !session.regNo)) {
+        return res.status(401).json({ success: false, error: 'Unauthorized: Valid student session required.' });
+      }
+      if (!supabase) {
+        return res.status(503).json({ success: false, error: 'Database client unavailable.' });
+      }
+
+      const studentId = String(session.sub || '').trim();
+      const studentRegNo = String(session.regNo || '').trim().toUpperCase();
+      const { table, action = 'select', columns, ops = [], payload, options = {} } = body;
+
+      const STUDENT_ALLOWED = {
+        payment_fees: ['select'],
+        profiles: ['select', 'update'],
+        verified_students: ['select'],
+        payments: ['select'],
+        departmental_dues: ['select'],
+        dues_payments: ['select'],
+        id_card_applications: ['select'],
+        student_results: ['select', 'insert', 'update', 'upsert', 'delete'],
+        results: ['select', 'insert', 'update', 'upsert', 'delete']
+      };
+
+      if (!table || !Object.prototype.hasOwnProperty.call(STUDENT_ALLOWED, table)) {
+        return res.status(403).json({ success: false, error: 'Table access not permitted for student sessions.' });
+      }
+      if (!STUDENT_ALLOWED[table].includes(action)) {
+        return res.status(403).json({ success: false, error: `Action '${action}' not permitted on '${table}' for student sessions.` });
+      }
+
+      // Block writing protected identity/privilege/credential fields
+      const FORBIDDEN_STUDENT_WRITE_FIELDS = new Set([
+        'password_hash', 'password_salt', 'salt', 'role', 'is_super_admin',
+        'is_active', 'status', 'verified', 'is_verified', 'paid', 'amount'
+      ]);
+      const sanitizeStudentPayload = (obj) => {
+        if (!obj || typeof obj !== 'object') return false;
+        const rows = Array.isArray(obj) ? obj : [obj];
+        for (const r of rows) {
+          if (!r || typeof r !== 'object') continue;
+          for (const k of Object.keys(r)) {
+            if (FORBIDDEN_STUDENT_WRITE_FIELDS.has(k.toLowerCase())) return false;
+          }
+          if (table === 'profiles') {
+            if (r.registration_number && String(r.registration_number).trim().toUpperCase() !== studentRegNo) return false;
+            if (r.id && String(r.id).trim() !== studentId) return false;
+          }
+          if (table === 'student_results' || table === 'results') {
+            if (r.student_id && studentId && String(r.student_id).trim() !== studentId) return false;
+            if (r.registration_number && studentRegNo && String(r.registration_number).trim().toUpperCase() !== studentRegNo) return false;
+          }
+        }
+        return true;
+      };
+      if ((action === 'insert' || action === 'update' || action === 'upsert') && !sanitizeStudentPayload(payload)) {
+        return res.status(403).json({ success: false, error: 'Forbidden: Students may only modify allowed fields on their own records.' });
+      }
+
+      const safeOptions = options && typeof options === 'object' ? options : undefined;
+      let query;
+      if (action === 'select') {
+        if (!columns || typeof columns !== 'string' || columns.includes('*') || columns.includes('(') || columns.includes(')') || /password_hash/i.test(columns)) {
+          return res.status(400).json({ success: false, error: 'Explicit safe column list is required.' });
+        }
+        query = supabase.from(table).select(columns, safeOptions);
+      } else if (action === 'insert') {
+        query = supabase.from(table).insert(payload, safeOptions);
+      } else if (action === 'update') {
+        query = supabase.from(table).update(payload, safeOptions);
+      } else if (action === 'upsert') {
+        query = supabase.from(table).upsert(payload, safeOptions);
+      } else if (action === 'delete') {
+        query = supabase.from(table).delete(safeOptions);
+      }
+
+      // Apply safe chained PostgREST ops
+      const SAFE_OPS = new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'like', 'ilike', 'in', 'is', 'or', 'order', 'limit', 'range', 'select', 'single', 'maybeSingle']);
+      if (Array.isArray(ops)) {
+        for (const step of ops) {
+          if (!step || !SAFE_OPS.has(step.op)) continue;
+          const args = Array.isArray(step.args) ? step.args : [];
+          if (step.op === 'select') {
+            const cols = args[0];
+            if (typeof cols === 'string' && (cols.includes('*') || cols.includes('(') || cols.includes(')') || /password_hash/i.test(cols))) {
+              return res.status(400).json({ success: false, error: 'Wildcard *, embedding, and password_hash are forbidden in select().' });
+            }
+            query = query.select(...args);
+          } else if (step.op === 'limit') {
+            query = query.limit(Math.min(Math.max(Number(args[0]) || 100, 1), 300));
+          } else if (step.op === 'range') {
+            const from = Math.max(Number(args[0]) || 0, 0);
+            const to = Math.min(Math.max(Number(args[1]) || from + 99, from), from + 299);
+            query = query.range(from, to);
+          } else if (step.op === 'or') {
+            const expr = String(args[0] || '');
+            if (/password_hash|password_salt|is_super_admin/i.test(expr)) {
+              return res.status(400).json({ success: false, error: 'Protected fields are forbidden in or() filters.' });
+            }
+            query = query.or(...args);
+          } else {
+            query = query[step.op](...args);
+          }
+        }
+      }
+
+      // Enforce mandatory server-side row ownership filter so a student can NEVER read/write another student's data
+      if (table === 'profiles' && studentId) {
+        query = query.eq('id', studentId);
+      } else if (table === 'verified_students' && studentRegNo) {
+        query = query.ilike('registration_number', studentRegNo);
+      } else if (
+        (table === 'payments' || table === 'departmental_dues' || table === 'dues_payments' || table === 'id_card_applications' || table === 'student_results' || table === 'results') &&
+        action !== 'insert' &&
+        action !== 'upsert'
+      ) {
+        const ownershipClauses = [];
+        if (studentId) ownershipClauses.push(`student_id.eq.${studentId}`);
+        if (studentRegNo) ownershipClauses.push(`registration_number.ilike.${studentRegNo}`);
+        if (ownershipClauses.length > 0) {
+          query = query.or(ownershipClauses.join(','));
+        }
       }
 
       const { data, error, count } = await query;
