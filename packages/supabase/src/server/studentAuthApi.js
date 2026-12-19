@@ -1556,6 +1556,150 @@ export async function handleVerifyHackathonStudent({ registrationNumber, firstNa
 }
 
 /**
+ * Authoritative Server-Side Student Login (bypasses locked-down RLS using service_role)
+ * Verifies password server-side and never exposes `password_hash` to the browser.
+ */
+const STUDENT_LOGIN_PROFILE_FIELDS = 'id, first_name, middle_name, last_name, full_name, registration_number, matric_number, admission_year, email, phone_number, programme, department, faculty, programme_duration, institution, role, is_active, gender, date_of_birth, nationality, state_of_origin, date_of_entry, mode_of_entry, residential_address, bio, campus_zone, created_at, updated_at, surname, cloudinary_public_id, profile_photo_url, avatar_url, photo_alt, password_hash';
+const STUDENT_LOGIN_PROFILE_FALLBACK_FIELDS = 'id, first_name, middle_name, last_name, full_name, registration_number, matric_number, admission_year, email, phone_number, programme, department, faculty, role, is_active, created_at, updated_at, profile_photo_url, password_hash';
+const STUDENT_LOGIN_VERIFIED_FIELDS = 'id, registration_number, full_name, status, is_registered, has_registered, registered_at';
+
+export async function handleStudentLogin({ identifier, password } = {}) {
+  const rawId = String(identifier || '').trim();
+  const cleanPass = String(password || '');
+  if (!rawId || !cleanPass) {
+    return { success: false, statusCode: 400, error: 'Registration number and password are required.' };
+  }
+  if (!supabase) {
+    return { success: false, statusCode: 503, error: 'Database service unavailable.' };
+  }
+
+  const cleanId = rawId.toLowerCase();
+  const strippedId = cleanId.replace(/[^a-zA-Z0-9]/g, '');
+  const lookupCandidates = [...new Set([cleanId, rawId, strippedId].filter(Boolean))];
+
+  const orFilters = [];
+  for (const c of lookupCandidates) {
+    orFilters.push(`registration_number.ilike.${c}`);
+    orFilters.push(`matric_number.ilike.${c}`);
+  }
+  if (cleanId.includes('@')) {
+    orFilters.push(`email.ilike.${cleanId}`);
+  } else {
+    orFilters.push(`email.ilike.${cleanId}`);
+    orFilters.push(`email.ilike.${cleanId}@%`);
+  }
+
+  // 1. Look up profile using service_role (with explicit fallback columns if schema lags)
+  let { data: profile, error: dbError } = await supabase
+    .from('profiles')
+    .select(STUDENT_LOGIN_PROFILE_FIELDS)
+    .or(orFilters.join(','))
+    .limit(1)
+    .maybeSingle();
+
+  if (dbError && (dbError.code === '42703' || String(dbError.message || '').includes('does not exist'))) {
+    const retry = await supabase
+      .from('profiles')
+      .select(STUDENT_LOGIN_PROFILE_FALLBACK_FIELDS)
+      .or(orFilters.join(','))
+      .limit(1)
+      .maybeSingle();
+    profile = retry.data;
+    dbError = retry.error;
+  }
+
+  if (dbError) {
+    console.error('[handleStudentLogin] profiles lookup error:', dbError.message);
+    return { success: false, statusCode: 500, error: 'Unable to sign in right now. Please try again shortly.' };
+  }
+
+  if (profile) {
+    if (profile.is_active === false) {
+      return {
+        success: false,
+        statusCode: 403,
+        error: 'This student account has been deactivated. Please contact the department.'
+      };
+    }
+
+    if (!profile.password_hash) {
+      return {
+        success: false,
+        statusCode: 403,
+        needsActivation: true,
+        registrationNumber: profile.registration_number,
+        error: 'This student account has not been activated yet. Please complete account registration to verify your identity and set your password.'
+      };
+    }
+
+    const isValidPassword = verifyPasswordServer(cleanPass, profile.password_hash);
+    if (!isValidPassword) {
+      return { success: false, statusCode: 401, error: 'Incorrect password. Please verify and try again.' };
+    }
+
+    // Never send password_hash back to the browser
+    const { password_hash: _removed, ...safeProfile } = profile;
+
+    let sessionToken = null;
+    try {
+      sessionToken = signAuthToken({
+        sub: safeProfile.id,
+        regNo: safeProfile.registration_number,
+        role: safeProfile.role || 'student',
+        type: 'STUDENT_SESSION',
+        exp: Date.now() + 24 * 60 * 60 * 1000
+      });
+    } catch (tokenErr) {
+      // Allow login response with safeProfile only if SESSION_SECRET is temporarily missing during migration
+      console.warn('[handleStudentLogin] Could not sign sessionToken:', tokenErr.message);
+    }
+
+    return {
+      success: true,
+      statusCode: 200,
+      user: safeProfile,
+      sessionToken
+    };
+  }
+
+  // 2. Check verified_students roster so unactivated students get an accurate message
+  const vsOrFilters = lookupCandidates.map(c => `registration_number.ilike.${c}`);
+  if (cleanId.includes('@')) vsOrFilters.push(`email.ilike.${cleanId}`);
+
+  const { data: vsRecord } = await supabase
+    .from('verified_students')
+    .select(STUDENT_LOGIN_VERIFIED_FIELDS)
+    .or(vsOrFilters.join(','))
+    .limit(1)
+    .maybeSingle();
+
+  if (vsRecord) {
+    if (vsRecord.status && vsRecord.status !== 'active') {
+      return {
+        success: false,
+        statusCode: 403,
+        error: 'This student account has been deactivated. Please contact the department.'
+      };
+    }
+    if (!vsRecord.is_registered && !vsRecord.has_registered && !vsRecord.registered_at) {
+      return {
+        success: false,
+        statusCode: 403,
+        needsActivation: true,
+        registrationNumber: vsRecord.registration_number,
+        error: 'Your student record was found, but you have not activated your portal account yet. Please complete registration first.'
+      };
+    }
+  }
+
+  return {
+    success: false,
+    statusCode: 401,
+    error: 'No student account found with this registration number or email. If you have not registered yet, please create an account.'
+  };
+}
+
+/**
  * Resolves authoritative student level dynamically from admission year and current session.
  * Ensures students in 300 level never show as 100 level due to stale historical DB values.
  */

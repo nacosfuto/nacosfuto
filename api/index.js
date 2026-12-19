@@ -37,6 +37,7 @@ import {
 } from '../packages/supabase/src/server/emailDispatcher.js';
 import { reportServerError } from '../packages/supabase/src/server/errorReporter.js';
 import {
+  handleStudentLogin,
   handleSignupStep1,
   handleSignupStep2,
   handleSendOtp,
@@ -1106,6 +1107,16 @@ export default async function handler(req, res) {
     if (route.startsWith('/api/auth/student/')) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.setHeader('X-Content-Type-Options', 'nosniff');
+
+      // Authoritative Server-Side Student Login (works behind locked-down RLS)
+      if (route === '/api/auth/student/login' && method === 'POST') {
+        const body = await parseRequestBody(req);
+        const result = await handleStudentLogin({
+          identifier: body.identifier || body.registrationNumber || body.regNo || body.email,
+          password: body.password
+        });
+        return res.status(result.statusCode || (result.success ? 200 : 401)).json(result);
+      }
 
       // Signup Step 1: Check registration number against official records
       if (route === '/api/auth/student/signup-step1' && method === 'POST') {

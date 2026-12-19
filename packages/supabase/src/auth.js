@@ -262,6 +262,48 @@ export async function signInStudent(identifier, password) {
     strippedId
   ].filter(Boolean))];
 
+  // 0. Authoritative Server-Side Login API (works behind locked-down RLS & never exposes password_hash)
+  if (typeof window !== 'undefined' && typeof fetch === 'function') {
+    try {
+      const apiRes = await fetch('/api/auth/student/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: rawId, password: cleanPass })
+      });
+      const contentType = apiRes.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const payload = await apiRes.json().catch(() => ({}));
+        if (apiRes.ok && payload?.success && payload?.user) {
+          try {
+            await fetchAcademicSessionsFromDatabase();
+          } catch (_) {}
+          const enriched = enrichStudentProfile(payload.user);
+          if (typeof localStorage !== 'undefined') {
+            localStorage.setItem('nacos_user', JSON.stringify(enriched));
+            if (payload.sessionToken) {
+              localStorage.setItem('nacos_student_session_token', payload.sessionToken);
+            }
+          }
+          return { data: { user: enriched, sessionToken: payload.sessionToken || null }, error: null };
+        }
+        // Only treat definitive auth responses (400/401/403) as authoritative;
+        // fall through on 404/500/503 (e.g. local Vite dev without /api/auth/student/login mounted).
+        if (apiRes.status === 400 || apiRes.status === 401 || apiRes.status === 403) {
+          return {
+            data: null,
+            error: {
+              message: payload?.error || 'Incorrect credentials. Please verify and try again.',
+              needsActivation: Boolean(payload?.needsActivation),
+              registrationNumber: payload?.registrationNumber || null
+            }
+          };
+        }
+      }
+    } catch (apiErr) {
+      console.warn('Server student login unavailable, falling back:', apiErr?.message || apiErr);
+    }
+  }
+
   // 1. Direct Supabase Database (public.profiles) lookup - Primary registered student storage
   try {
     const orFilters = [];
