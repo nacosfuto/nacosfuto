@@ -29,7 +29,7 @@ const PaymentSuccess = () => {
 
   const [paymentData, setPaymentData] = useState(null);
   const [dynamicFee, setDynamicFee] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [_loading, setLoading] = useState(true);
   const [student, setStudent] = useState(null);
 
   useEffect(() => {
@@ -37,7 +37,7 @@ const PaymentSuccess = () => {
     if (stored) {
       try {
         setStudent(JSON.parse(stored));
-      } catch (e) {}
+      } catch { /* ignore */ }
     }
 
     const fetchPaymentDetails = async () => {
@@ -72,7 +72,7 @@ const PaymentSuccess = () => {
               const idSettings = await getIdCardSettings();
               liveAmount = Number(idSettings?.id_card_fee || 0);
             }
-          } catch (_) {}
+          } catch { /* ignore */ }
         }
         setDynamicFee(liveAmount);
         setLoading(false);
@@ -93,7 +93,7 @@ const PaymentSuccess = () => {
               session: paySess
             });
             setTimeout(() => channel.close(), 1500);
-          } catch (e) {}
+          } catch { /* ignore */ }
 
           localStorage.setItem('nacos_last_payment_success', JSON.stringify({ 
             reference, 
@@ -125,12 +125,12 @@ const PaymentSuccess = () => {
       const datePart = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
       const timePart = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
       return `${datePart} | ${timePart}`;
-    } catch (e) {
+    } catch {
       return 'CURRENT SESSION';
     }
   })();
 
-  const studentIdent = student?.matric || student?.registration_number || 'NACOS Member';
+  const _studentIdent = student?.matric || student?.registration_number || 'NACOS Member';
 
   return (
     <div className="min-h-screen bg-[#f3f4f7] dark:bg-[#031401] flex flex-col items-center justify-center p-4 sm:p-6 transition-colors font-sans">

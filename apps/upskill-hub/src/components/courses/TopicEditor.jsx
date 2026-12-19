@@ -6,7 +6,7 @@ import { BrutalButton } from "../ui/BrutalButton";
 export function TopicEditor({
   currentTopic,
   editIndex = null,
-  isSearchingVideo = false,
+  _isSearchingVideo = false,
   isGeneratingSummary = false,
   onUpdateField,
   onGenerateSummary,

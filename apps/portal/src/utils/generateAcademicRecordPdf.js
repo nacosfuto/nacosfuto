@@ -68,7 +68,7 @@ export async function generateAcademicRecordPdf({ user = {}, semesters = [], opt
   if (user.photo_alt && typeof user.photo_alt === 'string' && user.photo_alt.trim().startsWith('{')) {
     try {
       extraMeta = JSON.parse(user.photo_alt);
-    } catch (_) {}
+    } catch { /* ignore */ }
   }
 
   const rawName = (user.fullName || user.full_name || user.name || `${user.firstName || ''} ${user.lastName || ''}`).trim();

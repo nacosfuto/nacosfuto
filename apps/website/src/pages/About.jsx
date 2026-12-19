@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useRef } from "react";
 import Navbar from "../components/Nav/Navbar";
 import Footer from "../components/Footer";
 import {

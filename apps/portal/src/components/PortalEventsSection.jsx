@@ -28,7 +28,7 @@ export default function PortalEventsSection({
     try {
       const cached = getEvents({ category: 'all', publishedOnly: true });
       return Array.isArray(cached) ? cached : [];
-    } catch (_) {
+    } catch {
       return [];
     }
   });
@@ -61,7 +61,7 @@ export default function PortalEventsSection({
         if (Array.isArray(updated)) {
           setEvents(updated.filter(e => e.is_published !== false));
         }
-      } catch (_) {}
+      } catch { /* ignore */ }
     };
 
     window.addEventListener('nacos_website_events_updated', handleSync);

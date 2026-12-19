@@ -9,12 +9,14 @@ import {
 
 const SEMESTER_LIST = ['First Semester', 'Second Semester'];
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const levelToSlug = (level) =>
   String(level || '')
     .trim()
     .toLowerCase()
     .replace(/\s+/g, '-');
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const semesterToSlug = (sem) =>
   String(sem || '')
     .trim()

@@ -22,7 +22,13 @@ const SignUpPage = lazy(() => import("./pages/SignUpPage"));
 const InstructorProfilePage = lazy(() => import("./pages/InstructorProfilePage"));
 const InstructorLoginPage = lazy(() => import("./pages/InstructorLoginPage"));
 const InstructorDashboardPage = lazy(() => import("./pages/InstructorDashboardPage"));
-const UpskillAdminPage = lazy(() => import("./pages/UpskillAdminPage"));
+
+const RedirectToUpskillAdmin = () => {
+  React.useEffect(() => {
+    window.location.replace("/upskill-admin");
+  }, []);
+  return <UpskillPageLoader />;
+};
 
 const UpskillPageLoader = () => (
   <div className="min-h-[60vh] flex items-center justify-center">
@@ -62,7 +68,7 @@ class ErrorBoundary extends React.Component {
           <div className="max-w-md w-full bg-[#07101e] border border-[#0056D2]/40 rounded-xl p-6 text-center space-y-4 shadow-lg">
             <h2 className="text-lg font-bold text-white">Something went wrong</h2>
             <p className="text-xs text-gray-300">
-              {this.state.error?.message || "An unexpected error occurred."}
+              An unexpected error occurred. Please reload the page to try again.
             </p>
             <button
               type="button"
@@ -119,9 +125,9 @@ export function App() {
               <Route path="/instructor/login" element={<InstructorLoginPage />} />
               <Route path="/instructor" element={<InstructorDashboardPage />} />
 
-              {/* Administrative Control Dashboard */}
-              <Route path="/admin" element={<UpskillAdminPage />} />
-              <Route path="/admin/*" element={<UpskillAdminPage />} />
+              {/* Administrative console lives in the dedicated /upskill-admin app */}
+              <Route path="/admin" element={<RedirectToUpskillAdmin />} />
+              <Route path="/admin/*" element={<RedirectToUpskillAdmin />} />
 
               {/* Catch-all */}
               <Route path="*" element={<Navigate to="/" replace />} />

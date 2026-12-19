@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FiUser, FiSettings } from 'react-icons/fi';
 import ScrollToTopLink from '../ScrollToTopLink';
 
-const UserDropdown = ({ user }) => {
+const UserDropdown = ({ user: _user }) => {
   const [isOpen, setIsOpen] = useState(false);
  
 

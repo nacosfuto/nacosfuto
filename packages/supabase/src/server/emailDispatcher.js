@@ -178,25 +178,115 @@ async function getNodemailer() {
  * Prevents repeated email requests and spamming to same recipient or from same IP.
  */
 const rateLimitCache = new Map();
+const MAX_RATE_LIMIT_ENTRIES = 5000;
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
-const MAX_EMAILS_PER_WINDOW = 5;             // Max 5 emails per recipient in 15 mins
-const MIN_COOLDOWN_MS = 30 * 1000;           // 30 seconds cooldown between consecutive sends
+const MAX_EMAILS_PER_WINDOW = 10;            // Max 10 emails per key in 15 mins
+const MIN_COOLDOWN_MS = 15 * 1000;           // 15 seconds cooldown between consecutive sends
 
-// Rate limiting disabled per user operational requirement so users can receive codes without lockout
+function pruneRateLimitCache(now) {
+  if (rateLimitCache.size <= MAX_RATE_LIMIT_ENTRIES) return;
+  for (const [k, v] of rateLimitCache.entries()) {
+    if (!v.timestamps?.some(t => now - t < RATE_LIMIT_WINDOW_MS)) {
+      rateLimitCache.delete(k);
+    }
+  }
+}
+
+function getRateLimitKeys({ email, ip }) {
+  const keys = [];
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanIp = String(ip || '').split(',')[0].trim();
+  if (cleanEmail) keys.push(`email:${cleanEmail}`);
+  if (cleanIp && cleanIp !== 'unknown') keys.push(`ip:${cleanIp}`);
+  if (keys.length === 0) keys.push('ip:unknown');
+  return keys;
+}
+
 export function checkServerEmailRateLimit({ email, ip }) {
+  const now = Date.now();
+  pruneRateLimitCache(now);
+  for (const key of getRateLimitKeys({ email, ip })) {
+    const record = rateLimitCache.get(key);
+    if (!record) continue;
+    const recent = (record.timestamps || []).filter(t => now - t < RATE_LIMIT_WINDOW_MS);
+    record.timestamps = recent;
+
+    if (record.lastRequestTime && now - record.lastRequestTime < MIN_COOLDOWN_MS) {
+      const retryAfterSeconds = Math.max(Math.ceil((MIN_COOLDOWN_MS - (now - record.lastRequestTime)) / 1000), 1);
+      return {
+        allowed: false,
+        retryAfterSeconds,
+        error: `Please wait ${retryAfterSeconds}s before submitting another request.`
+      };
+    }
+
+    if (recent.length >= MAX_EMAILS_PER_WINDOW) {
+      const oldest = recent[0];
+      const retryAfterSeconds = Math.max(Math.ceil((RATE_LIMIT_WINDOW_MS - (now - oldest)) / 1000), 1);
+      return {
+        allowed: false,
+        retryAfterSeconds,
+        error: `Rate limit exceeded. Please try again in ${Math.ceil(retryAfterSeconds / 60)} minute(s).`
+      };
+    }
+  }
   return { allowed: true, retryAfterSeconds: 0 };
 }
 
 export function recordServerEmailRequest({ email, ip }) {
   const now = Date.now();
-  const cleanEmail = (email || '').trim().toLowerCase();
-  const key = cleanEmail || `ip_${ip || 'unknown'}`;
+  pruneRateLimitCache(now);
+  for (const key of getRateLimitKeys({ email, ip })) {
+    const record = rateLimitCache.get(key) || { timestamps: [], lastRequestTime: 0 };
+    record.lastRequestTime = now;
+    record.timestamps = (record.timestamps || []).filter(t => now - t < RATE_LIMIT_WINDOW_MS);
+    record.timestamps.push(now);
+    rateLimitCache.set(key, record);
+  }
+}
 
-  const record = rateLimitCache.get(key) || { timestamps: [], lastRequestTime: 0 };
-  record.lastRequestTime = now;
-  record.timestamps = record.timestamps.filter(t => now - t < RATE_LIMIT_WINDOW_MS);
-  record.timestamps.push(now);
-  rateLimitCache.set(key, record);
+/**
+ * Distributed rate limiter backed by Supabase RPC `check_and_increment_rate_limit`
+ * (from migration 20261220_id_card_settings_versioning_and_rate_limits.sql).
+ * Gracefully falls back to the in-memory sliding-window limiter if the RPC is
+ * not yet deployed or temporarily unreachable.
+ */
+export async function checkDistributedRateLimit({
+  email,
+  ip,
+  supabaseClient,
+  windowSeconds = 900,
+  maxRequests = MAX_EMAILS_PER_WINDOW
+}) {
+  if (supabaseClient && typeof supabaseClient.rpc === 'function') {
+    const keys = getRateLimitKeys({ email, ip });
+    try {
+      for (const key of keys) {
+        const { data, error } = await supabaseClient.rpc('check_and_increment_rate_limit', {
+          p_key: key,
+          p_window_seconds: windowSeconds,
+          p_max_requests: maxRequests
+        });
+        if (error) {
+          // RPC not deployed or transient error: fall back cleanly to in-memory limiter
+          return checkServerEmailRateLimit({ email, ip });
+        }
+        if (data && data.allowed === false) {
+          const retryAfterSeconds = Number(data.retry_after_seconds) || 60;
+          return {
+            allowed: false,
+            source: 'distributed',
+            retryAfterSeconds,
+            error: `Rate limit exceeded. Please try again in ${Math.ceil(retryAfterSeconds / 60)} minute(s).`
+          };
+        }
+      }
+      return { allowed: true, source: 'distributed', retryAfterSeconds: 0 };
+    } catch {
+      return checkServerEmailRateLimit({ email, ip });
+    }
+  }
+  return checkServerEmailRateLimit({ email, ip });
 }
 
 /**

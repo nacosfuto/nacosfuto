@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { modalBackdropVariants, modalDialogVariants } from '@nacos/animations';
 import { 
   X, 
@@ -50,6 +50,7 @@ export default function BallotVotingModal({
         }
       }).catch(console.error);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, targetCandidate]);
 
   const handleSubmitBallot = async () => {

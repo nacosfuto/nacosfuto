@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState } from "react";
 import Navbar from "../components/Nav/Navbar";
 import Footer from "../components/Footer";
 import {
@@ -98,7 +98,7 @@ const Contact = () => {
         subject: "",
         message: "",
       });
-    } catch (err) {
+    } catch {
       setFeedback({
         message: "An unexpected error occurred while sending your message. Please try again or email us directly at hello@nacosfuto.com.ng.",
         type: "error",

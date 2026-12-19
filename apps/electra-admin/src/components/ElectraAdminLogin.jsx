@@ -29,7 +29,7 @@ export default function ElectraAdminLogin({ onLoginSuccess }) {
       if (active && onLoginSuccess) {
         onLoginSuccess(active);
       }
-    } catch (_) {}
+    } catch { /* ignore */ }
   }, [onLoginSuccess]);
 
   const handleSubmit = async (e) => {

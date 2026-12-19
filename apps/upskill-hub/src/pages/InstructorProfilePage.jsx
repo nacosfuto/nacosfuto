@@ -38,7 +38,7 @@ const InstructorProfilePage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuthStore();
+  const { user: _user } = useAuthStore();
   const { allCourses, fetchAllCourses, userEnrollments } = useCourseStore();
 
   const targetSlug = slugify(id || '');
@@ -49,6 +49,7 @@ const InstructorProfilePage = () => {
     if (!allCourses || allCourses.length === 0) {
       fetchAllCourses();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allCourses?.length]);
 
   useEffect(() => {

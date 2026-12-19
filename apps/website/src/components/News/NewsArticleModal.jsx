@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { getCloudinaryAssetUrl } from '@nacos/media';
 import { FaTimes, FaCalendarAlt, FaClock, FaUser } from 'react-icons/fa';
 import { MOTION_EASINGS } from '@nacos/animations';

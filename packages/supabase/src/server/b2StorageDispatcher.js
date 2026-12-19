@@ -10,10 +10,10 @@ export async function getB2AuthTokens(env = process.env, forceRefresh = false) {
     return cachedB2Auth;
   }
 
-  const keyId = env.B2_KEY_ID || env.VITE_B2_KEY_ID || '';
-  const appKey = env.B2_APPLICATION_KEY || env.VITE_B2_APPLICATION_KEY || '';
-  const bucketId = env.B2_BUCKET_ID || env.VITE_B2_BUCKET_ID || '';
-  const bucketName = env.B2_BUCKET_NAME || env.VITE_B2_BUCKET_NAME || 'nacos-resources';
+  const keyId = env.B2_KEY_ID || '';
+  const appKey = env.B2_APPLICATION_KEY || '';
+  const bucketId = env.B2_BUCKET_ID || '';
+  const bucketName = env.B2_BUCKET_NAME || 'nacos-resources';
 
   if (!keyId || !appKey || !bucketId) {
     throw new Error('Backblaze B2 credentials are missing. Configure B2_KEY_ID, B2_APPLICATION_KEY, and B2_BUCKET_ID.');
@@ -49,12 +49,19 @@ export async function handleStorageRequest(req, res, env = process.env) {
   try {
     let auth = await getB2AuthTokens(env);
 
-    // 1. Download Token
+    // 1. Download Token (scoped prefix, 15-min TTL)
     if ((pathname === '/api/b2-download-token' || pathname === '/api/resource-storage') && method === 'GET') {
+      const requestedPrefix = String(urlObj.searchParams.get('prefix') || '').replace(/^\/+/, '').trim();
+      if (!requestedPrefix || requestedPrefix.includes('..') || requestedPrefix.includes('\\') || requestedPrefix.includes('\0')) {
+        res.statusCode = 400;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ error: 'Valid explicit storage key prefix is required.' }));
+        return true;
+      }
       const dlRes = await fetch(`${auth.apiUrl}/b2api/v3/b2_get_download_authorization`, {
         method: 'POST',
         headers: { Authorization: auth.authorizationToken, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bucketId: auth.bucketId, fileNamePrefix: '', validDurationInSeconds: 86400 })
+        body: JSON.stringify({ bucketId: auth.bucketId, fileNamePrefix: requestedPrefix, validDurationInSeconds: 900 })
       });
       const dlData = await dlRes.json();
       res.setHeader('Content-Type', 'application/json');
@@ -62,7 +69,7 @@ export async function handleStorageRequest(req, res, env = process.env) {
         authorizationToken: dlData.authorizationToken,
         downloadUrl: auth.downloadUrl,
         bucketName: auth.bucketName,
-        expiresAt: Date.now() + 23 * 60 * 60 * 1000
+        expiresAt: Date.now() + 14 * 60 * 1000
       }));
       return true;
     }
@@ -71,14 +78,14 @@ export async function handleStorageRequest(req, res, env = process.env) {
     if (pathname === '/api/download' && method === 'GET') {
       const storageKey = urlObj.searchParams.get('key') || urlObj.searchParams.get('storageKey');
       const fileName = urlObj.searchParams.get('name') || urlObj.searchParams.get('fileName') || 'document.pdf';
-      if (!storageKey) {
+      const cleanKey = String(storageKey || '').replace(/^\/+/, '').trim();
+      if (!cleanKey || cleanKey.includes('..') || cleanKey.includes('\\') || cleanKey.includes('\0')) {
         res.statusCode = 400;
         res.setHeader('Content-Type', 'application/json');
-        res.end(JSON.stringify({ error: 'Missing storage key' }));
+        res.end(JSON.stringify({ error: 'Invalid or missing storage key' }));
         return true;
       }
 
-      const cleanKey = String(storageKey).replace(/^\/+/, '');
       const b2FileUrl = `${auth.downloadUrl}/file/${auth.bucketName}/${cleanKey}`;
       let b2Res = await fetch(b2FileUrl, { headers: { Authorization: auth.authorizationToken } });
       if (!b2Res.ok && b2Res.status === 401) {
@@ -109,14 +116,14 @@ export async function handleStorageRequest(req, res, env = process.env) {
     // 3. Preview Proxy
     if (pathname === '/api/preview' && method === 'GET') {
       const storageKey = urlObj.searchParams.get('key') || urlObj.searchParams.get('storageKey');
-      if (!storageKey) {
+      const cleanKey = String(storageKey || '').replace(/^\/+/, '').trim();
+      if (!cleanKey || cleanKey.includes('..') || cleanKey.includes('\\') || cleanKey.includes('\0')) {
         res.statusCode = 400;
         res.setHeader('Content-Type', 'application/json');
-        res.end(JSON.stringify({ error: 'Missing storage key' }));
+        res.end(JSON.stringify({ error: 'Invalid or missing storage key' }));
         return true;
       }
 
-      const cleanKey = String(storageKey).replace(/^\/+/, '');
       const b2FileUrl = `${auth.downloadUrl}/file/${auth.bucketName}/${cleanKey}`;
       let b2Res = await fetch(b2FileUrl, { headers: { Authorization: auth.authorizationToken } });
       if (!b2Res.ok && b2Res.status === 401) {

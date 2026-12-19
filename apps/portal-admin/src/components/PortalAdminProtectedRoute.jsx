@@ -36,6 +36,7 @@ export const PortalAdminProtectedRoute = ({ children, requiredPermission = 'stud
     }, 30000);
 
     return () => clearInterval(interval);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 
   // Step 1: Authentication Check

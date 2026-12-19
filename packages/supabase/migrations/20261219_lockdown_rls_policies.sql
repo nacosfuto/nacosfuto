@@ -91,10 +91,18 @@ BEGIN
         EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I;', pol.policyname, tbl);
       END LOOP;
 
-      EXECUTE format(
-        'CREATE POLICY %I ON public.%I FOR SELECT TO anon, authenticated USING (true);',
-        tbl || '_public_read', tbl
-      );
+      IF tbl = 'id_card_settings' THEN
+        -- Exclude sensitive PII / electoral / roster / enrollment / admin-notification blobs from anonymous public reads
+        EXECUTE format(
+          'CREATE POLICY %I ON public.%I FOR SELECT TO anon, authenticated USING (id NOT IN (''store_verified_roster'', ''store_electra_accreditations_db'', ''store_electra_votes_db'', ''store_admin_notifications'', ''store_upskill_creator_applications'', ''store_upskill_enrollments'') AND id NOT LIKE ''store_electra_%%_db'');',
+          tbl || '_public_read', tbl
+        );
+      ELSE
+        EXECUTE format(
+          'CREATE POLICY %I ON public.%I FOR SELECT TO anon, authenticated USING (true);',
+          tbl || '_public_read', tbl
+        );
+      END IF;
       EXECUTE format(
         'CREATE POLICY %I ON public.%I FOR ALL TO service_role USING (true) WITH CHECK (true);',
         tbl || '_service_role_all', tbl

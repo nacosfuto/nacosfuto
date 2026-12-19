@@ -19,8 +19,8 @@ import { getCloudinaryAssetUrl, MediaUpload, CLOUDINARY_FOLDERS } from "@nacos/m
 import { getAlumniDirectory, submitAlumniRequest, fetchAlumniFromSupabase } from "@nacos/supabase";
 const alumniImage = getCloudinaryAssetUrl('alumni') || 'https://res.cloudinary.com/a2mmcttn/image/upload/v1788569284/nacos/alumni/alumni.jpg';
 const departmentImage = getCloudinaryAssetUrl('department') || 'https://res.cloudinary.com/a2mmcttn/image/upload/v1788569287/nacos/gallery/department.webp';
-const benitaImg = getCloudinaryAssetUrl('alumni_benita') || 'https://res.cloudinary.com/a2mmcttn/image/upload/v1788569285/nacos/alumni/alumni_benita.jpg';
-const godfirstImg = getCloudinaryAssetUrl('alumni_godfirst') || 'https://res.cloudinary.com/a2mmcttn/image/upload/v1788569286/nacos/alumni/alumni_godfirst.jpg';
+const _benitaImg = getCloudinaryAssetUrl('alumni_benita') || 'https://res.cloudinary.com/a2mmcttn/image/upload/v1788569285/nacos/alumni/alumni_benita.jpg';
+const _godfirstImg = getCloudinaryAssetUrl('alumni_godfirst') || 'https://res.cloudinary.com/a2mmcttn/image/upload/v1788569286/nacos/alumni/alumni_godfirst.jpg';
 
 const Alumni = () => {
   const { theme } = useTheme();
@@ -64,7 +64,7 @@ const Alumni = () => {
       } else {
         setAlumniList(getAlumniDirectory('approved') || []);
       }
-    } catch (e) {
+    } catch {
       setAlumniList(getAlumniDirectory('approved') || []);
     }
   };

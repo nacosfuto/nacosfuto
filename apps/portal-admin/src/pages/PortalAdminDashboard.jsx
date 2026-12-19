@@ -28,7 +28,7 @@ import PortalAdminLayout from '../components/PortalAdminLayout';
 import { adminGetVerifiedStudentsCount } from '@nacos/supabase/verifiedStudents';
 import { adminGetStudentsCount, adminGetStudentDemographics } from '@nacos/supabase/auth';
 import { portalAdminGetApplicationStats } from '@nacos/supabase/idCard';
-import { getDuesSettings, getDynamicAcademicSession, adminGetAllDuesPayments, supabase } from '@nacos/supabase';
+import { getDuesSettings, adminGetAllDuesPayments, supabase } from '@nacos/supabase';
 import { 
   getActiveAcademicSession, 
   onAcademicSessionChange, 

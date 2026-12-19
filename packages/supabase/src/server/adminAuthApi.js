@@ -67,10 +67,7 @@ export function isSuperAdminScope(admin) {
  * Never includes public anon keys or hardcoded strings in production.
  */
 export function getAuthSecrets() {
-  const list = [
-    process.env.SESSION_SECRET,
-    process.env.SUPABASE_SERVICE_ROLE_KEY
-  ].filter(Boolean);
+  const list = [process.env.SESSION_SECRET].filter(Boolean);
   if (list.length > 0) return Array.from(new Set(list));
   if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
     throw new Error('CRITICAL: SESSION_SECRET environment variable is required in production.');
@@ -510,9 +507,8 @@ export async function handleAdminResetPassword({ email, otp, newPassword }) {
     return { success: false, error: 'This administrator account is currently suspended. Please contact the Super Administrator.' };
   }
 
-  // 2. Prepare candidate match formats (case-insensitive hex and raw string)
+  // 2. Prepare candidate match format (salted SHA-256)
   const candidateSalted = hashOtpServer(cleanOtp).toLowerCase();
-  const candidateUnsalted = crypto.createHash('sha256').update(cleanOtp).digest('hex').toLowerCase();
 
   const nowIso = new Date().toISOString();
   const nowMs = Date.now();
@@ -538,7 +534,7 @@ export async function handleAdminResetPassword({ email, otp, newPassword }) {
   // Helper matcher comparing hashes trimmed and case-insensitively
   const isMatch = (r) => {
     const storedHash = (r.otp_hash || '').trim().toLowerCase();
-    return storedHash === candidateSalted || storedHash === cleanOtp || storedHash === candidateUnsalted;
+    return timingSafeEqualStr(storedHash, candidateSalted);
   };
 
   // Only consider challenges created within the last 60 minutes
@@ -795,9 +791,8 @@ export async function handleAdminVerifyAccessOtp({ email, otp, targetPlatform = 
     return { success: false, error: 'Account Suspended: Your administrative privileges have been revoked or deactivated.' };
   }
 
-  // 2. Prepare candidate match formats
+  // 2. Prepare candidate match format (salted SHA-256)
   const candidateSalted = hashOtpServer(cleanOtp).toLowerCase();
-  const candidateUnsalted = crypto.createHash('sha256').update(cleanOtp).digest('hex').toLowerCase();
 
   const nowIso = new Date().toISOString();
   const nowMs = Date.now();
@@ -822,7 +817,7 @@ export async function handleAdminVerifyAccessOtp({ email, otp, targetPlatform = 
 
   const isMatch = (r) => {
     const storedHash = (r.otp_hash || '').trim().toLowerCase();
-    return storedHash === candidateSalted || storedHash === cleanOtp || storedHash === candidateUnsalted;
+    return timingSafeEqualStr(storedHash, candidateSalted);
   };
 
   const isRecentChallenge = (r) => {

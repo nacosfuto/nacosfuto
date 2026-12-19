@@ -30,12 +30,13 @@ jobs:
           node --check packages/supabase/src/server/electraAuthApi.js
           node --check packages/supabase/src/server/bachs.js
           node --check packages/supabase/src/server/b2StorageDispatcher.js
+          node --check packages/supabase/src/server/emailDispatcher.js
 
-      - name: Run security & contract tests
-        run: node --test tests/security.test.mjs
+      - name: Run security, unit & contract tests
+        run: npm test
 
-      - name: Lint website
-        run: npm --prefix apps/website run lint
+      - name: Lint all 8 apps
+        run: npm run lint
 
       - name: Build monorepo
         run: npm run build

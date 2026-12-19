@@ -63,6 +63,7 @@ const CourseDetailPage = () => {
         fetchCurrentEnrollment(user.id, id);
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, user]);
 
   const activeTopic = currentTopics[activeTopicIndex] || currentTopics[0];

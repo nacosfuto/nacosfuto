@@ -21,7 +21,7 @@ const NacosExecutives = () => {
   const [isLoading, setIsLoading] = useState(true);
 
   // Past Executives Archive State (View Only When Clicked / Selected By Tenure)
-  const [showPastExecutives, setShowPastExecutives] = useState(false);
+  const [_showPastExecutives, _setShowPastExecutives] = useState(false);
   const [selectedTenure, setSelectedTenure] = useState('');
 
   const tenureList = useMemo(() => {

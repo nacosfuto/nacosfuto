@@ -5,6 +5,7 @@ import { authService } from "../services/authService";
 
 const INSTRUCTOR_SESSION_KEY = "nacos_upskill_instructor_session";
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function getInstructorSession() {
   if (typeof window === "undefined") return null;
   try {
@@ -15,11 +16,12 @@ export function getInstructorSession() {
   }
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function clearInstructorSession() {
   if (typeof window === "undefined") return;
   try {
     localStorage.removeItem(INSTRUCTOR_SESSION_KEY);
-  } catch {}
+  } catch { /* ignore */ }
 }
 
 function isApprovedInstructorAccount(user) {
@@ -43,7 +45,7 @@ function isApprovedInstructorAccount(user) {
           (user.id && String(c.user_id) === String(user.id))
       );
     }
-  } catch {}
+  } catch { /* ignore */ }
   return false;
 }
 

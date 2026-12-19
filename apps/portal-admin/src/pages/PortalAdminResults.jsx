@@ -656,7 +656,7 @@ export default function PortalAdminResults() {
       showToast('Result record deleted');
       setDeleteConfirmResult(null);
       loadData({ silent: true });
-    } catch (e) {
+    } catch {
       showToast('Failed to delete record', 'error');
     }
   };

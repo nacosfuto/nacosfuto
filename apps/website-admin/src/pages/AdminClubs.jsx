@@ -30,7 +30,7 @@ import { adminToast, getSafeErrorMessage } from '../utils/adminToast';
 
 const AdminClubs = () => {
   const [clubs, setClubs] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [_loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [notification, setNotification] = useState({ message: '', type: '' });
@@ -70,7 +70,7 @@ const AdminClubs = () => {
       } else {
         setClubs(getCampusClubs('all'));
       }
-    } catch (e) {
+    } catch {
       setClubs(getCampusClubs('all'));
     }
     setLoading(false);

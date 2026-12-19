@@ -12,7 +12,7 @@ export function ProfilePage() {
   const logout = useAuthStore((state) => state.logout);
 
   const userEnrollments = useCourseStore((state) => state.userEnrollments);
-  const allCourses = useCourseStore((state) => state.allCourses);
+  const _allCourses = useCourseStore((state) => state.allCourses);
 
   const isCreator = user?.user_metadata?.role === "creator";
   const [fullName, setFullName] = useState(user?.user_metadata?.full_name || "NACOS Scholar");

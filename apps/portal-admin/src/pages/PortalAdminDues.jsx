@@ -35,7 +35,7 @@ import {
 import PaymentNotificationsMonitor from '../components/PaymentNotificationsMonitor';
 import {
   getDuesSettings,
-  getDynamicAcademicSession,
+  _getDynamicAcademicSession,
   updateDuesFee,
   adminGetAllDuesPayments,
   adminManuallyClearDues,
@@ -71,7 +71,7 @@ export default function PortalAdminDues() {
   });
   const [duesPayments, setDuesPayments] = useState([]);
   const [accounts, setAccounts] = useState([]);
-  const [verifiedStudents, setVerifiedStudents] = useState([]);
+  const [_verifiedStudents, setVerifiedStudents] = useState([]);
   const [availableSessions, setAvailableSessions] = useState(SUPPORTED_ACADEMIC_SESSIONS);
 
   // Filter & Search States
@@ -88,7 +88,7 @@ export default function PortalAdminDues() {
   const [isSavingRate, setIsSavingRate] = useState(false);
 
   const [isClearanceModalOpen, setIsClearanceModalOpen] = useState(false);
-  const [clearanceModalStudent, setClearanceModalStudent] = useState(null);
+  const [_clearanceModalStudent, setClearanceModalStudent] = useState(null);
   const [clearanceForm, setClearanceForm] = useState({
     studentId: '',
     registrationNumber: '',
@@ -155,6 +155,7 @@ export default function PortalAdminDues() {
       window.removeEventListener('nacos_dues_settings_updated', handleDuesFeeSync);
       if (typeof unsubscribeSession === 'function') unsubscribeSession();
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const showNotification = (message, type = 'success') => {

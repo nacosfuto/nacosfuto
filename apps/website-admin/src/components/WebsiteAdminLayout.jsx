@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { dropdownVariants } from '@nacos/animations';
 import { 
   LayoutDashboard, 
@@ -74,7 +74,7 @@ export const WebsiteAdminLayout = ({ children, title, subtitle }) => {
         if (live && live.valid && live.admin) {
           setAdmin(live.admin);
         }
-      } catch (_) {}
+      } catch { /* ignore */ }
     };
     refreshSession();
     window.addEventListener('nacos_admin_session_updated', refreshSession);

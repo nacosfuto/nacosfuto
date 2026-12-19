@@ -29,11 +29,11 @@ import PortalLayout from '../components/PortalLayout';
 import { nacosQueryClient, QUERY_KEYS } from '@nacos/state';
 import { 
   supabase, 
-  getLocalPaymentsDatabase, 
-  fetchResultsForStudent, 
+  _getLocalPaymentsDatabase, 
+  _fetchResultsForStudent, 
   fetchCourses, 
-  getDepartmentalDuesFee,
-  getIdCardSettings,
+  _getDepartmentalDuesFee,
+  _getIdCardSettings,
   initAcademicSessionSync,
   initRealtimeMirrorSync,
   getCachedStudentClearance,
@@ -48,7 +48,7 @@ import {
   calculateAcademicProgression, 
   getActiveAcademicSession, 
   getActiveAcademicSemester,
-  getStudentApplicableLevelSessions,
+  _getStudentApplicableLevelSessions,
   getEligibleAcademicRecords,
   onAcademicSessionChange 
 } from '@nacos/config/academic';
@@ -63,7 +63,7 @@ const Dashboard = () => {
       if (stored) {
         try {
           return JSON.parse(stored);
-        } catch (e) { }
+        } catch { /* ignore */ }
       }
     }
     return {};
@@ -75,10 +75,10 @@ const Dashboard = () => {
   const initialCache = getCachedStudentClearance(user);
 
   const [isPaid, setIsPaid] = useState(() => initialCache?.isPaid ?? false);
-  const [verified, setVerified] = useState(false); // true once DB confirms student exists
+  const [_verified, setVerified] = useState(false); // true once DB confirms student exists
   const [totalLifetimePayments, setTotalLifetimePayments] = useState(() => initialCache?.totalPaid ?? null);
   const [totalPayable, setTotalPayable] = useState(() => initialCache?.totalPayable ?? null);
-  const [pendingObligationsCount, setPendingObligationsCount] = useState(() => initialCache?.pendingObligationsCount ?? 0);
+  const [_pendingObligationsCount, setPendingObligationsCount] = useState(() => initialCache?.pendingObligationsCount ?? 0);
   const [coursesCount, setCoursesCount] = useState(() => initialCache?.coursesCount ?? null);
   const [resultsPublishedCount, setResultsPublishedCount] = useState(() => initialCache?.resultsPublishedCount ?? null);
   const [statsLoading, setStatsLoading] = useState(() => !initialCache);
@@ -93,7 +93,7 @@ const Dashboard = () => {
   const [savedResultsByKey, setSavedResultsByKey] = useState({});
   const [coursesLoading, setCoursesLoading] = useState(true);
 
-  const [levelClearanceMatrix, setLevelClearanceMatrix] = useState(() => initialCache?.levelClearanceMatrix ?? {
+  const [_levelClearanceMatrix, setLevelClearanceMatrix] = useState(() => initialCache?.levelClearanceMatrix ?? {
     '100': { dues: false, duesAmount: 0, idCard: false },
     '200': { dues: false, duesAmount: 0, idCard: false },
     '300': { dues: false, duesAmount: 0, idCard: false },
@@ -118,7 +118,7 @@ const Dashboard = () => {
     return match ? match[0] : '100';
   };
 
-  const studentLevelNum = deriveLevelNum(user);
+  const _studentLevelNum = deriveLevelNum(user);
 
   // Authoritatively load student payment history and level-by-level clearance from database cache service
   const loadStudentClearanceHistory = async (currentUser, { forceRefresh = false } = {}) => {
@@ -294,7 +294,7 @@ const Dashboard = () => {
         try {
           const parsed = JSON.parse(stored);
           loadStudentClearanceHistory(parsed, { forceRefresh: true });
-        } catch (_) {}
+        } catch { /* ignore */ }
       }
     };
     window.addEventListener('nacos_student_cache_invalidated', handleCacheInvalidated);
@@ -442,7 +442,7 @@ const Dashboard = () => {
 
   const progression = calculateAcademicProgression(user);
   const isGraduated = Boolean(progression.isGraduated);
-  const graduationYear = user.graduation_year || user.expected_graduation_year || new Date().getFullYear();
+  const _graduationYear = user.graduation_year || user.expected_graduation_year || new Date().getFullYear();
   const isRevoked = String(user.payment_status).toLowerCase() === 'revoked';
 
   return (

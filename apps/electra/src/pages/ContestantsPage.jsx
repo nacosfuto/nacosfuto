@@ -17,7 +17,7 @@ import {
   getActiveElection 
 } from '@nacos/supabase/electraService';
 
-export default function ContestantsPage({ onOpenBallot, onOpenManifesto }) {
+export default function ContestantsPage({ onOpenBallot: _onOpenBallot, onOpenManifesto }) {
   const navigate = useNavigate();
   const [activeElection, setActiveElection] = useState(() => getActiveElection());
   const [posts, setPosts] = useState(() => getActiveElection() ? getElectraPosts() : []);

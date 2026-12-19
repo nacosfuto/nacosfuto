@@ -1,7 +1,6 @@
 import React from "react";
 import { getAppUrls } from "@nacos/config/urls";
 import upskillLogo from "../../assets/upskill-full-logo.png";
-import upskillLogoMark from "../../assets/upskill-logo-mark.png";
 
 const UpskillSection = () => {
   const { upskillHub } = getAppUrls();

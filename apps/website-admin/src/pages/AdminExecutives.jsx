@@ -51,7 +51,7 @@ const AdminExecutives = () => {
   const [isAddTenureModalOpen, setIsAddTenureModalOpen] = useState(false);
   const [newTenureInput, setNewTenureInput] = useState('');
   const [isQuickAddingTenure, setIsQuickAddingTenure] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [_loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [search, setSearch] = useState('');
   const [selectedPastSession, setSelectedPastSession] = useState('all');

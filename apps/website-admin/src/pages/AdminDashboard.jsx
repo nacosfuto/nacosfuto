@@ -32,7 +32,7 @@ import {
 const AdminDashboard = () => {
   const [admin, setAdmin] = useState(null);
   const [recentLogs, setRecentLogs] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [_loading, setLoading] = useState(true);
   const [counts, setCounts] = useState({
     enrolledStudents: 0,
     rosterStudents: 0,

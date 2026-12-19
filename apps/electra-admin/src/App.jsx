@@ -234,6 +234,7 @@ export default function App() {
       window.removeEventListener('nacos_electra_posts_updated', onCast);
       window.removeEventListener('nacos_electra_news_updated', onCast);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedElectionId]);
 
   // Strict 1-hour session expiration watcher for Electra Admin
@@ -640,7 +641,7 @@ export default function App() {
     setIsDeleteElectionModalOpen(true);
   };
 
-  const handleDeleteElection = (id, title) => {
+  const _handleDeleteElection = (id, title) => {
     const el = allElections.find(e => e.id === id) || { id, title, session: title };
     handleOpenDeleteElection(el);
   };

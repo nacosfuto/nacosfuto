@@ -33,7 +33,7 @@ export const UpskillAdminLayout = ({
   adminSession = null,
   onRefresh,
   isRefreshing = false,
-  lastUpdated = null
+  _lastUpdated = null
 }) => {
   const { theme, toggleTheme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -69,7 +69,7 @@ export const UpskillAdminLayout = ({
       localStorage.removeItem('nacos_website_admin_session');
       localStorage.removeItem('nacos_upskill_user');
       localStorage.removeItem('nacos_upskill_auth_token');
-    } catch (_) {}
+    } catch { /* ignore */ }
     window.location.href = urls.upskillHub || '/';
   };
 

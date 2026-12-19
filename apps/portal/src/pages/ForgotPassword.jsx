@@ -27,7 +27,7 @@ import {
 } from '@nacos/supabase';
 
 const ForgotPassword = () => {
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
 
   // 4 Steps: 1=Reg Check, 2=Name Verification, 3=OTP Verification, 4=New Password
   const [step, setStep] = useState(1);
@@ -60,7 +60,7 @@ const ForgotPassword = () => {
   // Status & UI
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
+  const [_successMessage, _setSuccessMessage] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
 
   const redirectTarget = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('redirect') || new URLSearchParams(window.location.search).get('returnUrl') || '' : '';
@@ -99,7 +99,7 @@ const ForgotPassword = () => {
       } else {
         setError(res.error || 'Registration number not found in official departmental records.');
       }
-    } catch (err) {
+    } catch {
       setError('Network error. Please try again.');
     } finally {
       setIsLoading(false);
@@ -139,7 +139,7 @@ const ForgotPassword = () => {
       } else {
         setError(res.error || 'The name entered does not match our departmental records for this registration number.');
       }
-    } catch (err) {
+    } catch {
       setError('Verification service unavailable. Please try again.');
     } finally {
       setIsLoading(false);
@@ -162,7 +162,7 @@ const ForgotPassword = () => {
       } else {
         setError(res.error || 'Failed to dispatch password reset code.');
       }
-    } catch (err) {
+    } catch {
       setError('Failed to send reset code. Please try again.');
     } finally {
       setIsLoading(false);
@@ -208,7 +208,7 @@ const ForgotPassword = () => {
       } else {
         setError(res.error || 'Invalid verification code. Please check and try again.');
       }
-    } catch (err) {
+    } catch {
       setError('Verification error. Please try again.');
     } finally {
       setIsLoading(false);
@@ -244,7 +244,7 @@ const ForgotPassword = () => {
       } else {
         setError(res.error || 'Failed to reset password. Please try again.');
       }
-    } catch (err) {
+    } catch {
       setError('An error occurred while updating your password.');
     } finally {
       setIsLoading(false);

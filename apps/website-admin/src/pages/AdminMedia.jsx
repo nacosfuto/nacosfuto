@@ -33,7 +33,6 @@ import {
   CANONICAL_NACOS_FOLDERS,
   TRANSFORMATION_PRESETS, 
   getOptimizedImageUrl,
-  deleteMedia,
   getCloudinaryFoldersStatus,
   syncCloudinaryFolders
 } from '@nacos/media';

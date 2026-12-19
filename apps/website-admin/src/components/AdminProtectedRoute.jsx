@@ -28,7 +28,7 @@ export const AdminProtectedRoute = ({ children, requiredPermission = 'main_websi
           await logoutWebsiteAdmin();
           window.location.href = window.location.pathname.startsWith('/admin') ? '/admin/login?reason=session_expired' : '/login?reason=session_expired';
         }
-      } catch (_) {}
+      } catch { /* ignore */ }
     };
 
     checkSession();
@@ -43,6 +43,7 @@ export const AdminProtectedRoute = ({ children, requiredPermission = 'main_websi
     }, 30000);
 
     return () => clearInterval(interval);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Step 1: Authentication & Scope Check

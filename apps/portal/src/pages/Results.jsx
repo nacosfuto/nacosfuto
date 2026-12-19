@@ -27,7 +27,7 @@ import {
   fetchCourses, 
   fetchAcademicSettingsFromDatabase,
   fetchStudentSavedResults,
-  saveStudentCourseResult,
+  _saveStudentCourseResult,
   batchSaveStudentCourseResults,
   deleteStudentCourseResult,
   getMatchingCoursesForRecord,
@@ -234,7 +234,7 @@ const Results = () => {
         bc = new BroadcastChannel('nacos_results_sync');
         bc.onmessage = () => loadData({ silent: true, forceRefresh: true });
       }
-    } catch (_) {}
+    } catch { /* ignore */ }
 
     let channel = null;
     if (supabase) {
@@ -243,7 +243,7 @@ const Results = () => {
           .channel('portal_results_courses_realtime')
           .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, handleCoursesUpdate)
           .subscribe();
-      } catch (_) {}
+      } catch { /* ignore */ }
     }
 
     return () => {
@@ -251,7 +251,7 @@ const Results = () => {
       window.removeEventListener('nacos_results_updated', handleResultsUpdate);
       if (bc) bc.close();
       if (channel && supabase) {
-        try { supabase.removeChannel(channel); } catch (_) {}
+        try { supabase.removeChannel(channel); } catch { /* ignore */ }
       }
     };
   }, [loadData, queryClient]);

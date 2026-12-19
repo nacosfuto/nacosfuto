@@ -24,7 +24,6 @@ import {
   adminUpdateNotice, 
   adminDeleteNotice,
   adminToggleUrgent,
-  adminTogglePopup,
   supabase
 } from '@nacos/supabase';
 
@@ -180,7 +179,7 @@ export default function PortalAdminNotices() {
       await adminToggleUrgent(notice.id, nextState);
       showToast(nextState ? `"${notice.title}" is now the active urgent login pop-up!` : 'Urgent pop-up deactivated');
       loadData();
-    } catch (err) {
+    } catch {
       showToast('Failed to update urgent status', 'error');
     }
   };
@@ -192,7 +191,7 @@ export default function PortalAdminNotices() {
       showToast('Notice deleted');
       setDeleteConfirmNotice(null);
       loadData();
-    } catch (err) {
+    } catch {
       showToast('Failed to delete notice', 'error');
     }
   };

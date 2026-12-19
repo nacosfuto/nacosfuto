@@ -14,7 +14,7 @@ export function ThemeProvider({ children }) {
     root.setAttribute('data-theme', 'light');
     try {
       localStorage.setItem('electra_theme', 'light');
-    } catch (_) {}
+    } catch { /* ignore */ }
   }, []);
 
   return (
@@ -24,4 +24,5 @@ export function ThemeProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useTheme = () => useContext(ThemeContext);

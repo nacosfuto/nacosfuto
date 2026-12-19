@@ -157,7 +157,7 @@ export const printReceiptSlip = (elementId = 'official-pos-receipt-slip') => {
       window.print();
     } finally {
       setTimeout(() => {
-        try { iframe.remove(); } catch (_) {}
+        try { iframe.remove(); } catch { /* ignore */ }
       }, 2000);
     }
   };

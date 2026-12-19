@@ -60,7 +60,7 @@ function electraDevApiPlugin() {
           let b = '';
           req.on('data', chunk => { b += chunk; });
           req.on('end', () => {
-            try { resolve(JSON.parse(b || '{}')); } catch (_) { resolve({}); }
+            try { resolve(JSON.parse(b || '{}')); } catch { resolve({}); }
           });
         });
 
@@ -166,6 +166,18 @@ export default defineConfig({
   },
   build: {
     target: 'esnext',
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (id.includes('react-dom') || id.includes('react-router') || /[/\\]node_modules[/\\]react[/\\]/.test(id)) return 'vendor-react';
+          if (id.includes('@supabase')) return 'vendor-supabase';
+          if (id.includes('framer-motion') || id.includes('gsap') || id.includes('lenis')) return 'vendor-motion';
+          if (id.includes('lucide-react')) return 'vendor-icons';
+          return undefined;
+        },
+      },
+    },
   },
   server: {
     port: 5178,

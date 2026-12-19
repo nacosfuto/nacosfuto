@@ -27,6 +27,22 @@ const targetElectraDist = path.join(targetDist, 'electra');
 const targetElectraAdminDist = path.join(targetDist, 'electra-admin');
 const targetAssetsDist = path.join(targetDist, 'assets');
 
+const requiredDists = [
+  ['apps/website/dist', websiteDist],
+  ['apps/website-admin/dist', websiteAdminDist],
+  ['apps/portal/dist', portalDist],
+  ['apps/portal-admin/dist', portalAdminDist],
+  ['apps/upskill-hub/dist', upskillHubDist],
+  ['apps/upskill-admin/dist', upskillAdminDist],
+  ['apps/electra/dist', electraDist],
+  ['apps/electra-admin/dist', electraAdminDist]
+];
+const missingDists = requiredDists.filter(([, dir]) => !fs.existsSync(dir)).map(([label]) => label);
+if (missingDists.length > 0) {
+  console.error(`[bundle-dist] ERROR: Missing build output(s): ${missingDists.join(', ')}. Aborting bundle to prevent partial deployment.`);
+  process.exit(1);
+}
+
 console.log('[bundle-dist] Preparing unified root dist directory for all 8 applications...');
 
 // Clean existing root dist if present

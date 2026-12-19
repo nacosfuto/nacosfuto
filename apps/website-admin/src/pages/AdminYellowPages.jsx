@@ -34,7 +34,7 @@ import { adminToast, getSafeErrorMessage } from '../utils/adminToast';
 
 const AdminYellowPages = () => {
   const [businesses, setBusinesses] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [_loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [notification, setNotification] = useState({ message: '', type: '' });
@@ -92,7 +92,7 @@ const AdminYellowPages = () => {
       } else {
         setBusinesses(getYellowPages('all'));
       }
-    } catch (e) {
+    } catch {
       setBusinesses(getYellowPages('all'));
     }
     setLoading(false);

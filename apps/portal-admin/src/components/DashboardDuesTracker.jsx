@@ -80,6 +80,7 @@ export const DashboardDuesTracker = ({ onSettingsUpdated }) => {
 
   useEffect(() => {
     loadDuesData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const showNotification = (message, type = 'success') => {
@@ -288,7 +289,7 @@ export const DashboardDuesTracker = ({ onSettingsUpdated }) => {
         setIsRateModalOpen(false);
         if (onSettingsUpdated) onSettingsUpdated();
       }
-    } catch (err) {
+    } catch {
       showNotification('Failed to update dues settings in database.', 'error');
     } finally {
       setIsSavingRate(false);
@@ -333,7 +334,7 @@ export const DashboardDuesTracker = ({ onSettingsUpdated }) => {
         setClearanceModalStudent(null);
         await loadDuesData();
       }
-    } catch (err) {
+    } catch {
       showNotification('Failed to record manual dues clearance.', 'error');
     } finally {
       setIsClearing(false);
@@ -360,7 +361,7 @@ export const DashboardDuesTracker = ({ onSettingsUpdated }) => {
         setRevokeConfirmStudent(null);
         await loadDuesData();
       }
-    } catch (err) {
+    } catch {
       showNotification('Failed to revoke clearance.', 'error');
     } finally {
       setIsRevoking(false);

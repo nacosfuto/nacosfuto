@@ -28,7 +28,7 @@ const AnnouncementTicker = () => {
   const [dismissed, setDismissed] = useState(() => {
     try {
       return sessionStorage.getItem('nacos_ticker_dismissed') === 'true';
-    } catch (_) {
+    } catch {
       return false;
     }
   });

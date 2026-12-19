@@ -126,7 +126,7 @@ const StepUpAuthModal = ({
       } else {
         setError(res.error || 'Incorrect password. Please verify and try again.');
       }
-    } catch (err) {
+    } catch {
       setError('Verification service unavailable.');
     } finally {
       setIsLoading(false);
@@ -151,7 +151,7 @@ const StepUpAuthModal = ({
       } else {
         setError(res.error || 'Failed to dispatch verification code.');
       }
-    } catch (err) {
+    } catch {
       setError('Could not dispatch code. Please try again.');
     } finally {
       setIsLoading(false);
@@ -184,7 +184,7 @@ const StepUpAuthModal = ({
       } else {
         setError(res.error || 'Invalid or expired code.');
       }
-    } catch (err) {
+    } catch {
       setError('Could not verify code. Please try again.');
     } finally {
       setIsLoading(false);

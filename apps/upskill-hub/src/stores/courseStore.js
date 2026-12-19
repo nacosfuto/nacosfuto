@@ -80,7 +80,7 @@ export const useCourseStore = create((set, get) => ({
     try {
       const enrollment = await db.getEnrollment(userId, courseId);
       set({ currentEnrollment: enrollment, enrollmentStatus: "SUCCESS" });
-    } catch (err) {
+    } catch {
       set({ enrollmentStatus: "ERROR" });
     }
   },
@@ -93,7 +93,7 @@ export const useCourseStore = create((set, get) => ({
       const userEnrollments = [...get().userEnrollments, enrollment];
       set({ currentEnrollment: enrollment, userEnrollments, enrollmentStatus: "SUCCESS" });
       return enrollment;
-    } catch (err) {
+    } catch {
       set({ enrollmentStatus: "ERROR" });
     }
   },
@@ -124,7 +124,7 @@ export const useCourseStore = create((set, get) => ({
       const reg = await db.registerForWorkshop(userId, courseId, creatorId);
       set({ workshopRegistration: reg, workshopStatus: "SUCCESS" });
       return reg;
-    } catch (err) {
+    } catch {
       set({ workshopStatus: "ERROR" });
     }
   },

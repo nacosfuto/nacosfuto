@@ -75,7 +75,7 @@ const AdminSpiritualLife = () => {
       } else {
         setFellowships(getSpiritualFellowships('all'));
       }
-    } catch (e) {
+    } catch {
       setFellowships(getSpiritualFellowships('all'));
     }
     setLoading(false);

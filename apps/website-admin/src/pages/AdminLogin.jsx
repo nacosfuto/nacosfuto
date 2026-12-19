@@ -97,7 +97,7 @@ export const AdminLogin = () => {
         const destination = fromPath ? fromPath.replace(/^\/admin/, '') || '/' : '/';
         navigate(destination, { replace: true });
       }
-    } catch (err) {
+    } catch {
       setIsLoading(false);
       setError('An unexpected error occurred during CMS authentication.');
     }
@@ -130,7 +130,7 @@ export const AdminLogin = () => {
         }
         setResetError(result.error || 'Could not send verification code. Please check your email.');
       }
-    } catch (err) {
+    } catch {
       setIsResetLoading(false);
       setResetError('A network or server error occurred. Please try again.');
     }
@@ -153,7 +153,7 @@ export const AdminLogin = () => {
       } else {
         setResetError(result.error || 'Failed to resend verification code.');
       }
-    } catch (err) {
+    } catch {
       setIsResetLoading(false);
       setResetError('Failed to resend code. Please try again.');
     }
@@ -200,7 +200,7 @@ export const AdminLogin = () => {
       } else {
         setResetError(result.error || 'Failed to update password. Please verify the code.');
       }
-    } catch (err) {
+    } catch {
       setIsResetLoading(false);
       setResetError('A network error occurred. Please try again.');
     }

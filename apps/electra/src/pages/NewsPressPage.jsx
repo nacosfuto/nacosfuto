@@ -41,7 +41,7 @@ export default function NewsPressPage() {
     try {
       await fetchLiveElectraData();
       setNewsList(getElectraNews());
-    } catch (_) {}
+    } catch { /* ignore */ }
     setTimeout(() => setIsRefreshing(false), 500);
   };
 

@@ -23,7 +23,7 @@ export default function Notices() {
   const [selectedNoticeForModal, setSelectedNoticeForModal] = useState(null);
 
   // Load student profile via Zustand
-  const studentUser = useStudentSessionStore((s) => s.user);
+  const _studentUser = useStudentSessionStore((s) => s.user);
 
   const { data: notices = [], isLoading } = useQuery({
     queryKey: QUERY_KEYS.notices,

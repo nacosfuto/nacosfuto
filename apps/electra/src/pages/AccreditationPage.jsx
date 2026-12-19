@@ -109,7 +109,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
       const merged = { ...prev, ...updates };
       try {
         sessionStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-      } catch (_) {}
+      } catch { /* ignore */ }
       return merged;
     });
   };
@@ -130,7 +130,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
           if (parsed.registrationNumber) hasReg = true;
           if (parsed.accreditationToken) hasToken = true;
         }
-      } catch (_) {}
+      } catch { /* ignore */ }
     }
 
     if (currentStep === 2 && !hasReg) {
@@ -262,7 +262,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
       });
 
       navigate('/accreditation/step-3');
-    } catch (err) {
+    } catch {
       setIsLoading(false);
       setError('A communication error occurred while verifying your record. Please try again.');
     }
@@ -315,7 +315,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
       });
 
       navigate('/accreditation/step-4');
-    } catch (err) {
+    } catch {
       setIsLoading(false);
       setError('Failed to dispatch verification code due to a network error.');
     }
@@ -362,7 +362,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
 
       // Navigate to the official ballot page
       navigate('/vote');
-    } catch (err) {
+    } catch {
       setIsLoading(false);
       setError('Verification failed due to a network communication error.');
     }

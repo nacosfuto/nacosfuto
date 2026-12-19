@@ -642,6 +642,13 @@ export async function checkStudentPaymentStatus(matricNumber, currentLevel = nul
  * Record a verified payment for a student (simulating gateway callback or manual clearance)
  */
 export async function recordStudentPayment(matricNumber, amount = null) {
+  if (typeof window !== 'undefined') {
+    console.error('[recordStudentPayment] Blocked: client-side payment verification is disabled. Payments must be confirmed via server webhook.');
+    return {
+      success: false,
+      error: 'Client-side payment clearance is disabled. Complete payment through the verified gateway.'
+    };
+  }
   const cleanMatric = matricNumber.trim().toUpperCase();
   const settings = await getIdCardSettings();
   const resolvedAmount = amount !== null ? amount : (settings?.id_card_fee != null ? Number(settings.id_card_fee) : 0);

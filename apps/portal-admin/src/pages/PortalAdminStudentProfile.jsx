@@ -45,7 +45,7 @@ const formatStudentRecord = (dbRecord, fallback = {}) => {
   let progression = {};
   try {
     progression = calculateAcademicProgression(rec) || {};
-  } catch (_) {
+  } catch {
     progression = {};
   }
 
@@ -54,7 +54,7 @@ const formatStudentRecord = (dbRecord, fallback = {}) => {
   if (rawPhotoAlt && typeof rawPhotoAlt === 'string' && rawPhotoAlt.trim().startsWith('{')) {
     try {
       extraMeta = JSON.parse(rawPhotoAlt);
-    } catch (_) {}
+    } catch { /* ignore */ }
   }
 
   const fullName = String(
@@ -254,7 +254,7 @@ const PortalAdminStudentProfile = () => {
             if (!error && data) {
               foundRoster = data;
             }
-          } catch (_) {}
+          } catch { /* ignore */ }
         }
       }
 
@@ -278,6 +278,7 @@ const PortalAdminStudentProfile = () => {
     return () => {
       cancelled = true;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [identifier]);
 
   const user = useMemo(

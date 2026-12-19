@@ -15,8 +15,6 @@ import { Stagger, StaggerItem, FadeIn } from '@nacos/animations';
 
 export default function ElectraHome({ 
   election, 
-  onOpenBallot, 
-  onRequireConnect 
 }) {
   const navigate = useNavigate();
   const activeElection = election || getActiveElection();

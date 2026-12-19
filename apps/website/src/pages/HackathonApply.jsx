@@ -586,7 +586,7 @@ const HackathonApply = () => {
 
     try {
       // 1. Dispatch directly to internal API endpoint (Sends email via Resend immediately)
-      const res = await fetch('/api/hackathons/register', {
+      const _res = await fetch('/api/hackathons/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(submissionPayload)

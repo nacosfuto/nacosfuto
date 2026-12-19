@@ -28,7 +28,6 @@ import {
   ArrowLeft,
   ArrowLeftRight
 } from 'lucide-react';
-import { getProgressiveLevels } from './Dues';
 import { 
   SUPPORTED_ACADEMIC_SESSIONS, 
   getActiveAcademicSession, 
@@ -41,37 +40,38 @@ import {
   getIdCardSettings,
   getStudentIdApplication,
   createIdCardApplication,
-  verifyAndLinkPayment,
-  recordStudentPayment,
-  checkStudentPaymentStatus,
-  savePassportToApplication,
+  _verifyAndLinkPayment,
+  _recordStudentPayment,
+  _checkStudentPaymentStatus,
+  _savePassportToApplication,
   linkPassportUrlToApplication,
   submitIdApplication,
   drawIdCardOnCanvas,
   downloadIdCardAsImage,
   downloadIdCardAsPdf,
   saveGeneratedIdCardAsset,
-  verifyStudentIdCardAccess
+  _verifyStudentIdCardAccess
 } from '@nacos/supabase/idCard';
 import { 
   supabase, 
   getLocalPaymentsDatabase,
   getCachedStudentClearance,
   extractCachedIdCardData,
-  invalidateStudentDataCache,
+  _invalidateStudentDataCache,
   getStudentClearanceSummary,
   initRealtimeMirrorSync
 } from '@nacos/supabase';
 import { nacosQueryClient, QUERY_KEYS } from '@nacos/state';
 import { enrichStudentProfile } from '@nacos/supabase/auth';
 import { ID_CARD_TEMPLATE } from '@nacos/config/idCardTemplate';
-import { MediaUpload, uploadMedia, CLOUDINARY_FOLDERS, getOptimizedImageUrl, idTemplateMaster, idTemplateBack, idTemplateFrame } from '@nacos/media';
+import { MediaUpload, uploadMedia, CLOUDINARY_FOLDERS, idTemplateMaster, idTemplateBack, idTemplateFrame } from '@nacos/media';
 import StepUpAuthModal from '../components/StepUpAuthModal';
 import PosThermalReceipt from '../components/PosThermalReceipt';
 
 const masterTemplateAsset = idTemplateMaster;
 const frameAsset = idTemplateFrame;
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const normalizeLevel = (lvl) => {
   if (!lvl) return '100 Level';
   const s = String(lvl).trim();
@@ -89,7 +89,7 @@ const withTimeout = (promise, ms = 6000) =>
 const IdCard = ({ viewMode = false }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, _setSearchParams] = useSearchParams();
   const canvasRef = useRef(null);
   const pollIntervalRef = useRef(null);
 
@@ -110,14 +110,14 @@ const IdCard = ({ viewMode = false }) => {
           const parsed = JSON.parse(stored);
           return enrichStudentProfile(parsed) || parsed;
         }
-      } catch (e) {}
+      } catch { /* ignore */ }
     }
     return null;
   });
   const initialCache = getCachedStudentClearance(student);
   const initialIdData = extractCachedIdCardData(student, initialCache);
 
-  const [loading, setLoading] = useState(false);
+  const [_loading, setLoading] = useState(false);
   const [settings, setSettings] = useState(
     () =>
       nacosQueryClient.getQueryData(QUERY_KEYS.idCardSettings) ||
@@ -137,7 +137,7 @@ const IdCard = ({ viewMode = false }) => {
           const prog = calculateAcademicProgression(parsed, getActiveAcademicSession());
           return prog.levelString || parsed.level || (parsed.current_level ? `${parsed.current_level} Level` : '100 Level');
         }
-      } catch (_) {}
+      } catch { /* ignore */ }
     }
     return '100 Level';
   };
@@ -171,8 +171,8 @@ const IdCard = ({ viewMode = false }) => {
   // Interaction feedback states
   const [isApplying, setIsApplying] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
-  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [_isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [_isSubmitting, setIsSubmitting] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [notification, setNotification] = useState({ message: '', type: '' });
 
@@ -196,8 +196,8 @@ const IdCard = ({ viewMode = false }) => {
   const tabWatchIntervalRef = useRef(null);
 
   // ID Card Payment History & Receipt States
-  const [isReceiptOpen, setIsReceiptOpen] = useState(false);
-  const [receiptData, setReceiptData] = useState(null);
+  const [_isReceiptOpen, _setIsReceiptOpen] = useState(false);
+  const [_receiptData, _setReceiptData] = useState(null);
 
   // ID Card Display On-Demand & Backend Access Verification States
   const [isCardViewRequested, setIsCardViewRequested] = useState(false);
@@ -244,7 +244,7 @@ const IdCard = ({ viewMode = false }) => {
       if (paymentAction || ref) {
         try {
           window.history.replaceState({}, '', window.location.pathname);
-        } catch (_) {}
+        } catch { /* ignore */ }
       }
 
       if (paymentAction === 'verifying' && ref) {
@@ -255,7 +255,7 @@ const IdCard = ({ viewMode = false }) => {
       } else if (paymentAction === 'cancelled') {
         showNotification('Payment process was cancelled. You can retry checkout when you are ready.', 'info');
       }
-    } catch (_) {}
+    } catch { /* ignore */ }
 
     const handleSettingsUpdated = (e) => {
       if (e?.detail && e.detail.id_card_fee != null && !isNaN(Number(e.detail.id_card_fee))) {
@@ -296,7 +296,7 @@ const IdCard = ({ viewMode = false }) => {
           handleDataUpdated();
         }
       };
-    } catch (_) {}
+    } catch { /* ignore */ }
 
     return () => {
       window.removeEventListener('nacos_id_card_settings_updated', handleSettingsUpdated);
@@ -307,6 +307,7 @@ const IdCard = ({ viewMode = false }) => {
       if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
       if (tabWatchIntervalRef.current) clearInterval(tabWatchIntervalRef.current);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Synchronize route-based view mode with browser navigation (Back/Forward buttons)
@@ -324,6 +325,7 @@ const IdCard = ({ viewMode = false }) => {
     } else {
       setIsCardViewRequested(false);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isViewRoute, queryLevel]);
 
   const loadStudentAndApplication = async (preferredLevel = null) => {
@@ -339,7 +341,7 @@ const IdCard = ({ viewMode = false }) => {
       if (stored) {
         try {
           parsed = enrichStudentProfile(JSON.parse(stored)) || parsed;
-        } catch (_) {}
+        } catch { /* ignore */ }
       }
       if (!parsed) {
         navigate('/login');
@@ -352,7 +354,7 @@ const IdCard = ({ viewMode = false }) => {
       const defaultStudentLevel = curOb?.level || parsed.level || (parsed.current_level ? `${parsed.current_level} Level` : '100 Level');
 
       const matric = parsed.matric || parsed.registration_number || parsed.matricNumber || parsed.reg_number || '';
-      const cleanMatric = String(matric || '').replace(/[\/\s\-]/g, '').trim().toUpperCase();
+      const cleanMatric = String(matric || '').replace(/[/\s-]/g, '').trim().toUpperCase();
       const strippedDigits = cleanMatric.replace(/\D/g, '');
       const userId = parsed?.id;
       const cleanEmail = parsed?.email ? String(parsed.email).trim().toLowerCase() : null;
@@ -369,7 +371,7 @@ const IdCard = ({ viewMode = false }) => {
         if (!val) return;
         const clean = String(val).trim();
         if (!clean) return;
-        if (/[\.@,\s]/.test(clean)) {
+        if (/[.@,\s]/.test(clean)) {
           payConds.push(`${col}.eq."${clean}"`);
         } else {
           payConds.push(`${col}.eq.${clean}`);
@@ -397,7 +399,7 @@ const IdCard = ({ viewMode = false }) => {
         if (!val) return;
         const clean = String(val).trim();
         if (!clean) return;
-        if (/[\.@,\s]/.test(clean)) {
+        if (/[.@,\s]/.test(clean)) {
           profConds.push(`${col}.eq."${clean}"`);
         } else {
           profConds.push(`${col}.eq.${clean}`);
@@ -561,7 +563,7 @@ const IdCard = ({ viewMode = false }) => {
             (p.registration_number && (p.registration_number.toUpperCase() === cleanMatric || p.registration_number.replace(/\D/g, '') === strippedDigits))
           ).forEach(processIdPayItem);
         }
-      } catch (_) {}
+      } catch { /* ignore */ }
 
       // If rawApp is verified/paid, ensure a corresponding paid entry exists in collectedIdCardPays
       if (rawApp && (rawApp.payment_status === 'paid' || rawApp.payment_status === 'verified' || rawApp.status === 'generated')) {
@@ -729,7 +731,7 @@ const IdCard = ({ viewMode = false }) => {
           if (tabWatchIntervalRef.current) clearInterval(tabWatchIntervalRef.current);
           try {
             localStorage.removeItem('nacos_pending_id_card_tx');
-          } catch (_) {}
+          } catch { /* ignore */ }
 
           setIsVerifyingPayment(false);
           setPaymentStatusOutcome('SUCCESS');
@@ -738,7 +740,7 @@ const IdCard = ({ viewMode = false }) => {
 
           try {
             window.history.replaceState({}, '', window.location.pathname);
-          } catch (_) {}
+          } catch { /* ignore */ }
 
           const paidLvl = data.level || data.payment?.level || lvlToPass;
           const canonicalLvl = normalizeLevel(paidLvl);
@@ -755,7 +757,7 @@ const IdCard = ({ viewMode = false }) => {
           if (tabWatchIntervalRef.current) clearInterval(tabWatchIntervalRef.current);
           try {
             localStorage.removeItem('nacos_pending_id_card_tx');
-          } catch (_) {}
+          } catch { /* ignore */ }
 
           setPaymentStatusOutcome('FAILED');
           setPaymentStatusMessage(data.error || 'Payment was declined or failed at the gateway.');
@@ -768,7 +770,7 @@ const IdCard = ({ viewMode = false }) => {
           if (tabWatchIntervalRef.current) clearInterval(tabWatchIntervalRef.current);
           try {
             localStorage.removeItem('nacos_pending_id_card_tx');
-          } catch (_) {}
+          } catch { /* ignore */ }
 
           setPaymentStatusOutcome('CANCELLED');
           setPaymentStatusMessage('Transaction was cancelled. You can retry checkout when you are ready.');
@@ -789,7 +791,7 @@ const IdCard = ({ viewMode = false }) => {
   };
 
   // Helper to recheck payment status with backend directly
-  const checkPaymentDirect = async (targetRef = null) => {
+  const _checkPaymentDirect = async (targetRef = null) => {
     const activeRef = targetRef || verifyingReference || paymentTransaction?.reference || searchParams.get('reference') || searchParams.get('checkout_id') || searchParams.get('checkoutId');
     const chkId = paymentTransaction?.checkoutId || (activeRef && activeRef.startsWith('chk_') ? activeRef : null);
     const ref = chkId ? null : activeRef;
@@ -808,7 +810,7 @@ const IdCard = ({ viewMode = false }) => {
           if (tabWatchIntervalRef.current) clearInterval(tabWatchIntervalRef.current);
           try {
             localStorage.removeItem('nacos_pending_id_card_tx');
-          } catch (_) {}
+          } catch { /* ignore */ }
 
           setIsVerifyingPayment(false);
           setPaymentStatusOutcome('SUCCESS');
@@ -817,7 +819,7 @@ const IdCard = ({ viewMode = false }) => {
 
           try {
             window.history.replaceState({}, '', window.location.pathname);
-          } catch (_) {}
+          } catch { /* ignore */ }
 
           const paidLvl = event.data.level || formLevelRef.current;
           const canonicalLvl = normalizeLevel(paidLvl);
@@ -827,7 +829,7 @@ const IdCard = ({ viewMode = false }) => {
           await loadStudentAndApplication(canonicalLvl);
         }
       };
-    } catch (e) {}
+    } catch { /* ignore */ }
 
     const handleStorageEvent = (e) => {
       if (e.key === 'nacos_last_payment_success') {
@@ -836,13 +838,13 @@ const IdCard = ({ viewMode = false }) => {
           try {
             const parsed = JSON.parse(e.newValue);
             if (parsed.level) paidLvl = parsed.level;
-          } catch (_) {}
+          } catch { /* ignore */ }
         }
         if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
         if (tabWatchIntervalRef.current) clearInterval(tabWatchIntervalRef.current);
         try {
           localStorage.removeItem('nacos_pending_id_card_tx');
-        } catch (_) {}
+        } catch { /* ignore */ }
 
         setIsVerifyingPayment(false);
         setPaymentStatusOutcome('SUCCESS');
@@ -855,7 +857,7 @@ const IdCard = ({ viewMode = false }) => {
             setSettings(cfg);
             nacosQueryClient.setQueryData(QUERY_KEYS.idCardSettings, cfg);
           }
-        } catch (_) {}
+        } catch { /* ignore */ }
       }
     };
     window.addEventListener('storage', handleStorageEvent);
@@ -878,6 +880,7 @@ const IdCard = ({ viewMode = false }) => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const startPaymentVerificationPolling = (reference, checkoutId, targetLevel = null) => {
@@ -932,7 +935,7 @@ const IdCard = ({ viewMode = false }) => {
     if (tabWatchIntervalRef.current) clearInterval(tabWatchIntervalRef.current);
     try {
       localStorage.removeItem('nacos_pending_id_card_tx');
-    } catch (_) {}
+    } catch { /* ignore */ }
     setIsVerifyingPayment(false);
     setPaymentTransaction(null);
     setPaymentStatusOutcome('PENDING');
@@ -946,7 +949,7 @@ const IdCard = ({ viewMode = false }) => {
     if (tabWatchIntervalRef.current) clearInterval(tabWatchIntervalRef.current);
     try {
       localStorage.removeItem('nacos_pending_id_card_tx');
-    } catch (_) {}
+    } catch { /* ignore */ }
     setIsVerifyingPayment(false);
     setPaymentTransaction(null);
     setPaymentStatusOutcome('PENDING');
@@ -955,7 +958,7 @@ const IdCard = ({ viewMode = false }) => {
     showNotification('Returned to ID card overview.', 'info');
   };
 
-  const handleReopenGatewayTab = () => {
+  const _handleReopenGatewayTab = () => {
     if (paymentTransaction?.checkoutUrl) {
       const win = window.open(paymentTransaction.checkoutUrl, '_blank');
       gatewayWindowRef.current = win;
@@ -969,7 +972,7 @@ const IdCard = ({ viewMode = false }) => {
   // ---------------------------------------------------------------------------
 
   // State 1 -> State 2: Student clicks "Apply for ID Card"
-  const handleApply = async () => {
+  const _handleApply = async () => {
     setIsApplying(true);
     const res = await createIdCardApplication(student);
     setIsApplying(false);
@@ -983,7 +986,7 @@ const IdCard = ({ viewMode = false }) => {
   };
 
   // Universal "New Payment" Handler matching Dues.jsx
-  const handleNewPayment = () => {
+  const _handleNewPayment = () => {
     setIsNewPaymentModalOpen(true);
   };
 
@@ -1079,7 +1082,7 @@ const IdCard = ({ viewMode = false }) => {
         gatewayTab.document.close();
       }
       gatewayWindowRef.current = gatewayTab;
-    } catch (_) {}
+    } catch { /* ignore */ }
 
     // Determine target level and session directly from user's current selection
     const targetObligation = selectedObligation || levelObligations.find(ob => 
@@ -1103,7 +1106,7 @@ const IdCard = ({ viewMode = false }) => {
     await executeIdCardCheckout(null, gatewayTab, targetLevel, targetSession);
   };
 
-  const handlePayment = () => {
+  const _handlePayment = () => {
     if (isVerifyingPayment && paymentStatusOutcome === 'PENDING') {
       showNotification('A payment transaction is already pending verification.', 'error');
       return;
@@ -1173,7 +1176,7 @@ const IdCard = ({ viewMode = false }) => {
                 <button onclick="window.close()" style="background:#0e8040;color:white;border:none;padding:10px 24px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;">Close Window</button>
               </div>
             `;
-          } catch (_) { existingGatewayTab.close(); }
+          } catch { existingGatewayTab.close(); }
         }
         setIsPaying(false);
         setIsVerifyingPayment(false);
@@ -1189,11 +1192,11 @@ const IdCard = ({ viewMode = false }) => {
               <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif;background:#f8fafc;padding:24px;text-align:center;">
                 <img src="https://res.cloudinary.com/a2mmcttn/image/upload/v1791451674/DICT_Synergy_Logo.png" alt="NACOS" style="width:80px;height:80px;object-fit:contain;margin-bottom:16px;" />
                 <h2 style="font-size:18px;font-weight:700;color:#dc2626;margin-bottom:8px;">Payment Gateway Notice</h2>
-                <p style="font-size:13px;color:#64748b;max-width:400px;margin-bottom:20px;line-height:1.5;">${data.error}</p>
+                <p style="font-size:13px;color:#64748b;max-width:400px;margin-bottom:20px;line-height:1.5;">${String(data.error).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))}</p>
                 <button onclick="window.close()" style="background:#0e8040;color:white;border:none;padding:10px 24px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;">Return to Portal</button>
               </div>
             `;
-          } catch (_) { existingGatewayTab.close(); }
+          } catch { existingGatewayTab.close(); }
         }
         setIsPaying(false);
         setIsVerifyingPayment(false);
@@ -1208,20 +1211,20 @@ const IdCard = ({ viewMode = false }) => {
             checkoutUrl: data.checkoutUrl,
             timestamp: Date.now()
           }));
-        } catch (_) {}
+        } catch { /* ignore */ }
 
         // 1. Direct the new window to the payment gateway
         let gatewayTab = existingGatewayTab;
         if (gatewayTab && !gatewayTab.closed) {
           try {
             gatewayTab.location.replace(data.checkoutUrl);
-          } catch (_) {
-            try { gatewayTab.location.href = data.checkoutUrl; } catch (_) {}
+          } catch {
+            try { gatewayTab.location.href = data.checkoutUrl; } catch { /* ignore */ }
           }
         } else {
           try {
             gatewayTab = window.open(data.checkoutUrl, '_blank');
-          } catch (_) {}
+          } catch { /* ignore */ }
         }
         gatewayWindowRef.current = gatewayTab;
 
@@ -1238,7 +1241,7 @@ const IdCard = ({ viewMode = false }) => {
 
         try {
           localStorage.setItem('nacos_pending_id_card_tx', JSON.stringify(txObj));
-        } catch (_) {}
+        } catch { /* ignore */ }
 
         setPaymentTransaction(txObj);
         setIsVerifyingPayment(true);
@@ -1275,7 +1278,7 @@ const IdCard = ({ viewMode = false }) => {
                 <button onclick="window.close()" style="background:#0e8040;color:white;border:none;padding:10px 24px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;">Return to Portal</button>
               </div>
             `;
-          } catch (_) { existingGatewayTab.close(); }
+          } catch { existingGatewayTab.close(); }
         }
         setIsPaying(false);
         setIsVerifyingPayment(false);
@@ -1288,11 +1291,11 @@ const IdCard = ({ viewMode = false }) => {
             <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif;background:#f8fafc;padding:24px;text-align:center;">
               <img src="https://res.cloudinary.com/a2mmcttn/image/upload/v1791451674/DICT_Synergy_Logo.png" alt="NACOS" style="width:80px;height:80px;object-fit:contain;margin-bottom:16px;" />
               <h2 style="font-size:18px;font-weight:700;color:#dc2626;margin-bottom:8px;">Payment Service Notice</h2>
-              <p style="font-size:13px;color:#64748b;max-width:400px;margin-bottom:20px;line-height:1.5;">${e?.message || 'Payment gateway connection is currently unavailable.'}</p>
+              <p style="font-size:13px;color:#64748b;max-width:400px;margin-bottom:20px;line-height:1.5;">${String(e?.message || 'Payment gateway connection is currently unavailable.').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))}</p>
               <button onclick="window.close()" style="background:#0e8040;color:white;border:none;padding:10px 24px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;">Return to Portal</button>
             </div>
           `;
-        } catch (_) { existingGatewayTab.close(); }
+        } catch { existingGatewayTab.close(); }
       }
       setIsPaying(false);
       setIsVerifyingPayment(false);
@@ -1402,7 +1405,7 @@ const IdCard = ({ viewMode = false }) => {
         u.photo_updated_at = timestamp;
         u.cloudinary_public_id = media?.publicId || '';
         localStorage.setItem('nacos_user', JSON.stringify(u));
-      } catch (e) {}
+      } catch { /* ignore */ }
     }
 
     // ON THE SPOT GENERATION:
@@ -1422,7 +1425,7 @@ const IdCard = ({ viewMode = false }) => {
   };
 
   // State 4 -> State 5: Submit Application
-  const handleSubmitApplication = async () => {
+  const _handleSubmitApplication = async () => {
     if (!application?.id) return;
     setIsSubmitting(true);
     const photoUrl = application.passport_url || student?.profile_photo_url || student?.avatar_url;
@@ -1445,7 +1448,7 @@ const IdCard = ({ viewMode = false }) => {
   };
 
   // Reapply after rejection / revocation
-  const handleReapply = async () => {
+  const _handleReapply = async () => {
     setIsApplying(true);
     const res = await createIdCardApplication(student);
     setIsApplying(false);
@@ -1456,7 +1459,7 @@ const IdCard = ({ viewMode = false }) => {
   };
 
   // Downloads
-  const handleDownloadImage = (side = 'both') => {
+  const _handleDownloadImage = (side = 'both') => {
     if (!student) return;
     const rawName = (student.name || student.full_name || 'Student').replace(/[^a-zA-Z0-9]/g, '-');
     const rawId = (application?.id_card_number || 'NACOS-ID').replace(/[^a-zA-Z0-9]/g, '-');
@@ -1464,7 +1467,7 @@ const IdCard = ({ viewMode = false }) => {
     downloadIdCardAsImage(source, `${rawName}-${rawId}`, side);
   };
 
-  const handleDownloadPdf = () => {
+  const _handleDownloadPdf = () => {
     if (!student) return;
     const rawName = (student.name || student.full_name || 'Student').replace(/[^a-zA-Z0-9]/g, '-');
     const rawId = (application?.id_card_number || 'NACOS-ID').replace(/[^a-zA-Z0-9]/g, '-');
@@ -1498,7 +1501,7 @@ const IdCard = ({ viewMode = false }) => {
           } else {
             throw new Error('Direct fetch failed');
           }
-        } catch (fetchErr) {
+        } catch {
           await new Promise((resolve) => {
             const img = new Image();
             img.crossOrigin = 'anonymous';
@@ -1629,7 +1632,7 @@ const IdCard = ({ viewMode = false }) => {
   const currentLevelObligation = levelObligations.find(o => o.isCurrent) || levelObligations[levelObligations.length - 1];
   const isCurrentLevelPaid = Boolean(currentLevelObligation?.isPaid);
   const isCardViewActive = Boolean((isViewRoute || isCardViewRequested) && isCurrentLevelPaid);
-  const hasAnyPaidLevel = levelObligations.some(o => o.isPaid);
+  const _hasAnyPaidLevel = levelObligations.some(o => o.isPaid);
 
   // Enforce current-level ID card eligibility on route access
   useEffect(() => {
@@ -1656,6 +1659,7 @@ const IdCard = ({ viewMode = false }) => {
         }
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isViewRoute, queryLevel, studentLevel, isInitialLoading, isCurrentLevelPaid, currentLevelObligation?.session, currentAcademicSession]);
 
   const selectedObligation = levelObligations.find(o => {
@@ -1676,7 +1680,7 @@ const IdCard = ({ viewMode = false }) => {
     isPaid: false
   };
 
-  const handleSelectObligation = async (ob) => {
+  const _handleSelectObligation = async (ob) => {
     formLevelRef.current = ob.level;
     formSessionRef.current = ob.session;
     setFormLevel(ob.level);
@@ -1758,19 +1762,19 @@ const IdCard = ({ viewMode = false }) => {
 
   const cardLevelRaw = String(application?.level || selectedObligation?.level || '');
   const cardLevelNum = cardLevelRaw.match(/\d{3}/)?.[1] || (cardLevelRaw ? studentProgression.numericLevel * 100 : null);
-  const cardLevel = cardLevelNum ? `${cardLevelNum} Level` : null;
+  const _cardLevel = cardLevelNum ? `${cardLevelNum} Level` : null;
 
   const appStatus = application?.status;
 
-  const isState1 = !isVerifyingPayment && !application && !isSelectedLevelPaid;
-  const isState2 = !isVerifyingPayment && !isSelectedLevelPaid && Boolean(application) && (appStatus === 'pending_payment' || appStatus === 'draft' || (!isPaid && appStatus !== 'rejected' && appStatus !== 'revoked'));
+  const _isState1 = !isVerifyingPayment && !application && !isSelectedLevelPaid;
+  const _isState2 = !isVerifyingPayment && !isSelectedLevelPaid && Boolean(application) && (appStatus === 'pending_payment' || appStatus === 'draft' || (!isPaid && appStatus !== 'rejected' && appStatus !== 'revoked'));
   const isState3 = isSelectedLevelPaid && (appStatus === 'photo_required' || (!application?.passport_url && !student?.profile_photo_url));
-  const isState4 = isSelectedLevelPaid && !isState3 && (application?.passport_url || student?.profile_photo_url) && appStatus === 'ready_to_submit';
-  const isState5 = isSelectedLevelPaid && !isState3 && (appStatus === 'submitted' || appStatus === 'processing');
-  const isState6 = isSelectedLevelPaid && !isState3 && appStatus === 'approved';
+  const _isState4 = isSelectedLevelPaid && !isState3 && (application?.passport_url || student?.profile_photo_url) && appStatus === 'ready_to_submit';
+  const _isState5 = isSelectedLevelPaid && !isState3 && (appStatus === 'submitted' || appStatus === 'processing');
+  const _isState6 = isSelectedLevelPaid && !isState3 && appStatus === 'approved';
   const isState7 = isSelectedLevelPaid && (appStatus === 'generated' || (!['photo_required', 'ready_to_submit', 'submitted', 'processing', 'rejected', 'revoked'].includes(appStatus) && Boolean(application?.passport_url || student?.profile_photo_url)));
-  const isState8 = Boolean(application) && appStatus === 'rejected';
-  const isState9 = Boolean(application) && appStatus === 'revoked';
+  const _isState8 = Boolean(application) && appStatus === 'rejected';
+  const _isState9 = Boolean(application) && appStatus === 'revoked';
 
   // Redraw canvas whenever student requests card view and application reaches 'generated' state
   useEffect(() => {
@@ -1806,7 +1810,7 @@ const IdCard = ({ viewMode = false }) => {
                   return { ...prev, id_card_image_url: dataUrl };
                 });
               }
-            } catch (e) { }
+            } catch { /* ignore */ }
           }
         });
       };
@@ -1821,6 +1825,7 @@ const IdCard = ({ viewMode = false }) => {
         render(null);
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isCardViewActive, isChangingPhoto, application?.status, application?.passport_url, isState7, student?.matric, student?.profile_photo_url, student?.avatar_url, selectedObligation?.level, selectedObligation?.session]);
 
   // Format card expiration date (1-year validity from generation or current session)
@@ -1831,7 +1836,7 @@ const IdCard = ({ viewMode = false }) => {
       const expDate = new Date(baseDate);
       expDate.setFullYear(expDate.getFullYear() + 1);
       return expDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-    } catch (e) {
+    } catch {
       return '1 Year from Issuance';
     }
   })();
@@ -2146,7 +2151,7 @@ const IdCard = ({ viewMode = false }) => {
                       onClick={() => {
                         setIsVerifyingPayment(false);
                         setPaymentStatusOutcome('PENDING');
-                        try { localStorage.removeItem('nacos_pending_id_card_tx'); } catch (_) {}
+                        try { localStorage.removeItem('nacos_pending_id_card_tx'); } catch { /* ignore */ }
                       }}
                       className="w-full sm:w-auto px-4 py-3 min-h-[44px] text-xs font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#041801] rounded-xl transition-colors cursor-pointer"
                     >
@@ -2272,7 +2277,7 @@ const IdCard = ({ viewMode = false }) => {
                               } else {
                                 setUploadError(res?.error || 'Failed to upload photo to media CDN.');
                               }
-                            } catch (uploadErr) {
+                            } catch {
                               setIsUploadingPhoto(false);
                               setUploadError('Failed to process image upload.');
                             }

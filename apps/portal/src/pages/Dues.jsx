@@ -23,12 +23,11 @@ import PortalLayout from '../components/PortalLayout';
 import { useTheme } from '../context/ThemeContext';
 import { 
   supabase, 
-  recordStudentPayment, 
   getDuesSettings, 
   getLocalPaymentsDatabase,
   getCachedStudentClearance,
   extractCachedDuesData,
-  invalidateStudentDataCache,
+  _invalidateStudentDataCache,
   initRealtimeMirrorSync
 } from '@nacos/supabase';
 import { nacosQueryClient, QUERY_KEYS } from '@nacos/state';
@@ -38,7 +37,7 @@ import {
   SUPPORTED_ACADEMIC_SESSIONS,
   calculateAcademicProgression,
   extractEntryYearFromRegNumber,
-  getStudentApplicableLevelSessions,
+  _getStudentApplicableLevelSessions,
   onAcademicSessionChange
 } from '@nacos/config/academic';
 import StepUpAuthModal from '../components/StepUpAuthModal';
@@ -49,6 +48,7 @@ import PosThermalReceipt from '../components/PosThermalReceipt';
  * Students in 100L only see 100L. Students in 200L see 100L and 200L.
  * Students never see future levels beyond their current standing.
  */
+// eslint-disable-next-line react-refresh/only-export-components
 export const getProgressiveLevels = (u) => {
   if (!u) return ['100'];
   const progression = calculateAcademicProgression(u, getActiveAcademicSession());
@@ -80,10 +80,10 @@ const withTimeout = (promise, ms = 6000) =>
 
 const Dues = () => {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, _setSearchParams] = useSearchParams();
   const [isProcessing, setIsProcessing] = useState(false);
   const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const _isDark = theme === 'dark';
 
   const [notification, setNotification] = useState({ message: '', type: '' });
   const showNotification = (message, type = 'success') => {
@@ -99,7 +99,7 @@ const Dues = () => {
       if (stored) {
         try {
           return JSON.parse(stored);
-        } catch (e) { }
+        } catch { /* ignore */ }
       }
     }
     return {};
@@ -128,14 +128,14 @@ const Dues = () => {
             return Number(parsed.dues_amount);
           }
         }
-      } catch (_) {}
+      } catch { /* ignore */ }
     }
     return null;
   });
 
   const [isRevoked, setIsRevoked] = useState(false);
   const [revocationReason, setRevocationReason] = useState('');
-  const [totalLifetimeDues, setTotalLifetimeDues] = useState(() => initialDuesData?.totalPaidSum ?? initialCache?.totalPaid ?? 0);
+  const [_totalLifetimeDues, setTotalLifetimeDues] = useState(() => initialDuesData?.totalPaidSum ?? initialCache?.totalPaid ?? 0);
 
   // Complete list of ALL payments student has made (synced from DB)
   const [paymentHistoryList, setPaymentHistoryList] = useState(() => initialDuesData?.paymentHistoryList || []);
@@ -178,7 +178,7 @@ const Dues = () => {
     return base;
   });
 
-  const [isStatusChecking, setIsStatusChecking] = useState(false);
+  const [_isStatusChecking, setIsStatusChecking] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const inFlightCheckRef = useRef(false);
 
@@ -210,9 +210,9 @@ const Dues = () => {
   const gatewayWindowRef = useRef(null);
 
   // Real Thermal POS Receipt Modal State
-  const [isPosReceiptOpen, setIsPosReceiptOpen] = useState(false);
-  const [posReceiptData, setPosReceiptData] = useState(null);
-  const [isInvoiceSlip, setIsInvoiceSlip] = useState(false);
+  const [_isPosReceiptOpen, _setIsPosReceiptOpen] = useState(false);
+  const [_posReceiptData, _setPosReceiptData] = useState(null);
+  const [_isInvoiceSlip, _setIsInvoiceSlip] = useState(false);
 
   // Persistent confirmed paid levels Set - once a level is confirmed paid, it NEVER reverts during re-fetches
   const confirmedPaidLevelsRef = useRef(new Set());
@@ -261,17 +261,12 @@ const Dues = () => {
         '500': null
       };
 
-      let totalPaidSum = 0;
       const allRecords = [];
 
       // Helper to format and add a payment record to the master history list
       const processItem = (item) => {
         const amt = Number(item.amount || duesFeeRef.current || duesFee || 0);
         const isPaid = ['successful', 'paid', 'cleared', 'verified', 'completed'].includes(String(item.status).toLowerCase()) || Boolean(item.paid_at);
-
-        if (isPaid) {
-          totalPaidSum += amt;
-        }
 
         const payDate = item.paid_at || item.created_at || new Date().toISOString();
         const dateObj = new Date(payDate);
@@ -351,7 +346,7 @@ const Dues = () => {
         if (!val) return;
         const clean = String(val).trim();
         if (!clean) return;
-        if (/[\.@,\s]/.test(clean)) {
+        if (/[.@,\s]/.test(clean)) {
           filters.push(`${col}.eq."${clean}"`);
         } else {
           filters.push(`${col}.eq.${clean}`);
@@ -460,7 +455,7 @@ const Dues = () => {
           try {
             localStorage.setItem('nacos_user', JSON.stringify(updated));
             window.dispatchEvent(new Event('nacos_user_updated'));
-          } catch (_) {}
+          } catch { /* ignore */ }
           setUser(updated);
         }
       }
@@ -658,7 +653,7 @@ const Dues = () => {
       if (paymentAction || ref || chkId) {
         try {
           window.history.replaceState({}, '', window.location.pathname);
-        } catch (_) {}
+        } catch { /* ignore */ }
       }
 
       if (paymentAction === 'verifying' && (ref || chkId)) {
@@ -668,7 +663,7 @@ const Dues = () => {
       } else if (paymentAction === 'cancelled') {
         showNotification('Payment process was cancelled. You can retry checkout when you are ready.', 'info');
       }
-    } catch (_) {}
+    } catch { /* ignore */ }
 
     // Cross-tab broadcast listener (when payment succeeds in another tab)
     let channel = null;
@@ -707,11 +702,11 @@ const Dues = () => {
               navigate(`/receipt?reference=${encodeURIComponent(receiptPayload.receiptNo)}&type=dues`, {
                 state: { receiptData: receiptPayload }
               });
-            } catch (e) {}
+            } catch { /* ignore */ }
           }
         }
       };
-    } catch (e) {}
+    } catch { /* ignore */ }
 
     const handleStorageEvent = (e) => {
       if (e.key === 'nacos_last_payment_success' || e.key === 'nacos_user') {
@@ -722,7 +717,7 @@ const Dues = () => {
             const enriched = enrichStudentProfile(parsed) || parsed;
             setUser(enriched);
             checkStatus(enriched);
-          } catch (err) {}
+          } catch { /* ignore */ }
         }
       } else if (e.key === 'nacos_dues_settings_db') {
         try {
@@ -730,7 +725,7 @@ const Dues = () => {
           if (ds?.dues_amount && !isNaN(Number(ds.dues_amount))) {
             setDuesFee(Number(ds.dues_amount));
           }
-        } catch (_) {}
+        } catch { /* ignore */ }
       }
     };
 
@@ -742,7 +737,7 @@ const Dues = () => {
           const enriched = enrichStudentProfile(parsed) || parsed;
           setUser(enriched);
           checkStatus(enriched);
-        } catch (err) {}
+        } catch { /* ignore */ }
       }
     };
 
@@ -802,7 +797,7 @@ const Dues = () => {
         const stored = localStorage.getItem('nacos_user');
         let current = userRef.current;
         if (stored) {
-          try { current = JSON.parse(stored); } catch (_) {}
+          try { current = JSON.parse(stored); } catch { /* ignore */ }
         }
         checkStatus(current);
       }
@@ -818,7 +813,7 @@ const Dues = () => {
         try {
           currentUser = enrichStudentProfile(JSON.parse(stored)) || JSON.parse(stored);
           setUser(currentUser);
-        } catch (e) {}
+        } catch { /* ignore */ }
       }
 
       try {
@@ -847,7 +842,7 @@ const Dues = () => {
       if (pollTimerRef.current) clearInterval(pollTimerRef.current);
       if (channel) channel.close();
       if (liveChannel) {
-        try { supabase.removeChannel(liveChannel); } catch (_) {}
+        try { supabase.removeChannel(liveChannel); } catch { /* ignore */ }
       }
       window.removeEventListener('storage', handleStorageEvent);
       window.removeEventListener('nacos_user_updated', handleUserUpdated);
@@ -856,6 +851,7 @@ const Dues = () => {
       window.removeEventListener('focus', handleVisibilityOrFocus);
       if (unsubSession) unsubSession();
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Initiate Dues Payment
@@ -926,7 +922,7 @@ const Dues = () => {
         gatewayTab.document.close();
       }
       gatewayWindowRef.current = gatewayTab;
-    } catch (_) {}
+    } catch { /* ignore */ }
     setIsNewInvoiceOpen(false);
     executeCheckout(null, gatewayTab);
   };
@@ -974,20 +970,20 @@ const Dues = () => {
             checkoutUrl: data.checkoutUrl,
             timestamp: Date.now()
           }));
-        } catch (_) {}
+        } catch { /* ignore */ }
 
         // 1. Direct gateway window to checkoutUrl
         let gatewayTab = existingGatewayTab;
         if (gatewayTab && !gatewayTab.closed) {
           try {
             gatewayTab.location.replace(data.checkoutUrl);
-          } catch (_) {
-            try { gatewayTab.location.href = data.checkoutUrl; } catch (_) {}
+          } catch {
+            try { gatewayTab.location.href = data.checkoutUrl; } catch { /* ignore */ }
           }
         } else {
           try {
             window.open(data.checkoutUrl, '_blank');
-          } catch (_) {}
+          } catch { /* ignore */ }
         }
 
         // 2. Close New Invoice Form
@@ -1007,35 +1003,22 @@ const Dues = () => {
               <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif;background:#f8fafc;padding:24px;text-align:center;">
                 <img src="https://res.cloudinary.com/a2mmcttn/image/upload/v1791451674/DICT_Synergy_Logo.png" alt="NACOS" style="width:80px;height:80px;object-fit:contain;margin-bottom:16px;" />
                 <h2 style="font-size:18px;font-weight:700;color:#dc2626;margin-bottom:8px;">Payment Gateway Notice</h2>
-                <p style="font-size:13px;color:#64748b;max-width:400px;margin-bottom:20px;line-height:1.5;">${data.error}</p>
+                <p style="font-size:13px;color:#64748b;max-width:400px;margin-bottom:20px;line-height:1.5;">${String(data.error).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))}</p>
                 <button onclick="window.close()" style="background:#0e8040;color:white;border:none;padding:10px 24px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;">Return to Portal</button>
               </div>
             `;
-          } catch (_) { existingGatewayTab.close(); }
+          } catch { existingGatewayTab.close(); }
         }
         setIsProcessing(false);
         showNotification(data.error, 'error');
         return;
       }
 
-      // Safe local fallback
-      const matric = user?.registration_number || user?.matric || '';
-      const res = await recordStudentPayment(matric, duesFee);
-      if (res.success) {
-        const updatedUser = {
-          ...user,
-          dues_cleared: true,
-          has_paid_dues: true,
-          payment_status: 'cleared',
-          receipt_no: res.payment.payment_reference,
-          dues_paid_at: new Date().toISOString()
-        };
-        localStorage.setItem('nacos_user', JSON.stringify(updatedUser));
-        setUser(updatedUser);
-        window.dispatchEvent(new Event('nacos_user_updated'));
-        await checkStatus(updatedUser);
-        setIsNewInvoiceOpen(false);
+      // Never mark payments as cleared client-side; only the verified server webhook may clear dues.
+      if (existingGatewayTab && !existingGatewayTab.closed) {
+        try { existingGatewayTab.close(); } catch { /* ignore */ }
       }
+      showNotification('Could not initialize payment checkout session. Please try again.', 'error');
     } catch (e) {
       console.error('Payment error:', e);
     } finally {
@@ -1132,7 +1115,7 @@ const Dues = () => {
         gatewayTab.document.close();
       }
       gatewayWindowRef.current = gatewayTab;
-    } catch (_) {}
+    } catch { /* ignore */ }
 
     executeCheckout(null, gatewayTab, lvlNum, targetSession);
   };

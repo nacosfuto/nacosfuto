@@ -13,8 +13,8 @@ import {
   fetchLiveElectraData 
 } from '@nacos/supabase/electraService';
 
-export default function ManifestosPage({ onOpenManifesto, onOpenBallot }) {
-  const navigate = useNavigate();
+export default function ManifestosPage({ onOpenManifesto, onOpenBallot: _onOpenBallot }) {
+  const _navigate = useNavigate();
   const [activeElection, setActiveElection] = useState(() => getActiveElection());
   const [allContestants, setAllContestants] = useState(() => getActiveElection() ? getContestants() : []);
   const [posts, setPosts] = useState(() => getActiveElection() ? getElectraPosts() : []);

@@ -60,6 +60,7 @@ export default function PaymentNotificationsMonitor() {
 
   useEffect(() => {
     loadLogs();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter, typeFilter]);
 
   const handleSearchSubmit = (e) => {
@@ -306,7 +307,7 @@ export default function PaymentNotificationsMonitor() {
                 filteredLogs.map((log) => {
                   const isSent = log.status === 'sent';
                   const isFailed = log.status === 'failed';
-                  const isQueued = log.status === 'queued' || log.status === 'processing';
+                  const _isQueued = log.status === 'queued' || log.status === 'processing';
 
                   const formattedDate = log.created_at ? new Date(log.created_at).toLocaleString('en-GB', {
                     day: '2-digit',

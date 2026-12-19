@@ -66,7 +66,7 @@ const ResourcesPage = () => {
 
   // Data States
   const [resources, setResources] = useState([]);
-  const [categories, setCategories] = useState([]);
+  const [_categories, setCategories] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [downloadingId, setDownloadingId] = useState(null);
 
@@ -78,7 +78,7 @@ const ResourcesPage = () => {
       if (stored) {
         try {
           return JSON.parse(stored);
-        } catch (e) {}
+        } catch { /* ignore */ }
       }
     }
     return null;
@@ -111,7 +111,7 @@ const ResourcesPage = () => {
       if (stored) {
         try {
           setUser(JSON.parse(stored));
-        } catch (e) {
+        } catch {
           setUser(storeUser || null);
         }
       } else {
@@ -180,6 +180,7 @@ const ResourcesPage = () => {
     } catch (e) {
       console.warn('Error handling pending download:', e);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, resources]);
 
   // Debounce search query
@@ -372,7 +373,7 @@ const ResourcesPage = () => {
     try {
       const url = await storageService.getPreviewUrl(resource.storage_key);
       setPreviewUrl(url || resource.storage_key);
-    } catch (e) {
+    } catch {
       setPreviewUrl(resource.storage_key);
     } finally {
       setIsLoadingPreview(false);
@@ -422,7 +423,7 @@ const ResourcesPage = () => {
         const urlObj = new URL(window.location.href);
         urlObj.searchParams.set('download', targetResource.id);
         returnUrl = urlObj.toString();
-      } catch (e) {
+      } catch {
         const separator = returnUrl.includes('?') ? '&' : '?';
         returnUrl = `${returnUrl}${separator}download=${encodeURIComponent(targetResource.id)}`;
       }
@@ -446,7 +447,7 @@ const ResourcesPage = () => {
     return `${(bytes / 1024).toFixed(0)} KB`;
   };
 
-  const getResourceIcon = (type, ext) => {
+  const _getResourceIcon = (type, ext) => {
     const clean = (type || ext || '').toLowerCase();
     if (clean.includes('video') || clean.includes('mp4')) {
       return <FiVideo className="text-3xl sm:text-4xl text-[#1d72fe]" />;

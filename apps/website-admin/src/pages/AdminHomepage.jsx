@@ -54,7 +54,7 @@ const AdminHomepage = () => {
             }));
             localStorage.setItem('nacos_homepage_cms_db', JSON.stringify(parsed));
           }
-        } catch (_) {}
+        } catch { /* ignore */ }
       } else {
         // 2. Fallback to website_homepage_content if available
         const { data, error } = await supabase
@@ -70,7 +70,7 @@ const AdminHomepage = () => {
           }));
         }
       }
-    } catch (e) {}
+    } catch { /* ignore */ }
     setLoading(false);
   };
 
@@ -131,7 +131,7 @@ const AdminHomepage = () => {
           announcement_active: payload.announcement_active,
           announcement_link: payload.announcement_link
         });
-      } catch (_) {}
+      } catch { /* ignore */ }
 
       adminToast.success('Homepage content updated & published live!');
       setNotification({ message: 'Homepage content updated successfully!', type: 'success' });

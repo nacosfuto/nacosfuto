@@ -135,6 +135,7 @@ export default function PortalAdminCourses() {
     const handleUpdate = () => loadData();
     window.addEventListener('nacos_courses_updated', handleUpdate);
     return () => window.removeEventListener('nacos_courses_updated', handleUpdate);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const showToast = (text, type = 'success') => {
@@ -148,7 +149,7 @@ export default function PortalAdminCourses() {
     !adminSession.is_super_admin
   );
 
-  const accessibleLevels = useMemo(() => {
+  const _accessibleLevels = useMemo(() => {
     return getAccessibleLevels(adminSession);
   }, [adminSession]);
 
@@ -318,7 +319,7 @@ export default function PortalAdminCourses() {
       showToast(`Course ${deleteConfirmCourse.code} deleted successfully`);
       setDeleteConfirmCourse(null);
       await loadData();
-    } catch (e) {
+    } catch {
       showToast('Failed to delete course', 'error');
     } finally {
       setIsDeleting(false);

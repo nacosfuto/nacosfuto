@@ -7,9 +7,11 @@ This document catalogs every application, portal, authentication boundary, routi
 All 8 frontend applications are built independently via Vite and assembled into `./dist` by `scripts/bundle-dist.js` (no duplicate root `dist/assets/` copying), then routed under `https://nacosfuto.com.ng/` via `vercel.json` HTTP `308` edge redirects and rewrites alongside the unified serverless API at `/api/*` (`api/index.js`).
 
 ### Security & Minimal-Egress Write Path
-- **Admin Dashboard Writes:** `packages/supabase/src/adminDbClient.js` (`createSupabaseAdminWriteProxy`) transparently routes authenticated browser admin writes (`.insert()`, `.update()`, `.upsert()`, `.delete()`) through **`POST /api/admin/db`** using `SUPABASE_SERVICE_ROLE_KEY` on the server, enforcing per-table RBAC (`TABLE_SCOPES`), mandatory filters on update/delete, and forbidding wildcard `select('*')`.
+- **Admin Dashboard Writes:** `packages/supabase/src/adminDbClient.js` (`createSupabaseAdminWriteProxy`) transparently routes authenticated browser admin writes (`.insert()`, `.update()`, `.upsert()`, `.delete()`) through **`POST /api/admin/db`** using `SUPABASE_SERVICE_ROLE_KEY` on the server, enforcing per-table RBAC (`TABLE_SCOPES`), row-level `id_card_settings` namespace isolation (`isAllowedSettingsKey` for `electoral_admin`, `upskill_admin`, `student_portal`, and `main_website`), mandatory filters on update/delete, protected-field guards in `or()` filters, and forbidding wildcard `select('*')`.
+- **Auth Key Separation & OTP Hardening:** `studentAuthApi.js`, `adminAuthApi.js`, and `electraAuthApi.js` strictly require `SESSION_SECRET` in production (never falling back to `SUPABASE_SERVICE_ROLE_KEY`), and student/admin OTP verification uses constant-time comparison against salted SHA-256 hashes only (`OTP_SALT` / `SESSION_SECRET` required in production).
+- **Large File Downloads:** `GET /api/download` redirects files larger than 4 MB to short-lived signed Backblaze B2 URLs (`b2ContentDisposition: attachment`) to stay within Vercel's 4.5 MB serverless response cap.
 - **Reads & Egress:** Public CMS/catalog reads remain cached client-side via `@nacos/state` (TanStack Query) with explicit column selection.
-- **Electra Production Integrity:** In-memory and `id_card_settings` JSON-blob fallbacks in `electraAuthApi.js` are disabled in production (`NODE_ENV === 'production'` or Vercel); normalized PostgreSQL tables are required.
+- **Electra Production Integrity:** In-memory and `id_card_settings` JSON-blob fallbacks in `electraAuthApi.js` are disabled in production (`NODE_ENV === 'production'` or Vercel); normalized PostgreSQL tables are required. `apps/electra-admin` is wrapped in an `ErrorBoundary`, and `apps/upskill-hub` redirects `/admin*` to `/upskill-admin`.
 
 ---
 

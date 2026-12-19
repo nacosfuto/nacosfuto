@@ -27,8 +27,16 @@
     "build:upskill-admin": "npm --prefix apps/upskill-admin run build",
     "build:electra": "npm --prefix apps/electra run build",
     "build:electra-admin": "npm --prefix apps/electra-admin run build",
-    "lint": "npm --prefix apps/website run lint",
-    "test": "node --test tests/security.test.mjs"
+    "lint": "npm run lint:website && npm run lint:website-admin && npm run lint:portal && npm run lint:portal-admin && npm run lint:upskill-hub && npm run lint:upskill-admin && npm run lint:electra && npm run lint:electra-admin",
+    "lint:website": "npm --prefix apps/website run lint",
+    "lint:website-admin": "npm --prefix apps/website-admin run lint",
+    "lint:portal": "npm --prefix apps/portal run lint",
+    "lint:portal-admin": "npm --prefix apps/portal-admin run lint",
+    "lint:upskill-hub": "npm --prefix apps/upskill-hub run lint",
+    "lint:upskill-admin": "npm --prefix apps/upskill-admin run lint",
+    "lint:electra": "npm --prefix apps/electra run lint",
+    "lint:electra-admin": "npm --prefix apps/electra-admin run lint",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "framer-motion": "^12.43.0",

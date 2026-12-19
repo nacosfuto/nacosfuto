@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getCloudinaryAssetUrl } from '@nacos/media';
 import logoDark from '../assets/full-logo-dark.png';
@@ -126,7 +126,7 @@ const Register = () => {
       if (prefillReg) {
         setRegNumber(prefillReg.trim());
       }
-    } catch (_) {}
+    } catch { /* ignore */ }
   }, []);
 
   const getRedirectTarget = () => {
@@ -175,7 +175,7 @@ const Register = () => {
       } else {
         setError(res.error || 'Registration number not found in official departmental records.');
       }
-    } catch (err) {
+    } catch {
       setError('A connection error occurred. Please verify your internet and try again.');
     } finally {
       setIsLoading(false);
@@ -260,7 +260,7 @@ const Register = () => {
       } else {
         setError(res.error || 'The name entered does not match the official departmental records for this registration number.');
       }
-    } catch (err) {
+    } catch {
       setError('Verification service unavailable. Please try again.');
     } finally {
       setIsLoading(false);
@@ -284,7 +284,7 @@ const Register = () => {
       } else {
         setError(res.error || 'Failed to dispatch verification code. Please try again.');
       }
-    } catch (err) {
+    } catch {
       setError('Failed to send verification code. Please try again.');
     } finally {
       setIsLoading(false);
@@ -331,7 +331,7 @@ const Register = () => {
       } else {
         setError(res.error || 'Invalid verification code. Please check and try again.');
       }
-    } catch (err) {
+    } catch {
       setError('Could not verify code. Please try again.');
     } finally {
       setIsLoading(false);
@@ -383,7 +383,7 @@ const Register = () => {
       } else {
         setError(res.error || 'Failed to complete registration. Please try again.');
       }
-    } catch (err) {
+    } catch {
       setError('Failed to set password. Please try again.');
     } finally {
       setIsLoading(false);
@@ -410,7 +410,7 @@ const Register = () => {
       } else {
         setError(res.error?.message || 'Failed to submit recovery request.');
       }
-    } catch (err) {
+    } catch {
       setError('Failed to submit recovery request.');
     } finally {
       setIsLoading(false);

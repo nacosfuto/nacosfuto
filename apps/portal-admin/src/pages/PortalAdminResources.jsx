@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import PortalAdminLayout from '../components/PortalAdminLayout';
 import CourseFoldersManagerModal from '../components/CourseFoldersManagerModal';
 import {
@@ -72,9 +72,9 @@ const PortalAdminResources = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedLevel, setSelectedLevel] = useState('all');
-  const [selectedType, setSelectedType] = useState('all');
+  const [selectedType, _setSelectedType] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
-  const [sortBy, setSortBy] = useState('newest');
+  const [_sortBy, _setSortBy] = useState('newest');
 
   // UI / Modal States
   const [isLoading, setIsLoading] = useState(true);
@@ -117,12 +117,13 @@ const PortalAdminResources = () => {
   // Category Form State
   const [newCatName, setNewCatName] = useState('');
   const [newCatDescription, setNewCatDescription] = useState('');
-  const [newCatIcon, setNewCatIcon] = useState('Folder');
+  const [newCatIcon, _setNewCatIcon] = useState('Folder');
 
   useEffect(() => {
     const session = getPortalAdminSession();
     setAdminSession(session);
     loadAllData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const showNotification = (text, type = 'success') => {
@@ -249,7 +250,7 @@ const PortalAdminResources = () => {
       setUploadProgress(95);
 
       // 2. Create resource metadata in Supabase
-      const { data: newRecord, error: dbError } = await adminCreateResource({
+      const { data: _newRecord, error: dbError } = await adminCreateResource({
         title: uploadFormData.title,
         description: uploadFormData.description,
         categoryId: uploadFormData.categoryId || categories[0]?.id,
@@ -318,7 +319,7 @@ const PortalAdminResources = () => {
       const { error } = await adminUpdateResource(resource.id, { is_active: nextStatus, is_published: nextStatus });
       if (error) throw error;
       showNotification(`Resource ${nextStatus ? 'published' : 'unpublished'} successfully.`);
-    } catch (err) {
+    } catch {
       setResources(prev => prev.map(r => r.id === resource.id ? { ...r, is_active: !nextStatus, is_published: !nextStatus } : r));
       showNotification('Failed to update status.', 'error');
     }
@@ -382,7 +383,7 @@ const PortalAdminResources = () => {
         updatePayload.file_extension = ext;
         updatePayload.mime_type = replacementFile.type || 'application/octet-stream';
 
-        const { data, error } = await adminUpdateResource(selectedResourceForEdit.id, updatePayload);
+        const { data: _data, error } = await adminUpdateResource(selectedResourceForEdit.id, updatePayload);
         if (error) throw new Error(error);
 
         // Delete old B2 object only AFTER successful database update
@@ -390,7 +391,7 @@ const PortalAdminResources = () => {
           await storageService.delete(oldStorageKey).catch(err => console.warn('Old file cleanup notice:', err));
         }
       } else {
-        const { data, error } = await adminUpdateResource(selectedResourceForEdit.id, updatePayload);
+        const { data: _data, error } = await adminUpdateResource(selectedResourceForEdit.id, updatePayload);
         if (error) throw new Error(error);
       }
 
@@ -414,7 +415,7 @@ const PortalAdminResources = () => {
     try {
       const url = await storageService.getPreviewUrl(resource.storage_key);
       setPreviewUrl(url || resource.storage_key);
-    } catch (e) {
+    } catch {
       setPreviewUrl(resource.storage_key);
     } finally {
       setIsLoadingPreview(false);
@@ -427,7 +428,7 @@ const PortalAdminResources = () => {
     if (!newCatName.trim()) return;
 
     try {
-      const { data, error } = await adminCreateCategory({
+      const { data: _data, error } = await adminCreateCategory({
         name: newCatName.trim(),
         description: newCatDescription.trim(),
         icon: newCatIcon

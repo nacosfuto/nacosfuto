@@ -8,7 +8,7 @@ const NacosSection = () => {
     try {
       const cur = getExecutives('current');
       if (Array.isArray(cur) && cur.length > 0) return cur;
-    } catch (_) {
+    } catch {
       // Fallback gracefully to empty array
     }
     return [];
@@ -50,6 +50,7 @@ const NacosSection = () => {
     };
   }, []);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const rawList = executivesList && executivesList.length > 0 ? executivesList : [];
 
   // Carousel Items structure mapping
@@ -101,15 +102,15 @@ const NacosSection = () => {
 
   // Calculate active index based on center proximity
   const activeIndex = Math.round(scrollPosition + (items.length || 1) * 4) % (items.length || 1);
-  const activeItem = items[activeIndex] || items[0];
+  const _activeItem = items[activeIndex] || items[0];
 
   // Next and Prev handlers
-  const handleNext = useCallback(() => {
+  const _handleNext = useCallback(() => {
     const currentTarget = targetPosition.current !== null ? targetPosition.current : scrollPosition;
     targetPosition.current = Math.round(currentTarget + 1);
   }, [scrollPosition]);
 
-  const handlePrev = useCallback(() => {
+  const _handlePrev = useCallback(() => {
     const currentTarget = targetPosition.current !== null ? targetPosition.current : scrollPosition;
     targetPosition.current = Math.round(currentTarget - 1);
   }, [scrollPosition]);

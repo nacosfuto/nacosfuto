@@ -58,7 +58,7 @@ const formatDatabaseStudent = (dbRecord, fallback = {}) => {
   let progression = {};
   try {
     progression = calculateAcademicProgression(rec) || {};
-  } catch (_) {
+  } catch {
     progression = {};
   }
 
@@ -112,7 +112,7 @@ const formatDatabaseStudent = (dbRecord, fallback = {}) => {
   if (rawPhotoAlt && typeof rawPhotoAlt === 'string' && rawPhotoAlt.trim().startsWith('{')) {
     try {
       extraMeta = JSON.parse(rawPhotoAlt);
-    } catch (_) {}
+    } catch { /* ignore */ }
   }
 
   const rawGender = rec.gender || extraMeta.gender || safeFallback.gender || 'M';
@@ -174,7 +174,7 @@ const loadSessionUser = () => {
   if (stored) {
     try {
       return formatDatabaseStudent(JSON.parse(stored));
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
   return null;
 };
@@ -184,7 +184,7 @@ const Profile = () => {
   const [lockedError, setLockedError] = useState(null);
   const [saveSuccess, setSaveSuccess] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [isLoadingDb, setIsLoadingDb] = useState(true);
+  const [_isLoadingDb, setIsLoadingDb] = useState(true);
 
   // Dynamic user state initialized from session or default
   const [user, setUser] = useState(() => {
@@ -274,7 +274,7 @@ const Profile = () => {
       if (stored) {
         try {
           sessionUser = JSON.parse(stored);
-        } catch (e) {}
+        } catch { /* ignore */ }
       }
 
       const identifier = (
@@ -329,7 +329,7 @@ const Profile = () => {
           if (!error && data) {
             authoritativeRecord = data;
           }
-        } catch (err) {}
+        } catch { /* ignore */ }
       }
 
       // 3. Query local students database fallback
@@ -344,7 +344,7 @@ const Profile = () => {
             );
             if (found) authoritativeRecord = found;
           }
-        } catch (err) {}
+        } catch { /* ignore */ }
       }
 
       if (isMounted) {
@@ -355,7 +355,7 @@ const Profile = () => {
           // Synchronize localStorage with the fresh authoritative database record
           try {
             localStorage.setItem('nacos_user', JSON.stringify(resolved));
-          } catch (_) {}
+          } catch { /* ignore */ }
         }
         setIsLoadingDb(false);
       }
@@ -375,7 +375,7 @@ const Profile = () => {
           dbUserRef.current = refreshed;
           try {
             localStorage.setItem('nacos_user', JSON.stringify(refreshed));
-          } catch (_) {}
+          } catch { /* ignore */ }
         }
       }
     });
@@ -478,7 +478,7 @@ const Profile = () => {
       try {
         localStorage.setItem('nacos_user', JSON.stringify(resolved));
         window.dispatchEvent(new Event('nacos_user_updated'));
-      } catch (_) {}
+      } catch { /* ignore */ }
 
       setSaveSuccess('Profile updated successfully! Your personal details have been saved.');
       setTimeout(() => setSaveSuccess(null), 6000);

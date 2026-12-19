@@ -30,12 +30,12 @@ export default function LiveResultsPage() {
   const queryClient = useQueryClient();
   const activeElection = useElectionUIStore((s) => s.activeElection) || getActiveElection();
   const setActiveElection = useElectionUIStore((s) => s.setActiveElection);
-  const lastLivePing = useElectionUIStore((s) => s.lastLivePing);
+  const _lastLivePing = useElectionUIStore((s) => s.lastLivePing);
   const recentUpdates = useElectionUIStore((s) => s.recentUpdates);
   const recordRealtimePing = useElectionUIStore((s) => s.recordRealtimePing);
   const electionId = activeElection?.id || null;
 
-  const [connectionStatus, setConnectionStatus] = useState('connecting'); // 'connected' | 'connecting' | 'disconnected'
+  const [_connectionStatus, setConnectionStatus] = useState('connecting'); // 'connected' | 'connecting' | 'disconnected'
   const lastAuthoritativeTimeRef = useRef(0);
 
   const {
@@ -164,7 +164,7 @@ export default function LiveResultsPage() {
     return () => clearTimeout(timeout);
   }, [recentUpdates]);
 
-  const { totalBallots, resultsByPost, lastUpdated } = resultsData;
+  const { totalBallots, resultsByPost, lastUpdated: _lastUpdated } = resultsData;
 
   return (
     <div className="py-10 site-container bg-[#F8FAFC]">

@@ -16,7 +16,6 @@ import NewsPressPage from './pages/NewsPressPage';
 import { 
   getActiveElection, 
   fetchLiveElectraData, 
-  getVoterBallot 
 } from '@nacos/supabase/electraService';
 import { getAppUrls } from '@nacos/config/urls';
 import { NacosAnimationProvider, PageTransition } from '@nacos/animations';
@@ -71,7 +70,7 @@ export class ElectraErrorBoundary extends React.Component {
                     localStorage.removeItem('nacos_electra_elections_db');
                     localStorage.removeItem('nacos_electra_posts_db');
                     localStorage.removeItem('nacos_electra_contestants_db');
-                  } catch (_) {}
+                  } catch { /* ignore */ }
                   window.location.href = '/electra';
                 }}
                 className="px-5 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
@@ -100,7 +99,7 @@ function ElectraSEOHandler({ election }) {
 
 export default function App() {
   const navigate = useNavigate();
-  const urls = getAppUrls();
+  const _urls = getAppUrls();
   const [election, setElection] = useState(() => getActiveElection());
   const [voter, setVoter] = useState(() => {
     try {
@@ -145,7 +144,7 @@ export default function App() {
     try {
       localStorage.setItem(VOTER_SESSION_KEY, JSON.stringify(voterData));
       if (token) localStorage.setItem(VOTING_TOKEN_KEY, token);
-    } catch (_) {}
+    } catch { /* ignore */ }
   };
 
   const handleDisconnectVoter = () => {
@@ -154,7 +153,7 @@ export default function App() {
     try {
       localStorage.removeItem(VOTER_SESSION_KEY);
       localStorage.removeItem(VOTING_TOKEN_KEY);
-    } catch (_) {}
+    } catch { /* ignore */ }
   };
 
   const handleOpenManifesto = (contestant) => {

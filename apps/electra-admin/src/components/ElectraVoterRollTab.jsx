@@ -67,8 +67,8 @@ export default function ElectraVoterRollTab({
   const [csvFile, setCsvFile] = useState(null);
   const [csvRawText, setCsvRawText] = useState('');
   const [importMode, setImportMode] = useState('add_only');
-  const [customColumnMappings, setCustomColumnMappings] = useState(null);
-  const [showMappingSettings, setShowMappingSettings] = useState(false);
+  const [customColumnMappings, _setCustomColumnMappings] = useState(null);
+  const [_showMappingSettings, _setShowMappingSettings] = useState(false);
   const [importActiveViewTab, setImportActiveViewTab] = useState('valid');
   const [csvValidationResult, setCsvValidationResult] = useState(null);
   const [isImporting, setIsImporting] = useState(false);
@@ -105,6 +105,7 @@ export default function ElectraVoterRollTab({
     return () => {
       window.removeEventListener('nacos_electra_election_updated', handleSync);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedElectionId]);
 
   // Merge students with accreditation state

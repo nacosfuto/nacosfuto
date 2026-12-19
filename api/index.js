@@ -13,6 +13,7 @@
 
 import '../packages/supabase/src/server/loadEnv.js';
 import crypto from 'crypto';
+import { Readable } from 'stream';
 import { supabase } from '../packages/supabase/src/client.js';
 import {
   createPaymentCheckout,
@@ -31,8 +32,10 @@ import {
   dispatchEmail,
   getEmailConfig,
   checkServerEmailRateLimit,
+  checkDistributedRateLimit,
   recordServerEmailRequest
 } from '../packages/supabase/src/server/emailDispatcher.js';
+import { reportServerError } from '../packages/supabase/src/server/errorReporter.js';
 import {
   handleSignupStep1,
   handleSignupStep2,
@@ -86,10 +89,10 @@ async function getB2AuthTokens(forceRefresh = false) {
     return cachedB2Auth;
   }
 
-  const keyId = process.env.B2_KEY_ID || process.env.VITE_B2_KEY_ID || '';
-  const appKey = process.env.B2_APPLICATION_KEY || process.env.VITE_B2_APPLICATION_KEY || '';
-  const bucketId = process.env.B2_BUCKET_ID || process.env.VITE_B2_BUCKET_ID || '';
-  const bucketName = process.env.B2_BUCKET_NAME || process.env.VITE_B2_BUCKET_NAME || 'nacos-resources';
+  const keyId = process.env.B2_KEY_ID || '';
+  const appKey = process.env.B2_APPLICATION_KEY || '';
+  const bucketId = process.env.B2_BUCKET_ID || '';
+  const bucketName = process.env.B2_BUCKET_NAME || 'nacos-resources';
 
   if (!keyId || !appKey || !bucketId) {
     throw new Error('Backblaze B2 credentials are not configured on the server.');
@@ -117,25 +120,45 @@ async function getB2AuthTokens(forceRefresh = false) {
   return cachedB2Auth;
 }
 
-// --- Body Parser Helper ---
-async function parseRequestBody(req) {
+// --- Body Parser Helper (with 2MB payload cap) ---
+const MAX_REQUEST_BODY_BYTES = 2 * 1024 * 1024;
+async function parseRequestBody(req, maxBytes = MAX_REQUEST_BODY_BYTES) {
   if (req.body && typeof req.body === 'object') {
     return req.body;
   }
   if (typeof req.body === 'string') {
+    if (Buffer.byteLength(req.body, 'utf8') > maxBytes) {
+      const err = new Error('Request payload exceeds maximum allowed size.');
+      err.statusCode = 413;
+      throw err;
+    }
     try { return JSON.parse(req.body); } catch (_) { return {}; }
   }
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     let raw = '';
-    req.on('data', chunk => { raw += chunk; });
+    let bytes = 0;
+    let aborted = false;
+    req.on('data', chunk => {
+      if (aborted) return;
+      bytes += Buffer.isBuffer(chunk) ? chunk.length : Buffer.byteLength(String(chunk), 'utf8');
+      if (bytes > maxBytes) {
+        aborted = true;
+        const err = new Error('Request payload exceeds maximum allowed size.');
+        err.statusCode = 413;
+        reject(err);
+        return;
+      }
+      raw += chunk;
+    });
     req.on('end', () => {
+      if (aborted) return;
       try {
         resolve(raw ? JSON.parse(raw) : {});
       } catch (_) {
         resolve({});
       }
     });
-    req.on('error', () => resolve({}));
+    req.on('error', () => { if (!aborted) resolve({}); });
   });
 }
 
@@ -166,14 +189,61 @@ function sanitizeStorageKey(rawKey) {
   return clean;
 }
 
-function extractAdminToken(req, fullUrl, body = null) {
+function extractAdminToken(req, _fullUrl, body = null) {
   const authHeader = req.headers?.authorization || '';
   const bearer = authHeader.replace(/^Bearer\s+/i, '').trim();
   if (bearer) return bearer;
   const cookieHeader = req.headers?.cookie || '';
   const cookieMatch = cookieHeader.match(/(?:^|;\s*)nacos_admin_token=([^;]+)/);
   if (cookieMatch?.[1]) return decodeURIComponent(cookieMatch[1]);
-  return body?.token || fullUrl?.searchParams?.get('token') || fullUrl?.searchParams?.get('adminToken') || '';
+  return body?.token || '';
+}
+
+function hasAdminScope(adminSession, allowedScopes = []) {
+  if (!adminSession) return false;
+  const scope = String(adminSession.scope || '').toLowerCase().trim();
+  const role = String(adminSession.role || '').toLowerCase().trim();
+  if (
+    adminSession.is_super_admin === true ||
+    scope === 'super_admin' ||
+    scope === 'superadmin' ||
+    scope === 'all' ||
+    role === 'super_admin' ||
+    role === 'superadmin'
+  ) {
+    return true;
+  }
+  return allowedScopes.includes(scope) || allowedScopes.includes(role);
+}
+
+function setAdminSessionCookie(res, token) {
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  const secureFlag = isProd ? '; Secure' : '';
+  res.setHeader(
+    'Set-Cookie',
+    `nacos_admin_token=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=3600${secureFlag}`
+  );
+}
+
+function clearAdminSessionCookie(res) {
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  const secureFlag = isProd ? '; Secure' : '';
+  res.setHeader(
+    'Set-Cookie',
+    `nacos_admin_token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secureFlag}`
+  );
+}
+
+function isSafeInlineMimeType(contentType) {
+  const lower = String(contentType || '').toLowerCase().split(';')[0].trim();
+  return (
+    lower === 'application/pdf' ||
+    lower === 'image/png' ||
+    lower === 'image/jpeg' ||
+    lower === 'image/webp' ||
+    lower === 'image/gif' ||
+    lower === 'text/plain'
+  );
 }
 
 function requireAdminSession(req, fullUrl, body = null) {
@@ -217,16 +287,36 @@ export default async function handler(req, res) {
 
   try {
     // =========================================================================
+    // 2B. OPERATIONAL HEALTH & READINESS PROBE (/api/health)
+    // =========================================================================
+    if (route === '/api/health' && method === 'GET') {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      const hasSessionSecret = Boolean(process.env.SESSION_SECRET);
+      const hasSupabase = Boolean(supabase);
+      const healthy = hasSupabase && (process.env.NODE_ENV !== 'production' || hasSessionSecret);
+      return res.status(healthy ? 200 : 503).json({
+        status: healthy ? 'ok' : 'degraded',
+        service: 'nacosfuto-api',
+        timestamp: new Date().toISOString(),
+        checks: {
+          supabase: hasSupabase ? 'configured' : 'missing',
+          sessionSecret: hasSessionSecret ? 'configured' : 'missing'
+        }
+      });
+    }
+
+    // =========================================================================
     // 3. BACHS UNIVERSAL PAYMENTS ENGINE (ID Card, Departmental Dues, Custom)
     // =========================================================================
 
     // Dues Checkout
     if (route === '/api/payments/dues/create-checkout' && method === 'POST') {
       const body = await parseRequestBody(req);
-      const origin = body.returnBaseUrl || req.headers.origin || `http://${req.headers.host || 'localhost:5174'}`;
+      const rawOrigin = body.returnBaseUrl || req.headers.origin || '';
+      const safeOrigin = isAllowedOrigin(rawOrigin) ? rawOrigin : `https://${req.headers.host || 'nacosfuto.com.ng'}`;
       const result = await createDuesCheckout({
         student: body.student,
-        returnBaseUrl: origin,
+        returnBaseUrl: safeOrigin,
         academicSession: body.academicSession,
         level: body.level
       });
@@ -236,10 +326,11 @@ export default async function handler(req, res) {
     // ID Card Checkout
     if (route === '/api/payments/id-card/create-checkout' && method === 'POST') {
       const body = await parseRequestBody(req);
-      const origin = body.returnBaseUrl || req.headers.origin || `http://${req.headers.host || 'localhost:5174'}`;
+      const rawOrigin = body.returnBaseUrl || req.headers.origin || '';
+      const safeOrigin = isAllowedOrigin(rawOrigin) ? rawOrigin : `https://${req.headers.host || 'nacosfuto.com.ng'}`;
       const result = await createIdCardCheckout({
         student: body.student,
-        returnBaseUrl: origin,
+        returnBaseUrl: safeOrigin,
         academicSession: body.academicSession,
         level: body.level
       });
@@ -345,6 +436,9 @@ export default async function handler(req, res) {
         if (!adminSession) {
           return res.status(401).json({ error: 'Unauthorized: Administrator authentication required to update fees.' });
         }
+        if (!hasAdminScope(adminSession, ['student_portal', 'portal', 'portal_admin'])) {
+          return res.status(403).json({ error: 'Forbidden: Portal Admin or Super Admin privileges required to update fees.' });
+        }
         const key = String(body.feeKey || '').trim().toLowerCase();
         const num = Number(body.amount);
         const ALLOWED_FEE_KEYS = new Set(['default', 'id_card', 'idcard', 'dues', 'departmental_dues']);
@@ -385,8 +479,11 @@ export default async function handler(req, res) {
     if (isBachsWebhookRoute) {
       // 1. Challenge query parameter echo (for automated webhook registration)
       if (fullUrl.searchParams.has('challenge') || fullUrl.searchParams.has('hub.challenge')) {
-        const challenge = fullUrl.searchParams.get('challenge') || fullUrl.searchParams.get('hub.challenge');
-        return res.status(200).send(challenge);
+        const rawChallenge = String(fullUrl.searchParams.get('challenge') || fullUrl.searchParams.get('hub.challenge') || '');
+        const safeChallenge = rawChallenge.replace(/[^a-zA-Z0-9._:-]/g, '').slice(0, 256);
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        return res.status(200).send(safeChallenge);
       }
 
       // 2. Health check / Reachability probe (GET / HEAD / OPTIONS)
@@ -426,7 +523,10 @@ export default async function handler(req, res) {
 
         // Support challenge in POST body
         if (payload.challenge || payload['hub.challenge']) {
-          return res.status(200).send(payload.challenge || payload['hub.challenge']);
+          const safeChallenge = String(payload.challenge || payload['hub.challenge'] || '').replace(/[^a-zA-Z0-9._:-]/g, '').slice(0, 256);
+          res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+          res.setHeader('X-Content-Type-Options', 'nosniff');
+          return res.status(200).send(safeChallenge);
         }
 
         const eventType = String(payload.event_type || payload.type || payload.event || '').toLowerCase();
@@ -510,6 +610,9 @@ export default async function handler(req, res) {
       if (!adminSession) {
         return res.status(401).json({ error: 'Unauthorized: Administrator session required to request storage tokens.' });
       }
+      if (!hasAdminScope(adminSession, ['student_portal', 'portal', 'portal_admin', 'upskill_admin', 'upskill'])) {
+        return res.status(403).json({ error: 'Forbidden: Portal or Upskill Admin privileges required.' });
+      }
       const auth = await getB2AuthTokens();
       const requestedPrefix = sanitizeStorageKey(fullUrl.searchParams.get('prefix') || '');
       if (!requestedPrefix) {
@@ -544,14 +647,44 @@ export default async function handler(req, res) {
       if (!b2Res.ok) return res.status(b2Res.status).json({ error: `Storage provider status ${b2Res.status}` });
 
       const contentType = b2Res.headers.get('content-type') || 'application/octet-stream';
-      const contentLength = b2Res.headers.get('content-length');
+      const contentLength = Number(b2Res.headers.get('content-length') || 0);
       const safeName = String(fileName).replace(/[^a-zA-Z0-9._-]/g, '_');
 
+      // Avoid Vercel serverless 4.5MB response payload limit by redirecting large files to signed B2 URL
+      if (contentLength > 4 * 1024 * 1024) {
+        const dlRes = await fetch(`${auth.apiUrl}/b2api/v3/b2_get_download_authorization`, {
+          method: 'POST',
+          headers: { Authorization: auth.authorizationToken, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            bucketId: auth.bucketId,
+            fileNamePrefix: cleanKey,
+            validDurationInSeconds: 300,
+            b2ContentDisposition: `attachment; filename="${safeName}"`
+          })
+        });
+        const dlData = await dlRes.json().catch(() => ({}));
+        if (dlRes.ok && dlData.authorizationToken) {
+          return res.redirect(302, `${b2FileUrl}?Authorization=${encodeURIComponent(dlData.authorizationToken)}`);
+        }
+      }
+
       res.setHeader('Content-Type', contentType);
-      if (contentLength) res.setHeader('Content-Length', contentLength);
+      if (contentLength > 0) res.setHeader('Content-Length', String(contentLength));
       res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
       res.setHeader('Cache-Control', 'private, max-age=300');
 
+      // Stream response directly to avoid buffering full files in serverless memory
+      if (b2Res.body && typeof Readable.fromWeb === 'function') {
+        const nodeStream = Readable.fromWeb(b2Res.body);
+        nodeStream.on('error', () => {
+          if (!res.headersSent) {
+            res.status(502).json({ error: 'Stream interrupted while downloading file.' });
+          } else {
+            res.end();
+          }
+        });
+        return nodeStream.pipe(res);
+      }
       const arrayBuffer = await b2Res.arrayBuffer();
       return res.send(Buffer.from(arrayBuffer));
     }
@@ -570,13 +703,39 @@ export default async function handler(req, res) {
       if (!b2Res.ok) return res.status(b2Res.status).json({ error: `Storage provider status ${b2Res.status}` });
 
       const contentType = b2Res.headers.get('content-type') || 'application/pdf';
-      const contentLength = b2Res.headers.get('content-length');
+      const contentLength = Number(b2Res.headers.get('content-length') || 0);
+      const safeInline = isSafeInlineMimeType(contentType);
 
-      res.setHeader('Content-Type', contentType);
-      if (contentLength) res.setHeader('Content-Length', contentLength);
-      res.setHeader('Content-Disposition', 'inline');
+      if (contentLength > 4 * 1024 * 1024) {
+        const dlRes = await fetch(`${auth.apiUrl}/b2api/v3/b2_get_download_authorization`, {
+          method: 'POST',
+          headers: { Authorization: auth.authorizationToken, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bucketId: auth.bucketId, fileNamePrefix: cleanKey, validDurationInSeconds: 300 })
+        });
+        const dlData = await dlRes.json().catch(() => ({}));
+        if (dlRes.ok && dlData.authorizationToken) {
+          return res.redirect(302, `${b2FileUrl}?Authorization=${encodeURIComponent(dlData.authorizationToken)}`);
+        }
+      }
+
+      res.setHeader('Content-Type', safeInline ? contentType : 'application/octet-stream');
+      if (contentLength > 0) res.setHeader('Content-Length', String(contentLength));
+      res.setHeader('Content-Disposition', safeInline ? 'inline' : 'attachment');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Cache-Control', 'private, max-age=300');
 
+      // Stream response directly to avoid buffering full files in serverless memory
+      if (b2Res.body && typeof Readable.fromWeb === 'function') {
+        const nodeStream = Readable.fromWeb(b2Res.body);
+        nodeStream.on('error', () => {
+          if (!res.headersSent) {
+            res.status(502).json({ error: 'Stream interrupted while previewing file.' });
+          } else {
+            res.end();
+          }
+        });
+        return nodeStream.pipe(res);
+      }
       const arrayBuffer = await b2Res.arrayBuffer();
       return res.send(Buffer.from(arrayBuffer));
     }
@@ -587,6 +746,9 @@ export default async function handler(req, res) {
       const adminSession = requireAdminSession(req, fullUrl, body);
       if (!adminSession) {
         return res.status(401).json({ error: 'Unauthorized: Administrator session required for storage mutations.' });
+      }
+      if (!hasAdminScope(adminSession, ['student_portal', 'portal', 'portal_admin', 'upskill_admin', 'upskill'])) {
+        return res.status(403).json({ error: 'Forbidden: Portal or Upskill Admin privileges required for storage mutations.' });
       }
       const { action } = body;
       const storageKey = body.storageKey ? sanitizeStorageKey(body.storageKey) : null;
@@ -709,6 +871,9 @@ export default async function handler(req, res) {
       if (!adminSession) {
         return res.status(401).json({ error: 'Unauthorized: Administrator session required to delete storage objects.' });
       }
+      if (!hasAdminScope(adminSession, ['student_portal', 'portal', 'portal_admin', 'upskill_admin', 'upskill'])) {
+        return res.status(403).json({ error: 'Forbidden: Portal or Upskill Admin privileges required to delete storage objects.' });
+      }
       const cleanKey = sanitizeStorageKey(body.storageKey);
       if (!cleanKey) return res.status(400).json({ error: 'Invalid or missing storageKey' });
       const auth = await getB2AuthTokens();
@@ -748,6 +913,13 @@ export default async function handler(req, res) {
 
     if (route === '/api/email/health' && method === 'GET') {
       const config = getEmailConfig();
+      const adminSession = requireAdminSession(req, fullUrl);
+      if (!adminSession) {
+        return res.status(200).json({
+          status: 'healthy',
+          ready: config.resend.isConfigured
+        });
+      }
       return res.status(200).json({
         status: 'healthy',
         provider: config.activeProvider,
@@ -765,11 +937,14 @@ export default async function handler(req, res) {
       if (!adminSession) {
         return res.status(401).json({ success: false, error: 'Unauthorized: Administrator session required to send emails via this endpoint.' });
       }
+      if (!hasAdminScope(adminSession, ['student_portal', 'portal', 'portal_admin', 'main_website', 'website', 'cms'])) {
+        return res.status(403).json({ success: false, error: 'Forbidden: Insufficient admin scope to send emails.' });
+      }
       const recipient = body.to || (Array.isArray(body.to) ? body.to[0] : '');
       const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
 
-      // 1. Abuse prevention: rate limiting per recipient & IP
-      const rateLimitCheck = checkServerEmailRateLimit({ email: recipient, ip: clientIp });
+      // 1. Abuse prevention: distributed rate limiting per recipient & IP (with in-memory fallback)
+      const rateLimitCheck = await checkDistributedRateLimit({ email: recipient, ip: clientIp, supabaseClient: supabase });
       if (!rateLimitCheck.allowed) {
         return res.status(429).json({
           success: false,
@@ -781,8 +956,10 @@ export default async function handler(req, res) {
       // 2. Dispatch email via Resend production layer
       const result = await dispatchEmail(body);
 
-      // 3. Record rate limit tracker on send attempt
-      recordServerEmailRequest({ email: recipient, ip: clientIp });
+      // 3. Record rate limit tracker on send attempt (for in-memory fallback)
+      if (rateLimitCheck.source !== 'distributed') {
+        recordServerEmailRequest({ email: recipient, ip: clientIp });
+      }
 
       if (result.success) {
         return res.status(200).json(result);
@@ -800,11 +977,14 @@ export default async function handler(req, res) {
       try {
         const body = await parseRequestBody(req);
         const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
-        const rateCheck = checkServerEmailRateLimit({ email: body.leadEmail || '', ip: clientIp });
+        const rateCheck = await checkDistributedRateLimit({ email: body.leadEmail || '', ip: clientIp, supabaseClient: supabase });
         if (!rateCheck.allowed) {
           return res.status(429).json({ success: false, error: rateCheck.error || 'Too many submissions. Please wait before retrying.' });
         }
-        const recipient = 'ict.nacosfuto@gmail.com';
+        if (rateCheck.source !== 'distributed') {
+          recordServerEmailRequest({ email: body.leadEmail || '', ip: clientIp });
+        }
+        const recipient = process.env.HACKATHON_NOTIFICATION_EMAIL || 'ict.nacosfuto@gmail.com';
         const safeHackathonPayload = {
           teamName: String(body.teamName || '').slice(0, 120),
           leadName: String(body.leadName || '').slice(0, 120),
@@ -845,7 +1025,8 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true, message: 'Registration submitted successfully', emailResult });
       } catch (err) {
         console.error('[Hackathon Registration Email Error]:', err);
-        return res.status(500).json({ success: false, error: err.message });
+        const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+        return res.status(500).json({ success: false, error: isProd ? 'Unable to submit registration right now.' : err.message });
       }
     }
 
@@ -864,7 +1045,8 @@ export default async function handler(req, res) {
         }
       } catch (err) {
         console.error('[Hackathon Verify Student Error]:', err);
-        return res.status(500).json({ success: false, error: err.message });
+        const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+        return res.status(500).json({ success: false, error: isProd ? 'Unable to verify student eligibility right now.' : err.message });
       }
     }
 
@@ -876,23 +1058,27 @@ export default async function handler(req, res) {
       try {
         const body = await parseRequestBody(req);
         const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
-        const name = body.name || body.fullName || 'Website Visitor';
-        const email = body.email || '';
-        const phone = body.phone || '';
-        const subject = body.subject || 'Website General Enquiry';
-        const message = body.message || '';
+        const name = String(body.name || body.fullName || 'Website Visitor').slice(0, 120);
+        const email = String(body.email || '').trim().slice(0, 200);
+        const phone = String(body.phone || '').slice(0, 40);
+        const subject = String(body.subject || 'Website General Enquiry').slice(0, 200);
+        const message = String(body.message || '').slice(0, 4000);
 
         if (!email || !message) {
           return res.status(400).json({ success: false, error: 'Email and message are required fields' });
         }
 
-        const rateCheck = checkServerEmailRateLimit({ email, ip: clientIp });
+        const rateCheck = await checkDistributedRateLimit({ email, ip: clientIp, supabaseClient: supabase });
         if (!rateCheck.allowed) {
           return res.status(429).json({ success: false, error: rateCheck.error || 'Too many enquiries. Please wait before retrying.' });
         }
+        if (rateCheck.source !== 'distributed') {
+          recordServerEmailRequest({ email, ip: clientIp });
+        }
 
+        const contactRecipient = process.env.CONTACT_NOTIFICATION_EMAIL || 'nacosfuto.org.ng@gmail.com';
         const emailResult = await dispatchEmail({
-          to: 'nacosfuto.org.ng@gmail.com',
+          to: contactRecipient,
           subject: `New Website Enquiry: ${subject}`,
           replyTo: email,
           type: 'contact_enquiry',
@@ -909,7 +1095,8 @@ export default async function handler(req, res) {
         });
       } catch (contactErr) {
         console.error('[Contact Form Email Error]:', contactErr);
-        return res.status(500).json({ success: false, error: contactErr.message || 'Failed to send enquiry' });
+        const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+        return res.status(500).json({ success: false, error: isProd ? 'Failed to send enquiry.' : (contactErr.message || 'Failed to send enquiry') });
       }
     }
 
@@ -1067,6 +1254,9 @@ export default async function handler(req, res) {
         if (!adminSession) {
           return res.status(401).json({ error: 'Unauthorized: Administrator session required to sign Cloudinary uploads.' });
         }
+        if (!hasAdminScope(adminSession, ['main_website', 'website', 'cms', 'student_portal', 'portal', 'portal_admin', 'upskill_admin', 'upskill', 'electoral_admin', 'electra_admin'])) {
+          return res.status(403).json({ error: 'Forbidden: Insufficient admin scope to sign Cloudinary uploads.' });
+        }
         const cloudName = process.env.CLOUDINARY_CLOUD_NAME || process.env.VITE_CLOUDINARY_CLOUD_NAME || '';
         const apiKey = process.env.CLOUDINARY_API_KEY || '';
         const apiSecret = process.env.CLOUDINARY_API_SECRET || '';
@@ -1105,9 +1295,12 @@ export default async function handler(req, res) {
       if (!adminSession) {
         return res.status(401).json({ error: 'Unauthorized: Administrator session required to delete media assets.' });
       }
+      if (!hasAdminScope(adminSession, ['main_website', 'website', 'cms', 'student_portal', 'portal', 'portal_admin', 'upskill_admin', 'upskill', 'electoral_admin', 'electra_admin'])) {
+        return res.status(403).json({ error: 'Forbidden: Insufficient admin scope to delete media assets.' });
+      }
       const publicId = String(data.public_id || data.publicId || '').trim();
-      if (!publicId) {
-        return res.status(400).json({ error: 'Missing public_id' });
+      if (!publicId || publicId.includes('..') || publicId.includes('\\') || publicId.startsWith('/')) {
+        return res.status(400).json({ error: 'Invalid or missing public_id' });
       }
       const cloudName = process.env.CLOUDINARY_CLOUD_NAME || process.env.VITE_CLOUDINARY_CLOUD_NAME || '';
       const apiKey = process.env.CLOUDINARY_API_KEY || '';
@@ -1136,6 +1329,9 @@ export default async function handler(req, res) {
       const adminSession = requireAdminSession(req, fullUrl);
       if (!adminSession) {
         return res.status(401).json({ success: false, error: 'Unauthorized: Administrator session required for AI curriculum generation.' });
+      }
+      if (!hasAdminScope(adminSession, ['upskill_admin', 'upskill', 'student_portal', 'portal', 'portal_admin'])) {
+        return res.status(403).json({ success: false, error: 'Forbidden: Upskill or Portal Admin privileges required.' });
       }
       const apiKey = process.env.GEMINI_API_KEY || '';
       if (!apiKey) {
@@ -1225,14 +1421,15 @@ export default async function handler(req, res) {
         const body = await parseRequestBody(req);
         const result = await handleAdminLogin(body);
         if (result.success && result.token) {
-          const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
-          const secureFlag = isProd ? '; Secure' : '';
-          res.setHeader(
-            'Set-Cookie',
-            `nacos_admin_token=${encodeURIComponent(result.token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=3600${secureFlag}`
-          );
+          setAdminSessionCookie(res, result.token);
         }
         return res.status(result.success ? 200 : 401).json(result);
+      }
+
+      // 9a-2. Admin Logout (Clears HttpOnly Session Cookie)
+      if (route === '/api/admin/auth/logout' && method === 'POST') {
+        clearAdminSessionCookie(res);
+        return res.status(200).json({ success: true });
       }
 
       // 9b. Verify Admin Session (checks 1-hour expiration & live database status)
@@ -1270,12 +1467,15 @@ export default async function handler(req, res) {
       if (route === '/api/admin/auth/verify-otp' && method === 'POST') {
         const body = await parseRequestBody(req);
         const result = await handleAdminVerifyAccessOtp(body);
+        if (result.success && result.token) {
+          setAdminSessionCookie(res, result.token);
+        }
         return res.status(result.success ? 200 : 400).json(result);
       }
 
       // 9e. Get All Admin Users (Super Admin Only)
       if (route === '/api/admin/users' && method === 'GET') {
-        const token = bearerToken || fullUrl.searchParams.get('token');
+        const token = extractAdminToken(req, fullUrl);
         const requesterEmail = fullUrl.searchParams.get('requesterEmail') || fullUrl.searchParams.get('email');
         const result = await handleGetAdminUsers({ token, requesterEmail });
         return res.status(result.success ? 200 : 403).json(result);
@@ -1284,7 +1484,7 @@ export default async function handler(req, res) {
       // 9f. Create New Administrator (Super Admin Only - dispatches welcome email)
       if ((route === '/api/admin/users' || route === '/api/admin/users/create') && method === 'POST') {
         const body = await parseRequestBody(req);
-        const token = bearerToken || body.token;
+        const token = extractAdminToken(req, fullUrl, body);
         const requesterEmail = body.requesterEmail || body.requester_email;
         const originUrl = req.headers.origin || `http://${req.headers.host || 'localhost:5173'}`;
         const result = await handleCreateAdminUser({
@@ -1306,7 +1506,7 @@ export default async function handler(req, res) {
       // 9g. Suspend or Reactivate Administrator (Super Admin Only)
       if (route === '/api/admin/users/status' && method === 'POST') {
         const body = await parseRequestBody(req);
-        const token = bearerToken || body.token;
+        const token = extractAdminToken(req, fullUrl, body);
         const requesterEmail = body.requesterEmail || body.requester_email;
         const result = await handleUpdateAdminStatus({
           token,
@@ -1320,7 +1520,7 @@ export default async function handler(req, res) {
       // 9g-2. Update Administrator Permissions & Scopes (Super Admin Only)
       if (route === '/api/admin/users/permissions' && method === 'POST') {
         const body = await parseRequestBody(req);
-        const token = bearerToken || body.token;
+        const token = extractAdminToken(req, fullUrl, body);
         const requesterEmail = body.requesterEmail || body.requester_email;
         const result = await handleUpdateAdminPermissions({
           token,
@@ -1337,7 +1537,7 @@ export default async function handler(req, res) {
       // 9h. Delete Administrator (Super Admin Only - with safeguards)
       if (route === '/api/admin/users/delete' && (method === 'POST' || method === 'DELETE')) {
         const body = await parseRequestBody(req);
-        const token = bearerToken || body.token || fullUrl.searchParams.get('token');
+        const token = extractAdminToken(req, fullUrl, body);
         const requesterEmail = body.requesterEmail || body.requester_email || fullUrl.searchParams.get('requesterEmail');
         const adminId = body.adminId || body.admin_id || fullUrl.searchParams.get('adminId');
         const result = await handleDeleteAdminUser({ token, requesterEmail, adminId });
@@ -1412,7 +1612,7 @@ export default async function handler(req, res) {
         verified_students: ['student_portal', 'portal'],
         profiles: ['student_portal', 'portal'],
         id_card_applications: ['student_portal', 'portal'],
-        id_card_settings: ['student_portal', 'portal', 'main_website', 'website', 'cms'],
+        id_card_settings: ['student_portal', 'portal', 'portal_admin', 'main_website', 'website', 'cms', 'electoral_admin', 'electra_admin', 'electra', 'upskill_admin', 'upskill'],
         results: ['student_portal', 'portal'],
         student_results: ['student_portal', 'portal'],
         departmental_dues: ['student_portal', 'portal'],
@@ -1442,6 +1642,94 @@ export default async function handler(req, res) {
       const allowedScopes = TABLE_SCOPES[table];
       if (!isSuper && !allowedScopes.includes(adminScope) && !allowedScopes.includes(adminRole)) {
         return res.status(403).json({ success: false, error: `Forbidden: scope '${adminScope || adminRole}' cannot access '${table}'.` });
+      }
+
+      // Make audit tables strictly append-only (no update/delete; read restricted to super_admin)
+      if (table === 'admin_audit_logs' || table === 'audit_logs') {
+        if (action === 'update' || action === 'upsert' || action === 'delete') {
+          return res.status(403).json({ success: false, error: 'Forbidden: Audit logs are append-only and cannot be modified or deleted.' });
+        }
+        if (action === 'select' && !isSuper) {
+          return res.status(403).json({ success: false, error: 'Forbidden: Super Admin privileges required to read audit logs.' });
+        }
+      }
+
+      // Enforce row-level namespace isolation on the shared id_card_settings table for non-super-admins
+      if (table === 'id_card_settings' && !isSuper) {
+        const isAllowedSettingsKey = (rawId) => {
+          const id = String(rawId || '').trim().toLowerCase();
+          if (!id) return false;
+          if (['electoral_admin', 'electra_admin', 'electra'].includes(adminScope) || ['electoral_admin', 'electra_admin'].includes(adminRole)) {
+            return id.startsWith('store_electra_');
+          }
+          if (['upskill_admin', 'upskill'].includes(adminScope) || ['upskill_admin', 'upskill'].includes(adminRole)) {
+            return id.startsWith('store_upskill_') || id.startsWith('upskill_');
+          }
+          if (['student_portal', 'portal', 'portal_admin'].includes(adminScope) || ['student_portal', 'portal_admin'].includes(adminRole)) {
+            return !id.startsWith('store_electra_') && !id.startsWith('store_upskill_');
+          }
+          if (['main_website', 'website', 'cms'].includes(adminScope) || ['main_website', 'website', 'cms'].includes(adminRole)) {
+            const cmsAllowed = new Set([
+              'store_homepage_content',
+              'store_homepage_cms',
+              'store_hero_slides',
+              'store_events',
+              'store_yellow_pages',
+              'store_campus_clubs',
+              'store_administration',
+              'store_course_folders',
+              'store_nacos_executives',
+              'store_executives',
+              'store_executives_settings',
+              'store_gallery',
+              'store_news',
+              'store_notices',
+              'store_spiritual_life',
+              'store_alumni'
+            ]);
+            return cmsAllowed.has(id);
+          }
+          return false;
+        };
+
+        if (action === 'insert' || action === 'upsert') {
+          const rows = Array.isArray(payload) ? payload : (payload ? [payload] : []);
+          if (rows.length === 0 || rows.some(r => !isAllowedSettingsKey(r?.id))) {
+            return res.status(403).json({ success: false, error: `Forbidden: scope '${adminScope || adminRole}' cannot write requested id_card_settings row key(s).` });
+          }
+        } else if (action === 'update' || action === 'delete' || action === 'select') {
+          const idFilterValues = [];
+          for (const f of (Array.isArray(filters) ? filters : [])) {
+            if (f?.column === 'id') {
+              if (f.op === 'in' && Array.isArray(f.value)) idFilterValues.push(...f.value);
+              else if (f.op === 'eq' || !f.op) idFilterValues.push(f.value);
+            }
+          }
+          for (const step of (Array.isArray(ops) ? ops : [])) {
+            if (step?.op === 'eq' && step.args?.[0] === 'id') idFilterValues.push(step.args[1]);
+            else if (step?.op === 'in' && step.args?.[0] === 'id' && Array.isArray(step.args[1])) idFilterValues.push(...step.args[1]);
+          }
+          if (idFilterValues.length === 0 || idFilterValues.some(v => !isAllowedSettingsKey(v))) {
+            return res.status(403).json({ success: false, error: `Forbidden: scope '${adminScope || adminRole}' must target its own authorized id_card_settings key(s).` });
+          }
+        }
+      }
+
+      // Block overwriting credential/privilege fields through the generic DB proxy
+      const FORBIDDEN_WRITE_FIELDS = new Set(['password_hash', 'password_salt', 'salt', 'is_super_admin']);
+      const checkPayloadFields = (obj) => {
+        if (!obj || typeof obj !== 'object') return false;
+        const rows = Array.isArray(obj) ? obj : [obj];
+        for (const r of rows) {
+          if (!r || typeof r !== 'object') continue;
+          for (const k of Object.keys(r)) {
+            if (FORBIDDEN_WRITE_FIELDS.has(k.toLowerCase())) return true;
+          }
+        }
+        return false;
+      };
+      if ((action === 'insert' || action === 'update' || action === 'upsert') && checkPayloadFields(payload)) {
+        return res.status(403).json({ success: false, error: 'Forbidden: Protected credential or privilege fields cannot be written via /api/admin/db.' });
       }
 
       // Enforce zero wildcard select('*') and bounded egress
@@ -1515,6 +1803,20 @@ export default async function handler(req, res) {
               return res.status(400).json({ success: false, error: 'Wildcard *, embedding, and password_hash are forbidden in select().' });
             }
             query = query.select(...args);
+          } else if (step.op === 'limit') {
+            const requestedLimit = Math.min(Math.max(Number(args[0]) || 50, 1), 200);
+            query = query.limit(requestedLimit);
+          } else if (step.op === 'range') {
+            const from = Math.max(Number(args[0]) || 0, 0);
+            const to = Math.min(Math.max(Number(args[1]) || from + 49, from), from + 199);
+            query = query.range(from, to);
+          } else if (step.op === 'or') {
+            const expr = String(args[0] || '');
+            if (/password_hash|password_salt|is_super_admin/i.test(expr)) {
+              return res.status(400).json({ success: false, error: 'Protected fields are forbidden in or() filters.' });
+            }
+            query = query.or(...args);
+            appliedFilters++;
           } else {
             query = query[step.op](...args);
             if (FILTER_OPS.has(step.op)) appliedFilters++;
@@ -1531,7 +1833,8 @@ export default async function handler(req, res) {
 
       const { data, error, count } = await query;
       if (error) {
-        return res.status(400).json({ success: false, error: error.message, code: error.code });
+        const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+        return res.status(400).json({ success: false, error: isProd ? 'Database operation failed.' : error.message, code: error.code });
       }
       return res.status(200).json({ success: true, data: data ?? null, count: count ?? null });
     }
@@ -1546,6 +1849,9 @@ export default async function handler(req, res) {
 
       if (!session) {
         return res.status(401).json({ error: 'Unauthorized: Admin authentication token required' });
+      }
+      if (!hasAdminScope(session, ['student_portal', 'portal', 'portal_admin'])) {
+        return res.status(403).json({ error: 'Forbidden: Portal Admin or Super Admin privileges required to access payment notifications.' });
       }
 
       if (route === '/api/admin/payment-notifications' && method === 'GET') {
@@ -1574,7 +1880,10 @@ export default async function handler(req, res) {
     // Default 404 for unmapped API routes
     return res.status(404).json({ error: `Endpoint not found: ${method} ${route}` });
   } catch (err) {
-    console.error(`[API Serverless Router Error] ${method} ${route}:`, err);
+    if (err?.statusCode === 413) {
+      return res.status(413).json({ error: 'Request payload exceeds maximum allowed size.' });
+    }
+    await reportServerError({ error: err, route, method, statusCode: 500 });
     const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
     return res.status(500).json({ error: isProd ? 'Internal server error' : (err.message || 'Internal server error') });
   }

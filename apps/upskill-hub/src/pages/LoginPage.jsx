@@ -107,7 +107,7 @@ const LoginPage = ({ initialForgotPassword = false }) => {
             redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined,
           });
         }
-      } catch (_) {}
+      } catch { /* ignore */ }
 
       setResetSuccess(
         `If an account exists with "${cleanVal}", password reset instructions have been dispatched. Please check your inbox and spam folder.`

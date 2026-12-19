@@ -13,10 +13,9 @@ import {
   AlertCircle,
   Link2
 } from 'lucide-react';
-import { MediaUpload, CloudinaryImage, CLOUDINARY_FOLDERS, deleteMedia } from '@nacos/media';
+import { MediaUpload, CloudinaryImage, CLOUDINARY_FOLDERS } from '@nacos/media';
 import { recordAdminAction } from '@nacos/supabase/adminAuth';
 import { 
-  supabase, 
   getGalleryItems, 
   saveGalleryItem, 
   deleteGalleryItem, 

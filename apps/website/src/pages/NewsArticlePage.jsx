@@ -122,7 +122,7 @@ const NewsArticlePage = () => {
           setArticle(null);
           setNotFound(true);
         }
-      } catch (err) {
+      } catch {
         if (!cancelled && !cached) {
           setArticle(null);
           setNotFound(true);
@@ -161,6 +161,7 @@ const NewsArticlePage = () => {
       window.removeEventListener('nacos_news_updated', handleLiveNewsUpdate);
       window.removeEventListener('nacos_website_articles_updated', handleLiveNewsUpdate);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSlug, queryClient]);
 
   // Apply dynamic SEO & Schema.org NewsArticle metadata for this article URL

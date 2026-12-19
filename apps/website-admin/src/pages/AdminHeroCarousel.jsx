@@ -31,7 +31,7 @@ import {
   HERO_SLIDES_EVENT
 } from '@nacos/supabase';
 import AdminSaveButton from '../components/AdminSaveButton';
-import { adminToast, getSafeErrorMessage } from '../utils/adminToast';
+import { adminToast } from '../utils/adminToast';
 import { getAppUrls } from '@nacos/config/urls';
 
 const FOCAL_POSITIONS = [
@@ -104,6 +104,7 @@ export const AdminHeroCarousel = () => {
 
     window.addEventListener(HERO_SLIDES_EVENT, handleSync);
     return () => window.removeEventListener(HERO_SLIDES_EVENT, handleSync);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const openAddModal = () => {
@@ -178,7 +179,7 @@ export const AdminHeroCarousel = () => {
         'success'
       );
       await loadSlides();
-    } catch (err) {
+    } catch {
       showNotification('Could not update publication status.', 'error');
     }
   };
@@ -197,7 +198,7 @@ export const AdminHeroCarousel = () => {
       const orderedIds = newSlides.map(s => s.id);
       await reorderHeroSlides(orderedIds);
       showNotification('Slide sequence updated and saved to database.', 'success');
-    } catch (err) {
+    } catch {
       showNotification('Failed to save reordered sequence.', 'error');
       await loadSlides();
     }
@@ -212,7 +213,7 @@ export const AdminHeroCarousel = () => {
       setIsDeleteModalOpen(false);
       setSlideToDelete(null);
       await loadSlides();
-    } catch (err) {
+    } catch {
       showNotification('Failed to delete slide from database.', 'error');
     } finally {
       setSaving(false);

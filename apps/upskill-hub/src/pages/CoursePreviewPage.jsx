@@ -40,7 +40,7 @@ const CoursePreviewPage = () => {
     currentEnrollment, 
     fetchCurrentEnrollment, 
     enrollInCourse, 
-    status 
+    _status 
   } = useCourseStore();
 
   const [expandedModules, setExpandedModules] = useState({ 0: true, 1: true, 2: true });
@@ -55,6 +55,7 @@ const CoursePreviewPage = () => {
         fetchCurrentEnrollment(user.id, id);
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, user?.id]);
 
   // Derived course data with clean, relevant instructor & curriculum details

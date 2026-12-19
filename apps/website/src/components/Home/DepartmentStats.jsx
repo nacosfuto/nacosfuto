@@ -90,7 +90,7 @@ const StatCard = ({ icon, value, suffix, label, description, delay, isVisible })
 };
 
 const DepartmentStats = () => {
-    const { theme } = useTheme();
+    const { theme: _theme } = useTheme();
     const sectionRef = useRef(null);
     const [isVisible, setIsVisible] = useState(false);
 

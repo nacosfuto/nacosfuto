@@ -59,7 +59,7 @@ const Resources = ({ isPreviewPage = false }) => {
 
   // Data States
   const [resources, setResources] = useState([]);
-  const [categories, setCategories] = useState([]);
+  const [_categories, setCategories] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [downloadingId, setDownloadingId] = useState(null);
 
@@ -84,7 +84,7 @@ const Resources = ({ isPreviewPage = false }) => {
   const [targetFolderLabel, setTargetFolderLabel] = useState('');
   const [isInsideFolder, setIsInsideFolder] = useState(false);
   const [matchingFolderCount, setMatchingFolderCount] = useState(0);
-  const [folderResetSignal, setFolderResetSignal] = useState(0);
+  const [_folderResetSignal, _setFolderResetSignal] = useState(0);
   const [activePreviewResource, setActivePreviewResource] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
@@ -100,7 +100,7 @@ const Resources = ({ isPreviewPage = false }) => {
       if (stored) {
         try {
           setUser(JSON.parse(stored));
-        } catch (e) {
+        } catch {
           setUser(null);
         }
       } else {
@@ -199,6 +199,7 @@ const Resources = ({ isPreviewPage = false }) => {
         setPreviewNotFound(true);
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeResourceId, resources]);
 
   // Handle escape key to exit preview
@@ -217,6 +218,7 @@ const Resources = ({ isPreviewPage = false }) => {
       window.addEventListener('keydown', handleEscape);
       return () => window.removeEventListener('keydown', handleEscape);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePreviewResource, isPreviewRoute, routeResourceId]);
 
   // Auto-trigger pending download once student is authenticated and resource catalog has loaded
@@ -242,6 +244,7 @@ const Resources = ({ isPreviewPage = false }) => {
     } catch (e) {
       console.warn('Error handling pending download:', e);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, resources]);
 
   // Debounce search query
@@ -278,7 +281,7 @@ const Resources = ({ isPreviewPage = false }) => {
         ? null 
         : selectedSemester;
 
-      const categoryParam = activeCategory === 'All Resources' 
+      const _categoryParam = activeCategory === 'All Resources' 
         ? null 
         : activeCategory.toLowerCase().replace(/s$/, '');
 
@@ -376,7 +379,7 @@ const Resources = ({ isPreviewPage = false }) => {
     try {
       const url = await storageService.getPreviewUrl(resource.storage_key);
       setPreviewUrl(url || resource.storage_key);
-    } catch (e) {
+    } catch {
       setPreviewUrl(resource.storage_key);
     } finally {
       setIsLoadingPreview(false);
@@ -430,7 +433,7 @@ const Resources = ({ isPreviewPage = false }) => {
         const urlObj = new URL(window.location.href);
         urlObj.searchParams.set('download', targetResource.id);
         returnUrl = urlObj.toString();
-      } catch (e) {
+      } catch {
         const separator = returnUrl.includes('?') ? '&' : '?';
         returnUrl = `${returnUrl}${separator}download=${encodeURIComponent(targetResource.id)}`;
       }
@@ -454,7 +457,7 @@ const Resources = ({ isPreviewPage = false }) => {
     return `${(bytes / 1024).toFixed(0)} KB`;
   };
 
-  const getResourceIcon = (type, ext) => {
+  const _getResourceIcon = (type, ext) => {
     const clean = (type || ext || '').toLowerCase();
     if (clean.includes('video') || clean.includes('mp4')) {
       return <FiVideo className="text-3xl sm:text-4xl text-[#4bd043]" />;
@@ -515,12 +518,12 @@ const Resources = ({ isPreviewPage = false }) => {
     scrollToCatalog();
   };
 
-  const handleSelectCategoryFromHero = (cat) => {
+  const _handleSelectCategoryFromHero = (cat) => {
     setActiveCategory(cat);
     scrollToCatalog();
   };
 
-  const handleSelectLevelFromHero = (lvl) => {
+  const _handleSelectLevelFromHero = (lvl) => {
     setSelectedLevel(lvl);
     scrollToCatalog();
   };

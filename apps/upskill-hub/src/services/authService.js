@@ -10,7 +10,6 @@ import {
   signInStudent, 
   hashPassword, 
   getLocalStudentsDatabase, 
-  enrichStudentProfile, 
   isLocalEnvironment 
 } from '@nacos/supabase/auth';
 
@@ -22,7 +21,7 @@ function getExternalUsers() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY_EXTERNAL_USERS);
     return raw ? JSON.parse(raw) : [];
-  } catch (e) {
+  } catch {
     return [];
   }
 }

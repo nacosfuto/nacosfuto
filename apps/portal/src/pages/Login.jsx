@@ -117,6 +117,7 @@ const Login = () => {
     } catch (e) {
       console.error('Session auto-continue error:', e);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate]);
 
   const handleContinue = async (e) => {
@@ -139,7 +140,7 @@ const Login = () => {
       } else {
         handlePostLoginRedirect(res.data?.user || { identifier: identifier.trim() });
       }
-    } catch (err) {
+    } catch {
       setError('A network or server error occurred during sign in. Please try again.');
     } finally {
       setIsLoading(false);

@@ -17,7 +17,6 @@ import { cn } from "../../lib/utils";
 import { useAuthStore } from "../../stores/authStore";
 import { getAppUrls } from "@nacos/config/urls";
 import upskillLogo from "../../assets/upskill-full-logo.png";
-import upskillLogoMark from "../../assets/upskill-logo-mark.png";
 
 const navItems = [
   { href: "/", icon: Home, label: "Home" },
@@ -36,7 +35,7 @@ export function Sidebar({ isOpen, onToggle }) {
   const location = useLocation();
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
-  const toggleRole = useAuthStore((state) => state.toggleRole);
+  const _toggleRole = useAuthStore((state) => state.toggleRole);
 
   const isCreator = user?.user_metadata?.role === "creator";
   const fullName = user?.user_metadata?.full_name || "NACOS Scholar";

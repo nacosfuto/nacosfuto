@@ -721,7 +721,7 @@ export async function createPaymentCheckout({
   })();
 
   let checkoutUrl = '';
-  let providerCheckoutId = `chk_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+  let providerCheckoutId = `chk_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
 
   const bachsPromise = (async () => {
     const isLiveKey = config.apiKey && !config.apiKey.includes('sample') && !config.apiKey.includes('your_key');

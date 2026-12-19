@@ -67,7 +67,7 @@ const AdminIdCards = () => {
     if (stored) {
       try {
         setAdminUser(JSON.parse(stored));
-      } catch (e) { }
+      } catch { /* ignore */ }
     }
     const handleFeeSync = (e) => {
       if (e?.detail?.id_card_fee != null && !isNaN(Number(e.detail.id_card_fee))) {
@@ -77,6 +77,7 @@ const AdminIdCards = () => {
     };
     window.addEventListener('nacos_id_card_settings_updated', handleFeeSync);
     return () => window.removeEventListener('nacos_id_card_settings_updated', handleFeeSync);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter]);
 
   const loadData = async () => {
@@ -136,6 +137,7 @@ const AdminIdCards = () => {
         });
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isReviewModalOpen, selectedApp?.id, selectedApp?.status, selectedApp?.generated_at]);
 
   const handleAdminDownloadImage = (side = 'both') => {

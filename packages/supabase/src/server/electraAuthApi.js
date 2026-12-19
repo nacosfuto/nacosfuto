@@ -36,7 +36,7 @@ function timingSafeEqualStr(a, b) {
 }
 
 function getElectraAuthSecret() {
-  const secret = process.env.SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secret = process.env.SESSION_SECRET;
   if (secret) return secret;
   if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
     throw new Error('CRITICAL: SESSION_SECRET environment variable is required for Electra in production.');

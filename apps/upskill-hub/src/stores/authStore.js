@@ -5,7 +5,6 @@
  */
 import { create } from "zustand";
 import { authService } from "../services/authService";
-import { db } from "../services/mockDatabase";
 
 export const useAuthStore = create((set, get) => ({
   user: authService.getCurrentUser(),
@@ -40,7 +39,7 @@ export const useAuthStore = create((set, get) => ({
                  (user.id && String(c.user_id) === String(user.id))
         );
       }
-    } catch (e) {}
+    } catch { /* ignore */ }
     return false;
   },
 

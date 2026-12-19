@@ -47,6 +47,7 @@ const HomePage = () => {
       fetchUserEnrollments(user.id);
       fetchUserWorkshopRegistrations(user.id);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
   const handleSearchSubmit = (e) => {
@@ -69,7 +70,7 @@ const HomePage = () => {
 
   // ─── LOGGED-IN DERIVED DATA ───
   const displayName = user?.user_metadata?.full_name || user?.name || "Scholar";
-  const userLevel = user?.user_metadata?.level || "Undergraduate";
+  const _userLevel = user?.user_metadata?.level || "Undergraduate";
   const matricNo = user?.user_metadata?.matric_number;
 
   // Build enrolled courses list with progress

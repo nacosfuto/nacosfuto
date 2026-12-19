@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { modalBackdropVariants, modalDialogVariants } from '@nacos/animations';
 import {
   LayoutDashboard,
@@ -70,7 +70,7 @@ const PortalLayout = ({ children }) => {
       if (stored) {
         try {
           return JSON.parse(stored);
-        } catch (e) { }
+        } catch { /* ignore */ }
       }
     }
     return {};
@@ -159,6 +159,7 @@ const PortalLayout = ({ children }) => {
         supabase.removeChannel(channel);
       }
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.level, user?.id, user?.current_level, user?.currentLevel]);
 
   // Password change state
@@ -284,7 +285,7 @@ const PortalLayout = ({ children }) => {
       if (studentsRaw) {
         try {
           students = JSON.parse(studentsRaw);
-        } catch (err) { }
+        } catch { /* ignore */ }
       }
 
       const studentIdx = students.findIndex(s =>
@@ -341,7 +342,7 @@ const PortalLayout = ({ children }) => {
         setIsSettingsOpen(false);
         setPasswordSuccess('');
       }, 1500);
-    } catch (err) {
+    } catch {
       setPasswordError('Failed to change password. Please try again.');
     } finally {
       setIsChangingPassword(false);

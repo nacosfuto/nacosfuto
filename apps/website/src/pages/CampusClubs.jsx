@@ -68,7 +68,7 @@ const CampusClubs = () => {
       } else {
         setClubs(getCampusClubs('approved') || []);
       }
-    } catch (e) {
+    } catch {
       setClubs(getCampusClubs('approved') || []);
     }
   };

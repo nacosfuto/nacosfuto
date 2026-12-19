@@ -111,7 +111,7 @@ export const PortalAdminLogin = () => {
         const destination = location.state?.from?.pathname || '/';
         navigate(destination, { replace: true });
       }
-    } catch (err) {
+    } catch {
       setIsLoading(false);
       setError('An unexpected error occurred during portal authentication.');
     }
@@ -144,7 +144,7 @@ export const PortalAdminLogin = () => {
         }
         setResetError(result.error || 'Could not send verification code. Please check your email.');
       }
-    } catch (err) {
+    } catch {
       setIsResetLoading(false);
       setResetError('A network or server error occurred. Please try again.');
     }
@@ -167,7 +167,7 @@ export const PortalAdminLogin = () => {
       } else {
         setResetError(result.error || 'Failed to resend verification code.');
       }
-    } catch (err) {
+    } catch {
       setIsResetLoading(false);
       setResetError('Failed to resend code. Please try again.');
     }
@@ -214,7 +214,7 @@ export const PortalAdminLogin = () => {
       } else {
         setResetError(result.error || 'Failed to update password. Please verify the code.');
       }
-    } catch (err) {
+    } catch {
       setIsResetLoading(false);
       setResetError('A network error occurred. Please try again.');
     }

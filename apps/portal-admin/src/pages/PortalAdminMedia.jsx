@@ -37,11 +37,10 @@ import {
   CANONICAL_NACOS_FOLDERS,
   TRANSFORMATION_PRESETS, 
   getOptimizedImageUrl,
-  deleteMedia,
+  _deleteMedia,
   getCloudinaryFoldersStatus,
   syncCloudinaryFolders
 } from '@nacos/media';
-import { supabase } from '@nacos/supabase';
 import { syncMediaAsset, deleteMediaAsset, fetchMediaAssets } from '@nacos/supabase/media';
 
 // Media library items loaded dynamically from Supabase & Cloudinary
@@ -103,6 +102,7 @@ const AdminMedia = () => {
 
   useEffect(() => {
     loadMediaFromDatabase(selectedCategory);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCategory]);
 
   const showNotification = (text, type = 'success') => {

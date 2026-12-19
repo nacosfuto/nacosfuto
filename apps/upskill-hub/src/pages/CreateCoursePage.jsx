@@ -43,7 +43,7 @@ export function CreateCoursePage() {
   const [appExperience, setAppExperience] = useState("");
   const [appPortfolio, setAppPortfolio] = useState("");
   const [isSubmittingApp, setIsSubmittingApp] = useState(false);
-  const [appSuccessMsg, setAppSuccessMsg] = useState("");
+  const [_appSuccessMsg, setAppSuccessMsg] = useState("");
 
   // Course Creator Form States
   const [editingCourseId, setEditingCourseId] = useState(null);
@@ -156,7 +156,7 @@ export function CreateCoursePage() {
     try {
       const courseTopics = await db.getTopicsByCourse(course.id);
       setTopics(courseTopics || []);
-    } catch (_) {
+    } catch {
       setTopics([]);
     }
     setActiveTab("create");

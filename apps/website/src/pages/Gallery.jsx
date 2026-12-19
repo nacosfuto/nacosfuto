@@ -5,7 +5,7 @@ import Footer from '../components/Footer';
 import { useTheme } from '../context/ThemeContext';
 import { FiCamera, FiMaximize2, FiX, FiFilter, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { CloudinaryImage, getCloudinaryAssetUrl } from '@nacos/media';
-import { supabase, getGalleryItems, fetchGalleryFromSupabase } from '@nacos/supabase';
+import { getGalleryItems, fetchGalleryFromSupabase } from '@nacos/supabase';
 
 const Gallery = () => {
     const { theme } = useTheme();

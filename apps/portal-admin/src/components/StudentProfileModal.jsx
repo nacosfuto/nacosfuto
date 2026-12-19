@@ -154,7 +154,7 @@ const StudentProfileModal = ({ isOpen, student, onClose, onEdit }) => {
         if (!cancelled && !res.error && res.data) {
           setLiveProfile(res.data);
         }
-      } catch (_) {
+      } catch {
         // Keep displaying the passed roster/account data gracefully
       } finally {
         if (!cancelled) setIsLoadingLive(false);
@@ -165,6 +165,7 @@ const StudentProfileModal = ({ isOpen, student, onClose, onEdit }) => {
     return () => {
       cancelled = true;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, student?.id, student?.registration_number, student?.email]);
 
   const merged = useMemo(() => {

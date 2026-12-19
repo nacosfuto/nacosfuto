@@ -27,7 +27,7 @@ import { getActiveAcademicSession, calculateAcademicProgression } from '@nacos/c
  */
 const Receipt = () => {
   const location = useLocation();
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const referenceParam = searchParams.get('reference') || searchParams.get('ref') || '';
@@ -61,7 +61,7 @@ const Receipt = () => {
       if (storedUser) {
         try {
           currentUser = JSON.parse(storedUser);
-        } catch (_) {}
+        } catch { /* ignore */ }
       }
 
       const cleanMatric = (currentUser?.matric || currentUser?.registration_number || '').trim().toUpperCase();

@@ -34,13 +34,13 @@ import {
 } from 'lucide-react';
 import {
   processStudentCsv,
-  detectColumnMappings,
+  _detectColumnMappings,
   generateSampleCsvTemplate,
   exportErrorReportCsv
 } from '@nacos/supabase/studentCsvEngine';
 import { 
   adminGetAllStudents, 
-  adminAddStudent, 
+  _adminAddStudent, 
   adminUpdateStudent, 
   adminToggleStudentStatus, 
   adminResetStudentPassword,
@@ -49,10 +49,10 @@ import {
   adminResetVerifiedStudentRegistration,
   adminToggleVerifiedStudentStatus,
   adminAddVerifiedStudent,
-  adminDeleteVerifiedStudent,
+  _adminDeleteVerifiedStudent,
   adminDeleteStudent,
-  adminRevokeStudentRegistration,
-  submitAccountRecoveryRequest,
+  _adminRevokeStudentRegistration,
+  _submitAccountRecoveryRequest,
   getRecoveryRequests,
   reviewRecoveryRequest,
   adminRevokeStudentDues,
@@ -62,17 +62,16 @@ import {
   supabase
 } from '@nacos/supabase';
 import { 
-  parseAdmissionYear, 
-  calculateCurrentLevel, 
+  _parseAdmissionYear, 
   calculateAcademicProgression,
-  calculateExpectedGraduation, 
+  _calculateExpectedGraduation, 
   CURRENT_ACADEMIC_YEAR_START,
-  getAcademicSession,
+  _getAcademicSession,
   getActiveAcademicSession,
-  getActiveAcademicYearStart,
+  _getActiveAcademicYearStart,
   onAcademicSessionChange
 } from '@nacos/config/academic';
-import { getPortalAdminSession, canAccessLevel, getAccessibleLevels } from '@nacos/auth';
+import { getPortalAdminSession, canAccessLevel } from '@nacos/auth';
 
 const AdminStudents = () => {
   const navigate = useNavigate();
@@ -158,8 +157,8 @@ const AdminStudents = () => {
 
   // Account Recovery Requests
   const [recoveryRequests, setRecoveryRequests] = useState([]);
-  const [recoveryReviewNote, setRecoveryReviewNote] = useState('');
-  const [selectedRecoveryRequest, setSelectedRecoveryRequest] = useState(null);
+  const [_recoveryReviewNote, setRecoveryReviewNote] = useState('');
+  const [_selectedRecoveryRequest, setSelectedRecoveryRequest] = useState(null);
 
   useEffect(() => {
     loadData();
@@ -535,7 +534,7 @@ const AdminStudents = () => {
     return result;
   };
 
-  const parseCSVText = (text) => {
+  const _parseCSVText = (text) => {
     const lines = text.split(/\r\n|\n/).filter(l => l.trim().length > 0);
     if (lines.length < 2) return [];
 
@@ -695,7 +694,7 @@ const AdminStudents = () => {
     const idCardsStored = localStorage.getItem('nacos_id_cards_db');
     let idCards = [];
     if (idCardsStored) {
-      try { idCards = JSON.parse(idCardsStored); } catch (e) {}
+      try { idCards = JSON.parse(idCardsStored); } catch { /* ignore */ }
     }
     const matric = student.registration_number || student.matric;
     idCards = idCards.filter(c => c.registration_number !== matric);

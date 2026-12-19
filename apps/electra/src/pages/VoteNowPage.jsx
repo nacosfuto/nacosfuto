@@ -43,7 +43,7 @@ export default function VoteNowPage({
   const [voteError, setVoteError] = useState('');
   const [votedPositions, setVotedPositions] = useState([]);
   const [submittedReceipt, setSubmittedReceipt] = useState(null);
-  const [sessionLoading, setSessionLoading] = useState(false);
+  const [_sessionLoading, setSessionLoading] = useState(false);
 
   // Sync live election data on mount
   useEffect(() => {
@@ -94,6 +94,7 @@ export default function VoteNowPage({
         })
         .catch(() => setSessionLoading(false));
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [votingSessionToken]);
 
   // Radio button behavior: select exactly one candidate per office
@@ -154,7 +155,7 @@ export default function VoteNowPage({
       setVotedPositions(prev => [...new Set([...prev, ...selectedKeys])]);
       setSelections({});
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    } catch (err) {
+    } catch {
       setIsSubmitting(false);
       setVoteError('A network error occurred while submitting your ballot. Please try again.');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -163,7 +164,7 @@ export default function VoteNowPage({
 
   const selectedCount = Object.keys(selections).length;
   const totalPositions = posts.length;
-  const hasVotedAll = totalPositions > 0 && votedPositions.length >= totalPositions;
+  const _hasVotedAll = totalPositions > 0 && votedPositions.length >= totalPositions;
 
   return (
     <div className="w-full bg-[#F8FAFC] min-h-screen text-slate-900 pb-20">

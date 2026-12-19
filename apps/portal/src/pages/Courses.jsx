@@ -85,13 +85,13 @@ const Courses = () => {
           .channel('portal_courses_realtime')
           .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, refreshCourses)
           .subscribe();
-      } catch (_) {}
+      } catch { /* ignore */ }
     }
 
     return () => {
       window.removeEventListener('nacos_courses_updated', refreshCourses);
       if (channel && supabase) {
-        try { supabase.removeChannel(channel); } catch (_) {}
+        try { supabase.removeChannel(channel); } catch { /* ignore */ }
       }
     };
   }, [queryClient]);

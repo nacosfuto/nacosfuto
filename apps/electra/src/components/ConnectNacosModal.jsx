@@ -122,7 +122,7 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
       setAccreditedVoter(res.voter);
       setSuccessNotice('Identity confirmed! Please supply your email address to receive your verification code.');
       setStep(3);
-    } catch (err) {
+    } catch {
       setIsLoading(false);
       setError('A communication error occurred while verifying your record. Please try again.');
     }
@@ -162,7 +162,7 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
       setCooldownSeconds(res.cooldownSeconds || 60);
       setSuccessNotice('Single-use code dispatched! Check your email inbox or spam folder.');
       setStep(4);
-    } catch (err) {
+    } catch {
       setIsLoading(false);
       setError('Failed to dispatch verification code due to a network error.');
     }
@@ -197,7 +197,7 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
       // Authentication complete! Issue authenticated voter session
       onConnect(res.voter, res.votingSessionToken);
       onClose();
-    } catch (err) {
+    } catch {
       setIsLoading(false);
       setError('Verification failed due to a network communication error.');
     }

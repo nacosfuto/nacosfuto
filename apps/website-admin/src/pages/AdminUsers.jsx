@@ -29,7 +29,7 @@ import {
   AVAILABLE_ADMIN_FEATURES 
 } from '@nacos/supabase/adminAuth';
 import AdminSaveButton from '../components/AdminSaveButton';
-import { adminToast, getSafeErrorMessage } from '../utils/adminToast';
+import { adminToast } from '../utils/adminToast';
 
 const AdminUsers = () => {
   const currentAdmin = getWebsiteAdminSession();
@@ -71,6 +71,7 @@ const AdminUsers = () => {
 
   useEffect(() => {
     loadAdmins();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const showNotification = (message, type = 'success') => {
@@ -90,7 +91,7 @@ const AdminUsers = () => {
     try {
       const res = await superAdminGetAdmins();
       setAdmins(Array.isArray(res) ? res : res?.admins || []);
-    } catch (err) {
+    } catch {
       showNotification('Failed to load administrators from database.', 'error');
     } finally {
       setLoading(false);
@@ -244,7 +245,7 @@ const AdminUsers = () => {
       } else {
         showNotification(`Invitation & scope assignment email resent to ${admin.email}.`, 'success');
       }
-    } catch (err) {
+    } catch {
       showNotification('Failed to dispatch email.', 'error');
     } finally {
       setActionLoadingId(null);

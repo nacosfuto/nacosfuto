@@ -43,7 +43,7 @@ export function timingSafeEqualStr(a, b) {
  * Never falls back to public anon keys or hardcoded strings in production.
  */
 function getStudentAuthSecret() {
-  const secret = process.env.SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secret = process.env.SESSION_SECRET;
   if (secret) return secret;
   if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
     throw new Error('CRITICAL: SESSION_SECRET environment variable is required in production.');
@@ -122,8 +122,11 @@ export function verifyPasswordServer(password, storedHash, salt = LEGACY_SALT) {
 }
 
 export function hashOtpServer(otp) {
-  const otpSalt = process.env.OTP_SALT || process.env.SESSION_SECRET || 'nacos_otp_salt_2026';
-  return crypto.createHash('sha256').update(`${otp}${otpSalt}`).digest('hex');
+  const otpSalt = process.env.OTP_SALT || process.env.SESSION_SECRET;
+  if (!otpSalt && (process.env.NODE_ENV === 'production' || process.env.VERCEL)) {
+    throw new Error('CRITICAL: OTP_SALT or SESSION_SECRET environment variable is required in production.');
+  }
+  return crypto.createHash('sha256').update(`${otp}${otpSalt || getStudentAuthSecret()}`).digest('hex');
 }
 
 // =============================================================================
@@ -625,7 +628,6 @@ export async function handleVerifyOtp({ stepToken, otpCode, purpose = 'SIGNUP' }
   const candidateEmail = (verifiedToken.providedEmail || '').trim().toLowerCase();
 
   const candidateSalted = hashOtpServer(cleanOtp).toLowerCase();
-  const candidateUnsalted = crypto.createHash('sha256').update(cleanOtp).digest('hex').toLowerCase();
   const nowIso = new Date().toISOString();
   const nowMs = Date.now();
 
@@ -654,10 +656,10 @@ export async function handleVerifyOtp({ stepToken, otpCode, purpose = 'SIGNUP' }
       }
 
       const challengeList = challenges || [];
-      // Look for a match against candidate hash or raw code (case-insensitive)
+      // Constant-time match against salted SHA-256 OTP hash only
       const isMatch = (r) => {
         const storedHash = (r.otp_hash || '').trim().toLowerCase();
-        return storedHash === candidateSalted || storedHash === candidateUnsalted || storedHash === cleanOtp;
+        return timingSafeEqualStr(storedHash, candidateSalted);
       };
 
       const matchedRecord = challengeList.find(isMatch);

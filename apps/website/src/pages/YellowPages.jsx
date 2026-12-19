@@ -95,7 +95,7 @@ const YellowPages = () => {
       } else {
         setBusinesses(getYellowPagesBusinesses('approved') || []);
       }
-    } catch (e) {
+    } catch {
       setBusinesses(getYellowPagesBusinesses('approved') || []);
     }
   };

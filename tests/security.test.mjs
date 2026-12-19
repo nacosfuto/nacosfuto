@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 process.env.SESSION_SECRET = 'test_high_entropy_secret_value_for_ci_only_1234567890';
 process.env.NODE_ENV = 'production';
@@ -74,10 +75,17 @@ test('server, storageService, and vite configs contain no hardcoded B2 or Cloudi
     'apps/portal-admin/vite.config.js',
     'apps/electra-admin/vite.config.js'
   ];
+  const forbiddenSha256 = new Set([
+    '32064363c40c6a76f01a93a6a2904870b3b8fed9552c1793dafdfa036be5c5ce',
+    '04398e4435f9a1d25b409959b725518f7fd10ecfdfeba3a965fc1eb0cde0ca02',
+    '1e11ad9ca980560552d783ece9b3c41d58d54ae2c877fb939f577755b9913c28'
+  ]);
   for (const rel of filesToScan) {
     const src = fs.readFileSync(path.join(root, rel), 'utf8');
-    for (const forbidden of ['00504e4d4912f750000000001', 'K005IgcedfJWsbGIXMn6tQlFhUchfNo', '97tDoNGX7I72PWGoM64hpprsgfg']) {
-      assert.equal(src.includes(forbidden), false, `Hardcoded secret found in ${rel}`);
+    const tokens = src.match(/[A-Za-z0-9_-]{20,}/g) || [];
+    for (const token of tokens) {
+      const digest = crypto.createHash('sha256').update(token).digest('hex');
+      assert.equal(forbiddenSha256.has(digest), false, `Hardcoded secret detected in ${rel}`);
     }
   }
 });
@@ -108,4 +116,72 @@ test('handleAdminDeleteElection rejects non-electoral admin scopes', async () =>
 test('permissions fail closed when adminSession is null', () => {
   assert.equal(canAccessLevel(null, '100'), false);
   assert.deepEqual(getAccessibleLevels(null), []);
+});
+
+test('api/index.js enforces hardened security contracts (audit logs, scopes, limits, B2 env, checkout origins)', () => {
+  const apiSrc = fs.readFileSync(path.join(process.cwd(), 'api/index.js'), 'utf8');
+  assert.equal(apiSrc.includes('VITE_B2_KEY_ID'), false, 'VITE_B2_KEY_ID must not be used');
+  assert.equal(apiSrc.includes('VITE_B2_APPLICATION_KEY'), false, 'VITE_B2_APPLICATION_KEY must not be used');
+  assert.match(apiSrc, /function hasAdminScope\(/, 'hasAdminScope helper must exist');
+  assert.match(apiSrc, /Audit logs are append-only/, 'admin_audit_logs must be append-only');
+  assert.match(apiSrc, /MAX_REQUEST_BODY_BYTES/, 'Request body size limit must be enforced');
+  assert.match(apiSrc, /isSafeInlineMimeType/, 'Inline preview MIME allowlist must exist');
+  assert.match(apiSrc, /\/api\/admin\/auth\/logout/, 'Admin logout endpoint must exist');
+  assert.equal(apiSrc.includes("searchParams?.get('token')"), false, 'Query-string admin token acceptance must be removed');
+});
+
+test('portal payment pages do not allow unescaped innerHTML error injection or client-side clearance fallback', () => {
+  const duesSrc = fs.readFileSync(path.join(process.cwd(), 'apps/portal/src/pages/Dues.jsx'), 'utf8');
+  const idCardSrc = fs.readFileSync(path.join(process.cwd(), 'apps/portal/src/pages/IdCard.jsx'), 'utf8');
+  assert.equal(duesSrc.includes('await recordStudentPayment('), false, 'Dues.jsx must not call client-side recordStudentPayment');
+  assert.equal(duesSrc.includes('>${data.error}</p>'), false, 'Dues.jsx must escape data.error');
+  assert.equal(idCardSrc.includes('>${data.error}</p>'), false, 'IdCard.jsx must escape data.error');
+});
+
+test('b2StorageDispatcher removes VITE_ secret fallbacks and requires explicit prefix', () => {
+  const b2Src = fs.readFileSync(path.join(process.cwd(), 'packages/supabase/src/server/b2StorageDispatcher.js'), 'utf8');
+  assert.equal(b2Src.includes('VITE_B2_KEY_ID'), false);
+  assert.equal(b2Src.includes('VITE_B2_APPLICATION_KEY'), false);
+  assert.equal(b2Src.includes("fileNamePrefix: ''"), false, 'Empty bucket-wide B2 prefix must not be allowed');
+});
+
+test('bundle-dist.js fails fast on missing app dist output', () => {
+  const bundleSrc = fs.readFileSync(path.join(process.cwd(), 'scripts/bundle-dist.js'), 'utf8');
+  assert.match(bundleSrc, /process\.exit\(1\)/, 'bundle-dist.js must exit 1 on missing dist folders');
+});
+
+test('auth APIs enforce key separation and remove unsalted/hardcoded OTP fallbacks', () => {
+  const studentSrc = fs.readFileSync(path.join(process.cwd(), 'packages/supabase/src/server/studentAuthApi.js'), 'utf8');
+  const adminSrc = fs.readFileSync(path.join(process.cwd(), 'packages/supabase/src/server/adminAuthApi.js'), 'utf8');
+  const electraSrc = fs.readFileSync(path.join(process.cwd(), 'packages/supabase/src/server/electraAuthApi.js'), 'utf8');
+  assert.equal(studentSrc.includes('process.env.SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY'), false);
+  assert.equal(electraSrc.includes('process.env.SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY'), false);
+  assert.equal(studentSrc.includes('nacos_otp_salt_2026'), false);
+  assert.equal(studentSrc.includes('candidateUnsalted'), false);
+  assert.equal(adminSrc.includes('candidateUnsalted'), false);
+});
+
+test('api/index.js enforces id_card_settings row-level scoping, webhook text/plain challenge, and large download redirect', () => {
+  const apiSrc = fs.readFileSync(path.join(process.cwd(), 'api/index.js'), 'utf8');
+  assert.match(apiSrc, /isAllowedSettingsKey/, 'Row-level id_card_settings isolation must exist');
+  assert.match(apiSrc, /'upskill_admin'/, 'upskill_admin must have scoped id_card_settings access');
+  assert.match(apiSrc, /'electoral_admin'/, 'electoral_admin must have scoped id_card_settings access');
+  assert.match(apiSrc, /text\/plain; charset=utf-8/, 'Webhook challenge echo must force text/plain');
+  assert.match(apiSrc, /b2ContentDisposition:/, 'Large /api/download responses must redirect to signed B2 URL');
+});
+
+test('RLS lockdown excludes sensitive store_* blobs from public id_card_settings reads', () => {
+  const rlsSrc = fs.readFileSync(path.join(process.cwd(), 'packages/supabase/migrations/20261219_lockdown_rls_policies.sql'), 'utf8');
+  assert.match(rlsSrc, /store_verified_roster/);
+  assert.match(rlsSrc, /store_electra_accreditations_db/);
+  assert.match(rlsSrc, /store_electra_votes_db/);
+});
+
+test('electra-admin has ErrorBoundary, upskill-hub redirects /admin, and bachs.js uses crypto.randomUUID()', () => {
+  const electraMain = fs.readFileSync(path.join(process.cwd(), 'apps/electra-admin/src/main.jsx'), 'utf8');
+  const upskillApp = fs.readFileSync(path.join(process.cwd(), 'apps/upskill-hub/src/App.jsx'), 'utf8');
+  const bachsSrc = fs.readFileSync(path.join(process.cwd(), 'packages/supabase/src/server/bachs.js'), 'utf8');
+  assert.match(electraMain, /ErrorBoundary/);
+  assert.equal(upskillApp.includes('import("./pages/UpskillAdminPage")'), false);
+  assert.match(bachsSrc, /crypto\.randomUUID\(\)/);
 });

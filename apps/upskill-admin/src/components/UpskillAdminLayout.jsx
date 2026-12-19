@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   BookOpen,
@@ -39,9 +39,9 @@ export const UpskillAdminLayout = ({
   adminSession = null,
   onRefresh,
   isRefreshing = false,
-  lastUpdated = null
+  _lastUpdated = null
 }) => {
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -77,14 +77,14 @@ export const UpskillAdminLayout = ({
       localStorage.removeItem('nacos_website_admin_session');
       localStorage.removeItem('nacos_upskill_user');
       localStorage.removeItem('nacos_upskill_auth_token');
-    } catch (_) {}
+    } catch { /* ignore */ }
     window.location.href = urls.upskillHub || '/';
   };
 
   const displayName = adminSession?.name || 'Upskill Administrator';
   const displayEmail = adminSession?.email || 'admin@nacos.org.ng';
-  const displayRole = adminSession?.role || 'Lead Tech Administrator';
-  const displayBadge = adminSession?.badge || 'Super Admin';
+  const _displayRole = adminSession?.role || 'Lead Tech Administrator';
+  const _displayBadge = adminSession?.badge || 'Super Admin';
   const displayInitials = displayName
     .split(/\s+/)
     .map((w) => w[0])

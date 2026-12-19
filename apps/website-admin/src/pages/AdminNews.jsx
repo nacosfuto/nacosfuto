@@ -18,7 +18,7 @@ import {
   Link2
 } from 'lucide-react';
 import { getAppUrls } from '@nacos/config/urls';
-import { MediaUpload, CloudinaryImage, CLOUDINARY_FOLDERS, deleteMedia, getCloudinaryAssetUrl } from '@nacos/media';
+import { MediaUpload, CloudinaryImage, CLOUDINARY_FOLDERS, getCloudinaryAssetUrl } from '@nacos/media';
 import { recordAdminAction } from '@nacos/supabase/adminAuth';
 import { 
   getLocalNewsArticles, 
@@ -162,7 +162,7 @@ const AdminNews = () => {
         if (!isNaN(d.getTime())) {
           editDateStr = d.toISOString().split('T')[0];
         }
-      } catch (_) {}
+      } catch { /* ignore */ }
     }
     setPublishedDate(editDateStr);
 
@@ -247,7 +247,7 @@ const AdminNews = () => {
             d.setUTCHours(12, 0, 0, 0); // Midday UTC prevents timezone shifting to previous/next day
             parsedPublishedAt = d.toISOString();
           }
-        } catch (_) {}
+        } catch { /* ignore */ }
       } else if (existing?.published_at) {
         parsedPublishedAt = existing.published_at;
       }

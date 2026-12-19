@@ -47,17 +47,16 @@ If your database is already populated and you want to apply specific version upd
 | `20261219_bmas_500l_courses_and_curriculum_scoping.sql` | 2026-12-19 | Seeds 500L BMAS courses and curriculum scoping. |
 | `20261219_ccmas_100l_to_400l_courses.sql` | 2026-12-19 | Seeds 100L–400L CCMAS courses. |
 | `20261219_seed_course_folders_store.sql` | 2026-12-19 | Seeds initial course folder store entries. |
-| `20261219_lockdown_rls_policies.sql` | 2026-12-19 | **Security Hardening:** Locks down public-read CMS/catalog tables (read-only for `anon`/`authenticated`) and restricts sensitive PII/auth/OTP/payment/voting tables to `service_role` only. |
+| `20261219_lockdown_rls_policies.sql` | 2026-12-19 | **Security Hardening:** Locks down public-read CMS/catalog tables (read-only for `anon`/`authenticated`), excludes sensitive `store_verified_roster`, `store_electra_accreditations_db`, `store_electra_votes_db`, `store_admin_notifications`, `store_upskill_creator_applications`, `store_upskill_enrollments`, and `store_electra_%_db` rows from anonymous `id_card_settings` reads, and restricts sensitive PII/auth/OTP/payment/voting tables to `service_role` only. |
 | `20261219_revoke_anon_admin_rpcs.sql` | 2026-12-19 | **Security Hardening:** Revokes `EXECUTE` from `anon`, `authenticated`, and `PUBLIC` (grants `service_role` only) on `upsert_student_course_result`, `delete_election_year_cascade`, `admin_delete_student_completely`, `set_active_academic_session`, `set_active_academic_semester`, and `set_global_academic_context`. |
+| `20261220_id_card_settings_versioning_and_rate_limits.sql` | 2026-12-20 | **Concurrency & Scalability:** Adds optimistic locking (`version` column + trigger + `upsert_store_with_version` atomic RPC) on `id_card_settings`, plus `api_rate_limits` table and `check_and_increment_rate_limit` atomic RPC (`service_role` only). |
 
-> **Note:** Additional migrations (`20261008_academic_progression_system.sql`, `20261008_payments_academic_session_integration.sql`, `20261012_production_admin_auth_system.sql`) currently live in `supabase/migrations/`. Consolidating into a single migration directory is recommended before future schema changes.
-| `20261219_revoke_anon_admin_rpcs.sql` | 2026-12-19 | Revokes `anon`/`PUBLIC` execution on sensitive admin RPCs (`upsert_student_course_result`, `delete_election_year_cascade`). |
-| `20261219_lockdown_rls_policies.sql` | 2026-12-19 | Hardens RLS across all 38 tables: public CMS/catalog tables become read-only for `anon`/`authenticated`, and all writes + sensitive PII/auth/payment/voting tables are restricted to `service_role`. **Run only after deploying `api/index.js` + `SUPABASE_SERVICE_ROLE_KEY`.** |
+> **Canonical Migration Directory:** `packages/supabase/migrations/` is the single canonical source for all new migrations. `supabase/migrations/` contains older copies kept temporarily for historical reference (do not add new files there). `supabase-migration/` contains one-off historical migration exports/backups.
 
 ---
 
 ## 🔒 Rollout Order for RLS Lockdown (Zero Admin UI Disruption)
-1. Set `SESSION_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` in `.env` and Vercel Environment Variables.
+1. Set `SESSION_SECRET`, `OTP_SALT`, `ELECTRA_OTP_SALT`, and `SUPABASE_SERVICE_ROLE_KEY` in `.env` and Vercel Environment Variables.
 2. Deploy the latest `api/index.js` (scope-checked `POST /api/admin/db` + transparent browser write proxy in `packages/supabase/src/adminDbClient.js`).
 3. Confirm admin dashboards can create, update, and delete from their existing UI.
 4. Run `20261219_revoke_anon_admin_rpcs.sql` and `20261219_lockdown_rls_policies.sql` in the Supabase SQL Editor. *(Supabase's "destructive operations" warning is expected because the script replaces old `USING (true)` policies via `DROP POLICY IF EXISTS` → `CREATE POLICY`; no tables or rows are deleted.)*

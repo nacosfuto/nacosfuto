@@ -1,5 +1,5 @@
 import React from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import { AiOutlineClose } from "react-icons/ai";
 import { MOTION_EASINGS } from "@nacos/animations";
 import { useLocation } from "react-router-dom";
@@ -11,7 +11,7 @@ import { getAppUrls } from "@nacos/config/urls";
  */
 const ResourcesOverlay = ({ isOpen, closeOverlay }) => {
   const location = useLocation();
-  const { upskillHub } = getAppUrls();
+  const { upskillHub: _upskillHub } = getAppUrls();
 
   const resources = {
     ABOUT: [

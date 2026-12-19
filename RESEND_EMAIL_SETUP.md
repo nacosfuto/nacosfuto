@@ -151,7 +151,14 @@ After deployment, verify that the email endpoint is operational:
 ```bash
 curl https://your-deployment-url.vercel.app/api/email/health
 ```
-Expected response:
+Expected response (unauthenticated callers receive minimal status):
+```json
+{
+  "status": "healthy",
+  "ready": true
+}
+```
+Authenticated administrators (`Authorization: Bearer <admin-token>` or admin session cookie) receive full configuration details:
 ```json
 {
   "status": "healthy",

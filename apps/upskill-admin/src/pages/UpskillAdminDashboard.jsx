@@ -87,13 +87,13 @@ function getStoredAdminSession() {
         badge: parsed.isCreator ? 'Approved Creator' : 'Lead Fellow'
       };
     }
-  } catch (_) {}
+  } catch { /* ignore */ }
   return null;
 }
 
 export default function UpskillAdminDashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme: _toggleTheme } = useTheme();
   const urls = getAppUrls();
   const isDark = theme === 'dark';
 
@@ -104,6 +104,7 @@ export default function UpskillAdminDashboard() {
     if (tabParam && tabParam !== activeTab) {
       setActiveTab(tabParam);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tabParam]);
 
   const handleTabChange = (newTab) => {
@@ -187,6 +188,7 @@ export default function UpskillAdminDashboard() {
       window.removeEventListener('nacos_creator_applications_updated', handleAppsUpdated);
       window.removeEventListener('nacos_upskill_enrollments_updated', handleEnrollmentsUpdated);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Load topics whenever selectedCourseForTopics changes
@@ -455,7 +457,7 @@ export default function UpskillAdminDashboard() {
     try {
       const roster = await upskillService.getWorkshopRoster(workshop.id);
       setRosterAttendees(roster || []);
-    } catch (err) {
+    } catch {
       setRosterAttendees([]);
     } finally {
       setIsLoadingRoster(false);
@@ -492,7 +494,7 @@ export default function UpskillAdminDashboard() {
           ? `Removed verified badge for ${creator.name}`
           : `Granted verified badge to ${creator.name}`
       );
-    } catch (err) {
+    } catch {
       showToast('Failed to update verification.', 'error');
     }
   };
@@ -520,7 +522,7 @@ export default function UpskillAdminDashboard() {
       setApprovedCreators(refreshedCreators || []);
       setIsAssignModalOpen(false);
       setAssignFormData({ name: '', email: '', specialization: '' });
-    } catch (err) {
+    } catch {
       showToast('Failed to assign instructor.', 'error');
     } finally {
       setIsAssigning(false);
