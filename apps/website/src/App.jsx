@@ -42,6 +42,7 @@ const AdminHub = lazy(() => import("./pages/AdminHub"));
 const HealthServices = lazy(() => import("./pages/HealthServices"));
 const Events = lazy(() => import("./pages/Events"));
 const YellowPages = lazy(() => import("./pages/YellowPages"));
+const Careers = lazy(() => import("./pages/Careers"));
 const HackathonDetail = lazy(() => import("./pages/HackathonDetail"));
 const HackathonApply = lazy(() => import("./pages/HackathonApply"));
 
@@ -267,7 +268,7 @@ function App() {
               <Route path="/safety-alerts" element={<PlaceholderPage title="Safety Alerts" />} />
               <Route path="/health-services" element={<HealthServices />} />
               <Route path="/medical-services" element={<HealthServices />} />
-              <Route path="/careers-recruitment" element={<PlaceholderPage title="Careers & Recruitment" />} />
+              <Route path="/careers" element={<Careers />} />
 
               {/* Upskill Courses & Hub (Directs into Upskill Hub) */}
               <Route path="/upskill-hub/*" element={<UpskillCourseRedirect />} />

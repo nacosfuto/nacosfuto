@@ -81,6 +81,9 @@ const Resources = ({ isPreviewPage = false }) => {
   // Modal States
   const [isSignInModalOpen, setIsSignInModalOpen] = useState(false);
   const [targetResource, setTargetResource] = useState(null);
+  const [targetFolderLabel, setTargetFolderLabel] = useState('');
+  const [isInsideFolder, setIsInsideFolder] = useState(false);
+  const [folderResetSignal, setFolderResetSignal] = useState(0);
   const [activePreviewResource, setActivePreviewResource] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
@@ -332,13 +335,14 @@ const Resources = ({ isPreviewPage = false }) => {
     navigate(`/resources/preview/${resource.id || resource.slug}`);
   };
 
+  const isUserLoggedIn = Boolean(
+    user && (user.id || user.regNo || user.matric || user.registration_number || user.email)
+  );
+
   // Auth Guard Handler: Trigger Download or Prompt Sign-In
   const handleDownloadClick = (resource) => {
-    const isUserLoggedIn = Boolean(
-      user && (user.id || user.regNo || user.matric || user.registration_number || user.email)
-    );
-
     if (!isUserLoggedIn) {
+      setTargetFolderLabel('');
       setTargetResource(resource);
       setIsSignInModalOpen(true);
       return;
@@ -346,6 +350,13 @@ const Resources = ({ isPreviewPage = false }) => {
 
     // User is logged in: proceed with direct download
     executeDownload(resource);
+  };
+
+  // Auth Guard Handler: Require NACOS Login to Access Course Folders
+  const handleRequireFolderAuth = (folderLabel) => {
+    setTargetResource(null);
+    setTargetFolderLabel(folderLabel || 'Course Folders');
+    setIsSignInModalOpen(true);
   };
 
   // Open Preview Modal
@@ -686,24 +697,20 @@ const Resources = ({ isPreviewPage = false }) => {
         </div>
       </div>
 
-      {/* ─── Main Resources Section ─── */}
+      {/* ─── Main Resources Section (Unified Catalog & Archive) ─── */}
       <main id="catalog-section" className="flex-grow site-container w-full py-8 sm:py-10">
         
-        {/* ─── 1. Course Folders (Google Drive Cloud Folders 100L - 500L) ─── */}
-        <CourseFoldersSection onToast={(msg, type) => showToast(msg, type)} />
-
-        {/* ─── 2. Catalog & Archive (Direct Downloads & Materials from B2) ─── */}
         {/* Catalog Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-6 border-b border-[#138601]/20 dark:border-[#138601]/30 gap-3">
           <div>
             <h2 className="text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight flex items-center gap-2">
-              <span>Catalog & Archive</span>
+              <span>Catalog &amp; Archive</span>
               <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-[#138601]/10 dark:bg-[#138601]/30 text-[#138601] dark:text-[#4bd043]">
                 {resources.length} Available
               </span>
             </h2>
             <p className="text-xs text-gray-500 dark:text-green-200/70 mt-0.5">
-              Filter by level, semester, or resource format to access verified departmental materials.
+              Browse course folders by level &amp; semester, or filter individual materials below.
             </p>
           </div>
 
@@ -727,41 +734,52 @@ const Resources = ({ isPreviewPage = false }) => {
         </div>
 
         {/* ─── Category Filter Pills & Reset Action ─── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 sm:mb-8">
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1.5 sm:pb-0 scrollbar-none -mx-3 px-3 sm:mx-0 sm:px-0">
-            {['All Resources', 'Handouts', 'Books', 'Past Questions', 'Videos', 'Tutorials'].map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className={`px-3 sm:px-3.5 py-1.5 rounded font-semibold text-xs whitespace-nowrap transition-colors cursor-pointer border shrink-0 ${
-                  activeCategory === cat
-                    ? 'bg-[#138601] text-white border-[#138601] shadow-xs'
-                    : 'bg-[#f2fbf1] dark:bg-[#083002] text-black dark:text-green-100 border-[#138601]/20 dark:border-[#138601]/30 hover:bg-[#e2f7df] dark:hover:bg-[#138601]/20'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
+        {!isInsideFolder && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 sm:mb-8">
+            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1.5 sm:pb-0 scrollbar-none -mx-3 px-3 sm:mx-0 sm:px-0">
+              {['All Resources', 'Handouts', 'Books', 'Past Questions', 'Videos', 'Tutorials'].map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setActiveCategory(cat)}
+                  className={`px-3 sm:px-3.5 py-1.5 rounded font-semibold text-xs whitespace-nowrap transition-colors cursor-pointer border shrink-0 ${
+                    activeCategory === cat
+                      ? 'bg-[#138601] text-white border-[#138601] shadow-xs'
+                      : 'bg-[#f2fbf1] dark:bg-[#083002] text-black dark:text-green-100 border-[#138601]/20 dark:border-[#138601]/30 hover:bg-[#e2f7df] dark:hover:bg-[#138601]/20'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-3 text-xs">
-            {hasActiveFilters && (
-              <button
-                onClick={handleResetFilters}
-                className="inline-flex items-center gap-1.5 text-xs text-[#138601] dark:text-[#4bd043] font-semibold hover:underline cursor-pointer"
-              >
-                <FiRefreshCw className="w-3 h-3" />
-                <span>Reset Filters</span>
-              </button>
-            )}
-            <span className="text-xs text-gray-500 dark:text-green-200/70 font-medium">
-              Showing <strong className="text-gray-900 dark:text-white">{resources.length}</strong> resources
-            </span>
+            <div className="flex items-center justify-between sm:justify-end gap-3 text-xs">
+              {hasActiveFilters && (
+                <button
+                  onClick={handleResetFilters}
+                  className="inline-flex items-center gap-1.5 text-xs text-[#138601] dark:text-[#4bd043] font-semibold hover:underline cursor-pointer"
+                >
+                  <FiRefreshCw className="w-3 h-3" />
+                  <span>Reset Filters</span>
+                </button>
+              )}
+              <span className="text-xs text-gray-500 dark:text-green-200/70 font-medium">
+                Showing <strong className="text-gray-900 dark:text-white">{resources.length}</strong> resources
+              </span>
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* ─── Resources Grid Display ─── */}
-        {isLoading ? (
+        {/* ─── 1. Course Folders First (Protected: Sign-in required to open) ─── */}
+        <CourseFoldersSection
+          isLoggedIn={isUserLoggedIn}
+          onRequireAuth={handleRequireFolderAuth}
+          onDrillStateChange={setIsInsideFolder}
+          resetSignal={folderResetSignal}
+          onToast={(msg, type) => showToast(msg, type)}
+        />
+
+        {/* ─── 2. Individual Uploaded Materials Grid (hidden when drilled inside a folder) ─── */}
+        {!isInsideFolder && (isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <div key={i} className="bg-white dark:bg-[#083002] rounded-[var(--radius-card)] border border-gray-200 dark:border-[#138601]/20 p-4 sm:p-5 space-y-4 animate-pulse">
@@ -905,7 +923,7 @@ const Resources = ({ isPreviewPage = false }) => {
               Reset All Filters
             </button>
           </div>
-        )}
+        ))}
 
         {/* ─── Community Contribution Callout Banner (Before Footer) ─── */}
         <section className="pt-8 pb-4">
@@ -955,6 +973,7 @@ const Resources = ({ isPreviewPage = false }) => {
                 onClick={() => {
                   setIsSignInModalOpen(false);
                   setTargetResource(null);
+                  setTargetFolderLabel('');
                 }}
                 className="p-1.5 rounded text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#041801] transition-colors cursor-pointer"
               >
@@ -964,8 +983,23 @@ const Resources = ({ isPreviewPage = false }) => {
 
             <div className="p-3.5 rounded bg-[#f8fafc] dark:bg-[#041801] border border-gray-200 dark:border-[#138601]/30 space-y-2">
               <p className="text-xs text-gray-700 dark:text-green-100 leading-relaxed">
-                Previewing materials is free for all students. To <strong>download and save</strong> official lecture notes, textbooks, and past examination solutions to your device, please sign in to your student portal account.
+                {targetFolderLabel ? (
+                  <>
+                    Please sign in to your <strong>NACOS FUTO student account</strong> to open and access the course folders and linked Google Drive materials.
+                  </>
+                ) : (
+                  <>
+                    Previewing materials is free for all students. To <strong>download and save</strong> official lecture notes, textbooks, and past examination solutions to your device, please sign in to your student portal account.
+                  </>
+                )}
               </p>
+              {targetFolderLabel && (
+                <div className="pt-2 border-t border-gray-200 dark:border-[#138601]/20">
+                  <p className="text-[11px] text-gray-500 dark:text-green-200/70 font-semibold truncate">
+                    Selected folder: {targetFolderLabel}
+                  </p>
+                </div>
+              )}
               {targetResource && (
                 <div className="pt-2 border-t border-gray-200 dark:border-[#138601]/20">
                   <p className="text-[11px] text-gray-500 dark:text-green-200/70 font-semibold truncate">
@@ -981,6 +1015,7 @@ const Resources = ({ isPreviewPage = false }) => {
                 onClick={() => {
                   setIsSignInModalOpen(false);
                   setTargetResource(null);
+                  setTargetFolderLabel('');
                 }}
                 className="w-full sm:w-auto flex-1 px-4 py-2.5 rounded text-xs font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-[#041801] hover:bg-gray-200 dark:hover:bg-[#138601]/20 border border-gray-200 dark:border-[#138601]/30 transition-colors cursor-pointer text-center"
               >

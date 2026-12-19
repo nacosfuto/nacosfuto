@@ -487,8 +487,7 @@ export const WEBSITE_PLACEHOLDER_PATHS = new Set([
   '/research-grants',
   '/student-handbook',
   '/guidance-counselling',
-  '/safety-alerts',
-  '/careers-recruitment'
+  '/safety-alerts'
 ]);
 
 export const ELECTRA_ROUTES = {

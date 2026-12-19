@@ -54,8 +54,8 @@ const ResourcesOverlay = ({ isOpen, closeOverlay }) => {
       { name: "Report an Issue", link: "/report-emergency" },
       { name: "Health Services", link: "/health-services" },
     ],
-    "CAREERS & RECRUITMENT": [
-      { name: "Careers & Recruitment", link: "/careers-recruitment" },
+    "CAREERS": [
+      { name: "Careers", link: "/careers" },
     ],
   };
 

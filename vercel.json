@@ -317,7 +317,7 @@
       "destination": "/seo-pages/website/verify-id.html"
     },
     {
-      "source": "/(admission-portal|student-research|collaboration|research-facilities|research-grants|student-handbook|guidance-counselling|safety-alerts|careers-recruitment)",
+      "source": "/(admission-portal|student-research|collaboration|research-facilities|research-grants|student-handbook|guidance-counselling|safety-alerts)",
       "destination": "/seo-pages/website/placeholder.html"
     },
     {
