@@ -613,8 +613,8 @@ const AdminAdministration = () => {
                   </label>
                   <MediaUpload
                     folder={CLOUDINARY_FOLDERS.GENERAL || 'nacos/general'}
-                    currentUrl={image}
-                    onUploadComplete={(result) => {
+                    currentImageUrl={image}
+                    onUploadSuccess={(result) => {
                       if (result && result.url) {
                         setImage(result.url);
                         setCloudinaryPublicId(result.publicId || result.public_id || '');

@@ -43,6 +43,8 @@ const PaymentSuccess = () => {
     const fetchPaymentDetails = async () => {
       setLoading(true);
       let liveAmount = 0;
+      let confirmedData = null;
+      let isVerifiedPaid = false;
       try {
         if (reference) {
           const endpoint = isDues 
@@ -51,8 +53,11 @@ const PaymentSuccess = () => {
           const res = await fetch(endpoint);
           if (res.ok) {
             const data = await res.json();
+            confirmedData = data;
             setPaymentData(data);
             liveAmount = Number(data?.amount || data?.payment?.amount || 0);
+            const rawStatus = String(data?.status || data?.payment?.status || '').toLowerCase();
+            isVerifiedPaid = Boolean(data?.isPaid || data?.paid || rawStatus === 'successful' || rawStatus === 'paid' || rawStatus === 'verified');
           }
         }
       } catch (err) {
@@ -72,32 +77,34 @@ const PaymentSuccess = () => {
         setDynamicFee(liveAmount);
         setLoading(false);
 
-        const payLvl = paymentData?.level || paymentData?.payment?.level || null;
-        const paySess = paymentData?.academicSession || paymentData?.payment?.academic_session || null;
+        if (isVerifiedPaid) {
+          const payLvl = confirmedData?.level || confirmedData?.payment?.level || null;
+          const paySess = confirmedData?.academicSession || confirmedData?.payment?.academic_session || null;
 
-        // Broadcast authoritative confirmation across all browser tabs
-        try {
-          const channel = new BroadcastChannel('nacos_payment_sync');
-          channel.postMessage({ 
-            status: 'successful', 
+          // Broadcast authoritative server-confirmed payment across browser tabs
+          try {
+            const channel = new BroadcastChannel('nacos_payment_sync');
+            channel.postMessage({ 
+              status: 'successful', 
+              reference, 
+              paymentType: isDues ? 'dues' : 'id_card',
+              amount: liveAmount,
+              level: payLvl,
+              session: paySess
+            });
+            setTimeout(() => channel.close(), 1500);
+          } catch (e) {}
+
+          localStorage.setItem('nacos_last_payment_success', JSON.stringify({ 
             reference, 
             paymentType: isDues ? 'dues' : 'id_card',
             amount: liveAmount,
             level: payLvl,
-            session: paySess
-          });
-          setTimeout(() => channel.close(), 1500);
-        } catch (e) {}
-
-        localStorage.setItem('nacos_last_payment_success', JSON.stringify({ 
-          reference, 
-          paymentType: isDues ? 'dues' : 'id_card',
-          amount: liveAmount,
-          level: payLvl,
-          session: paySess,
-          timestamp: Date.now() 
-        }));
-        window.dispatchEvent(new Event('nacos_user_updated'));
+            session: paySess,
+            timestamp: Date.now() 
+          }));
+          window.dispatchEvent(new Event('nacos_user_updated'));
+        }
       }
     };
 

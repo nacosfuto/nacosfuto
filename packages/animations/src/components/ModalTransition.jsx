@@ -10,7 +10,7 @@ export function ModalTransition({
   isOpen,
   onClose,
   children,
-  backdropClassName = 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs',
+  backdropClassName = 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm',
   panelClassName = 'relative w-full max-w-lg'
 }) {
   return (

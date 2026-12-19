@@ -243,7 +243,7 @@ export async function signInStudent(identifier, password) {
   const rawId = identifier.trim();
   const cleanId = rawId.toLowerCase();
   const cleanPass = password;
-  const isDevBypass = isLocal && (cleanPass === 'password' || cleanPass === 'admin123');
+  const isDevBypass = false;
 
   // Helper with generous timeout to accommodate Nigerian mobile networks & cold queries
   const withTimeout = (promise, ms = 10000) => {

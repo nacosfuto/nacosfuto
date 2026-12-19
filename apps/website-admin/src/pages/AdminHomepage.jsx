@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import WebsiteAdminLayout from '../components/WebsiteAdminLayout';
 import AdminSaveButton from '../components/AdminSaveButton';
 import { Home, Save, CheckCircle, AlertCircle, RefreshCw, Eye, EyeOff, Sparkles, ArrowRight, Loader, Megaphone, Link2, ExternalLink } from 'lucide-react';
-import { supabase } from '@nacos/supabase';
-import { recordAdminAction } from '@nacos/supabase/adminAuth';
+import { supabase, adminDbRequest } from '@nacos/supabase';
+import { getWebsiteAdminSession, recordAdminAction } from '@nacos/supabase/adminAuth';
 import { adminToast, getSafeErrorMessage } from '../utils/adminToast';
 
 const AdminHomepage = () => {
@@ -91,22 +91,28 @@ const AdminHomepage = () => {
       localStorage.setItem('nacos_homepage_cms_db', JSON.stringify(payload));
       window.dispatchEvent(new CustomEvent('nacos_homepage_cms_updated', { detail: payload }));
 
-      // 1. Authoritative live sync to Supabase store_homepage_content
-      const { error: storeErr } = await supabase
-        .from('id_card_settings')
-        .upsert({
+      // 1. Authoritative live sync via authenticated /api/admin/db (works with locked-down RLS)
+      const adminToken = getWebsiteAdminSession?.()?.token;
+      await adminDbRequest({
+        token: adminToken,
+        table: 'id_card_settings',
+        action: 'upsert',
+        columns: 'id',
+        payload: {
           id: 'store_homepage_content',
           academic_session: JSON.stringify(payload),
           updated_at: new Date().toISOString()
-        });
-
-      if (storeErr) throw storeErr;
+        }
+      });
 
       // 2. Secondary sync to website_homepage_content using valid schema columns
       try {
-        await supabase
-          .from('website_homepage_content')
-          .upsert({
+        await adminDbRequest({
+          token: adminToken,
+          table: 'website_homepage_content',
+          action: 'upsert',
+          columns: 'id',
+          payload: {
             id: '428fafe8-aacc-44ce-901b-ba6b2cbfb1a7',
             section_key: 'announcement_ticker',
             title: payload.announcement_text,
@@ -115,8 +121,9 @@ const AdminHomepage = () => {
             is_active: payload.announcement_active,
             meta_data: payload,
             updated_at: new Date().toISOString()
-          });
-      } catch (_) {}
+          }
+        });
+      } catch { /* secondary sync is optional if table not yet migrated */ }
 
       try {
         await recordAdminAction('homepage_content_updated', 'homepage', 'default', {

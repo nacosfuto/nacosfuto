@@ -967,11 +967,11 @@ export async function createEventTicketCheckout({ eventId, eventTitle, attendee,
 export function verifyBachsWebhookSignature(rawBody, signatureHeader) {
   const { webhookSecret } = getBachsConfig();
   if (!webhookSecret) {
-    if (process.env.NODE_ENV === 'production') {
-      console.warn('[Bachs Webhook] No BACHS_WEBHOOK_SECRET defined in production.');
+    if (process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production' || process.env.VERCEL_ENV === 'preview') {
+      console.warn('[Bachs Webhook] No BACHS_WEBHOOK_SECRET defined.');
       return false;
     }
-    return true;
+    return false;
   }
 
   if (!signatureHeader || !rawBody) {
@@ -1267,18 +1267,57 @@ export async function processBachsWebhook(event) {
     }
   }
 
-  // 4. Validate Amount and Currency (log warning, do not fail webhook with 400)
+  // 4. Strictly validate Amount and Currency (reject underpayments & currency mismatches)
   if (!isNaN(paidAmount) && paidAmount < Number(paymentRecord.amount)) {
-    console.warn(`[Bachs Webhook] Underpaid amount: Expected ${paymentRecord.amount}, received ${paidAmount}`);
+    console.warn(`[Bachs Webhook] Underpaid amount rejected: Expected ${paymentRecord.amount}, received ${paidAmount}`);
+    if (supabase) {
+      await supabase
+        .from('payments')
+        .update({
+          status: 'underpaid',
+          updated_at: now,
+          metadata: {
+            ...paymentRecord.metadata,
+            webhook_event_id: eventId,
+            paid_amount: paidAmount,
+            paid_currency: paidCurrency,
+            mismatch_reason: 'underpaid'
+          }
+        })
+        .eq('id', paymentRecord.id)
+        .eq('status', 'pending');
+    }
+    return { success: false, error: 'Payment amount is less than the required amount.', statusCode: 400 };
   }
 
-  if (paidCurrency && paidCurrency !== paymentRecord.currency) {
-    console.warn(`[Bachs Webhook] Currency mismatch: Expected ${paymentRecord.currency}, received ${paidCurrency}`);
+  if (paidCurrency && paymentRecord.currency && paidCurrency.toUpperCase() !== String(paymentRecord.currency).toUpperCase()) {
+    console.warn(`[Bachs Webhook] Currency mismatch rejected: Expected ${paymentRecord.currency}, received ${paidCurrency}`);
+    if (supabase) {
+      await supabase
+        .from('payments')
+        .update({
+          status: 'flagged',
+          updated_at: now,
+          metadata: {
+            ...paymentRecord.metadata,
+            webhook_event_id: eventId,
+            paid_amount: paidAmount,
+            paid_currency: paidCurrency,
+            mismatch_reason: 'currency_mismatch'
+          }
+        })
+        .eq('id', paymentRecord.id)
+        .eq('status', 'pending');
+    }
+    return { success: false, error: 'Payment currency does not match expected currency.', statusCode: 400 };
   }
 
-  // 5. Update Payment Record to 'successful'
+  // 5. Atomically update Payment Record to 'successful' only if not already refunded
   try {
     if (supabase) {
+      if (paymentRecord.status === 'refunded') {
+        return { success: true, ignored: true, reason: 'already_refunded', statusCode: 200 };
+      }
       await supabase
         .from('payments')
         .update({
@@ -1294,7 +1333,8 @@ export async function processBachsWebhook(event) {
             paid_currency: paidCurrency
           }
         })
-        .eq('id', paymentRecord.id);
+        .eq('id', paymentRecord.id)
+        .neq('status', 'refunded');
 
       // 6. Execute dynamic post-payment fulfillment router
       await fulfillSuccessfulPayment(paymentRecord, now);

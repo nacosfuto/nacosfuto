@@ -88,12 +88,7 @@ function getStoredAdminSession() {
       };
     }
   } catch (_) {}
-  return {
-    name: 'Upskill Administrator',
-    email: 'admin@nacos.org.ng',
-    role: 'System Administrator',
-    badge: 'Super Admin'
-  };
+  return null;
 }
 
 export default function UpskillAdminDashboard() {

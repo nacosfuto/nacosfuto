@@ -148,7 +148,10 @@ function isAllowedOrigin(origin) {
     if (hostname === 'localhost' || hostname === '127.0.0.1') return true;
     if (hostname === 'nacosfuto.com.ng' || hostname.endsWith('.nacosfuto.com.ng')) return true;
     if (hostname === 'nacosfuto.org.ng' || hostname.endsWith('.nacosfuto.org.ng')) return true;
-    if (hostname.endsWith('.vercel.app')) return true;
+    const vercelHost = (process.env.VERCEL_URL || '').replace(/^https?:\/\//, '').split('/')[0];
+    if (vercelHost && hostname === vercelHost) return true;
+    const extraOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (extraOrigins.includes(origin) || extraOrigins.includes(hostname)) return true;
     return false;
   } catch (_) {
     return false;
@@ -246,17 +249,17 @@ export default async function handler(req, res) {
     // Universal Checkout
     if (route === '/api/payments/create-checkout' && method === 'POST') {
       const body = await parseRequestBody(req);
-      const origin = body.returnBaseUrl || req.headers.origin || `http://${req.headers.host || 'localhost:5174'}`;
+      const rawOrigin = body.returnBaseUrl || req.headers.origin || '';
+      const safeOrigin = isAllowedOrigin(rawOrigin) ? rawOrigin : `https://${req.headers.host || 'nacosfuto.com.ng'}`;
       const result = await createPaymentCheckout({
         paymentType: body.paymentType,
         title: body.title,
         student: body.student,
         customer: body.customer,
         metadata: body.metadata,
-        returnBaseUrl: origin,
+        returnBaseUrl: safeOrigin,
         redirectPath: body.redirectPath,
-        cancelPath: body.cancelPath,
-        amountOverride: body.amountOverride
+        cancelPath: body.cancelPath
       });
       return res.status(result.statusCode || (result.error ? 400 : 200)).json(result);
     }
@@ -344,18 +347,22 @@ export default async function handler(req, res) {
         }
         const key = String(body.feeKey || '').trim().toLowerCase();
         const num = Number(body.amount);
-        if (!key || isNaN(num) || num <= 0) {
-          return res.status(400).json({ error: 'Valid feeKey and positive amount required.' });
+        const ALLOWED_FEE_KEYS = new Set(['default', 'id_card', 'idcard', 'dues', 'departmental_dues']);
+        if (!ALLOWED_FEE_KEYS.has(key) || isNaN(num) || num <= 0) {
+          return res.status(400).json({ error: 'Valid feeKey (id_card or dues) and positive amount required.' });
         }
-        const rowId = (key === 'id_card' || key === 'idcard') ? 'default' : (key.includes('due') ? 'dues' : key);
+        const rowId = (key === 'id_card' || key === 'idcard' || key === 'default') ? 'default' : 'dues';
         const now = new Date().toISOString();
         if (supabase) {
-          await supabase.from('id_card_settings').upsert({
+          const { error: feeError } = await supabase.from('id_card_settings').upsert({
             id: rowId,
             id_card_fee: num,
             academic_session: body.academicSession || getDynamicAcademicSession(),
             updated_at: now
           });
+          if (feeError) {
+            return res.status(500).json({ error: 'Failed to persist updated fee setting.' });
+          }
         }
         invalidateAuthoritativeSettingsCache();
         return res.status(200).json({ success: true, feeKey: key, amount: num });
@@ -499,19 +506,26 @@ export default async function handler(req, res) {
     // =========================================================================
 
     if ((route === '/api/b2-download-token' || route === '/api/resource-storage') && method === 'GET') {
+      const adminSession = requireAdminSession(req, fullUrl);
+      if (!adminSession) {
+        return res.status(401).json({ error: 'Unauthorized: Administrator session required to request storage tokens.' });
+      }
       const auth = await getB2AuthTokens();
-      const requestedPrefix = sanitizeStorageKey(fullUrl.searchParams.get('prefix') || '') || '';
+      const requestedPrefix = sanitizeStorageKey(fullUrl.searchParams.get('prefix') || '');
+      if (!requestedPrefix) {
+        return res.status(400).json({ error: 'Explicit storage key prefix is required.' });
+      }
       const dlRes = await fetch(`${auth.apiUrl}/b2api/v3/b2_get_download_authorization`, {
         method: 'POST',
         headers: { Authorization: auth.authorizationToken, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bucketId: auth.bucketId, fileNamePrefix: requestedPrefix, validDurationInSeconds: 3600 })
+        body: JSON.stringify({ bucketId: auth.bucketId, fileNamePrefix: requestedPrefix, validDurationInSeconds: 900 })
       });
       const dlData = await dlRes.json();
       return res.status(200).json({
         authorizationToken: dlData.authorizationToken,
         downloadUrl: auth.downloadUrl,
         bucketName: auth.bucketName,
-        expiresAt: Date.now() + 55 * 60 * 1000
+        expiresAt: Date.now() + 14 * 60 * 1000
       });
     }
 
@@ -536,7 +550,7 @@ export default async function handler(req, res) {
       res.setHeader('Content-Type', contentType);
       if (contentLength) res.setHeader('Content-Length', contentLength);
       res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
-      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('Cache-Control', 'private, max-age=300');
 
       const arrayBuffer = await b2Res.arrayBuffer();
       return res.send(Buffer.from(arrayBuffer));
@@ -561,7 +575,7 @@ export default async function handler(req, res) {
       res.setHeader('Content-Type', contentType);
       if (contentLength) res.setHeader('Content-Length', contentLength);
       res.setHeader('Content-Disposition', 'inline');
-      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('Cache-Control', 'private, max-age=300');
 
       const arrayBuffer = await b2Res.arrayBuffer();
       return res.send(Buffer.from(arrayBuffer));
@@ -747,6 +761,10 @@ export default async function handler(req, res) {
 
     if (route === '/api/email/send' && method === 'POST') {
       const body = await parseRequestBody(req);
+      const adminSession = requireAdminSession(req, fullUrl, body);
+      if (!adminSession) {
+        return res.status(401).json({ success: false, error: 'Unauthorized: Administrator session required to send emails via this endpoint.' });
+      }
       const recipient = body.to || (Array.isArray(body.to) ? body.to[0] : '');
       const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
 
@@ -787,22 +805,36 @@ export default async function handler(req, res) {
           return res.status(429).json({ success: false, error: rateCheck.error || 'Too many submissions. Please wait before retrying.' });
         }
         const recipient = 'ict.nacosfuto@gmail.com';
+        const safeHackathonPayload = {
+          teamName: String(body.teamName || '').slice(0, 120),
+          leadName: String(body.leadName || '').slice(0, 120),
+          leadEmail: String(body.leadEmail || '').trim().slice(0, 200),
+          leadPhone: String(body.leadPhone || '').slice(0, 40),
+          leadRegNumber: String(body.leadRegNumber || '').slice(0, 40),
+          department: String(body.department || '').slice(0, 120),
+          level: String(body.level || '').slice(0, 20),
+          track: String(body.track || '').slice(0, 120),
+          projectTitle: String(body.projectTitle || '').slice(0, 200),
+          projectDescription: String(body.projectDescription || '').slice(0, 2000),
+          members: Array.isArray(body.members) ? body.members.slice(0, 10) : [],
+          teamSize: Number(body.teamSize) || 1
+        };
 
         // 1. Send clean, minimal notification to Directorate of ICT
         const emailResult = await dispatchEmail({
+          ...safeHackathonPayload,
           type: 'hackathon_registration',
           to: recipient,
-          ...body,
-          replyTo: body.leadEmail || recipient
+          replyTo: safeHackathonPayload.leadEmail || recipient
         });
 
         // 2. Send clean, minimal receipt confirmation to the applicant lead
-        if (body.leadEmail && body.leadEmail.includes('@')) {
+        if (safeHackathonPayload.leadEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(safeHackathonPayload.leadEmail)) {
           try {
             await dispatchEmail({
+              ...safeHackathonPayload,
               type: 'hackathon_confirmation',
-              to: body.leadEmail,
-              ...body,
+              to: safeHackathonPayload.leadEmail,
               replyTo: recipient
             });
           } catch (confirmErr) {
@@ -1101,6 +1133,10 @@ export default async function handler(req, res) {
     // 7B. SERVER-SIDE AI CURRICULUM PROXY (/api/ai/generate-curriculum)
     // =========================================================================
     if (route === '/api/ai/generate-curriculum' && method === 'POST') {
+      const adminSession = requireAdminSession(req, fullUrl);
+      if (!adminSession) {
+        return res.status(401).json({ success: false, error: 'Unauthorized: Administrator session required for AI curriculum generation.' });
+      }
       const apiKey = process.env.GEMINI_API_KEY || '';
       if (!apiKey) {
         return res.status(503).json({ success: false, error: 'AI service is not configured on the server.' });
@@ -1110,26 +1146,47 @@ export default async function handler(req, res) {
       if (!title || typeof title !== 'string') {
         return res.status(400).json({ success: false, error: 'Course title is required.' });
       }
-      const prompt = `Create a professional, high-impact curriculum for a ${level} course.
-Title: "${title}"
-Context: "${description}"
-Tags: ${Array.isArray(tags) ? tags.join(', ') : ''}
-${referenceVideos ? `User Reference Videos: "${referenceVideos}"` : ''}
-${additionalInfo ? `User Additional Info: "${additionalInfo}"` : ''}
-Generate 4-8 topics with valid 11-character YouTube IDs and detailed educational summaries.
-Return strictly a JSON array of objects with keys: title, summary_text, video_url, duration, start_playing_at, order_index. Do not wrap in markdown tags.`;
-      const aiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-      });
-      if (!aiRes.ok) {
-        return res.status(502).json({ success: false, error: 'Upstream AI generation failed.' });
+      const safeTitle = title.slice(0, 200);
+      const safeDescription = String(description || '').slice(0, 1500);
+      const safeLevel = String(level || 'beginner').slice(0, 40);
+      const safeTags = Array.isArray(tags) ? tags.slice(0, 10).map(t => String(t).slice(0, 40)) : [];
+      const safeRefs = String(referenceVideos || '').slice(0, 1000);
+      const safeInfo = String(additionalInfo || '').slice(0, 1000);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      try {
+        const aiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: 'You generate structured educational course curricula. Return strictly a JSON array of 4-8 objects with keys: title, summary_text, video_url, duration, start_playing_at, order_index.' }]
+            },
+            contents: [{
+              parts: [{ text: `Level: ${safeLevel}\nTitle: ${safeTitle}\nContext: ${safeDescription}\nTags: ${safeTags.join(', ')}\nReference Videos: ${safeRefs}\nAdditional Info: ${safeInfo}` }]
+            }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              maxOutputTokens: 2048
+            }
+          })
+        });
+        if (!aiRes.ok) {
+          return res.status(502).json({ success: false, error: 'Upstream AI generation failed.' });
+        }
+        const data = await aiRes.json();
+        const text = (data.candidates?.[0]?.content?.parts?.[0]?.text || '[]').replace(/```json/g, '').replace(/```/g, '').trim();
+        let topics = [];
+        try {
+          topics = JSON.parse(text);
+        } catch (_) {
+          return res.status(502).json({ success: false, error: 'AI returned invalid JSON format.' });
+        }
+        return res.status(200).json({ success: true, topics });
+      } finally {
+        clearTimeout(timeoutId);
       }
-      const data = await aiRes.json();
-      const text = (data.candidates?.[0]?.content?.parts?.[0]?.text || '[]').replace(/```json/g, '').replace(/```/g, '').trim();
-      const topics = JSON.parse(text);
-      return res.status(200).json({ success: true, topics });
     }
 
     // =========================================================================
@@ -1141,6 +1198,12 @@ Return strictly a JSON array of objects with keys: title, summary_text, video_ur
       const adminSession = requireAdminSession(req, fullUrl, body);
       if (!adminSession) {
         return res.status(401).json({ success: false, error: 'Unauthorized: Administrator session required to delete students.' });
+      }
+      const scope = String(adminSession.scope || '').toLowerCase();
+      const role = String(adminSession.role || '').toLowerCase();
+      const isSuper = Boolean(adminSession.is_super_admin || scope === 'super_admin' || scope === 'all' || role === 'super_admin' || role === 'superadmin');
+      if (!isSuper && !['student_portal', 'portal', 'portal_admin'].includes(scope) && !['student_portal', 'portal_admin'].includes(role)) {
+        return res.status(403).json({ success: false, error: 'Forbidden: Portal Admin or Super Admin privileges required to delete students.' });
       }
       const result = await handleAdminDeleteStudent({ ...body, adminSession });
       return res.status(result.success ? 200 : 400).json(result);
@@ -1175,7 +1238,7 @@ Return strictly a JSON array of objects with keys: title, summary_text, video_ur
       // 9b. Verify Admin Session (checks 1-hour expiration & live database status)
       if ((route === '/api/admin/auth/verify-session' || route === '/api/admin/auth/me') && (method === 'GET' || method === 'POST')) {
         const body = method === 'POST' ? await parseRequestBody(req) : {};
-        const token = bearerToken || body.token || fullUrl.searchParams.get('token');
+        const token = extractAdminToken(req, fullUrl, body);
         const result = await handleVerifyAdminSession({ token });
         return res.status(result.valid ? 200 : 401).json(result);
       }
@@ -1284,7 +1347,7 @@ Return strictly a JSON array of objects with keys: title, summary_text, video_ur
       // 9i. Resend Admin Invitation / Scope Email
       if (route === '/api/admin/users/resend-invite' && method === 'POST') {
         const body = await parseRequestBody(req);
-        const token = bearerToken || body.token;
+        const token = extractAdminToken(req, fullUrl, body);
         const requesterEmail = body.requesterEmail || body.requester_email;
         const originUrl = req.headers.origin || `http://${req.headers.host || 'localhost:5173'}`;
         const result = await handleResendAdminInvite({
@@ -1295,18 +1358,19 @@ Return strictly a JSON array of objects with keys: title, summary_text, video_ur
         });
         return res.status(result.success ? 200 : 400).json(result);
       }
+    }
 
-      // 9h. Delete Election Year & Cascade Purge (Super Admin & Electoral Admin)
-      if (route === '/api/admin/electra/delete-election' && method === 'POST') {
-        const body = await parseRequestBody(req);
-        const token = bearerToken || body.token;
-        const result = await handleAdminDeleteElection({
-          token,
-          electionId: body.electionId || body.id,
-          sessionName: body.sessionName || body.session
-        });
-        return res.status(result.success ? 200 : (result.error?.includes('Unauthorized') ? 403 : 400)).json(result);
-      }
+    // 9A. Delete Election Year & Cascade Purge (Super Admin & Electoral Admin)
+    if (route === '/api/admin/electra/delete-election' && method === 'POST') {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      const body = await parseRequestBody(req);
+      const token = extractAdminToken(req, fullUrl, body);
+      const result = await handleAdminDeleteElection({
+        token,
+        electionId: body.electionId || body.id,
+        sessionName: body.sessionName || body.session
+      });
+      return res.status(result.success ? 200 : (result.error?.includes('Unauthorized') ? 403 : 400)).json(result);
     }
 
     // =========================================================================
@@ -1325,70 +1389,151 @@ Return strictly a JSON array of objects with keys: title, summary_text, video_ur
         return res.status(503).json({ success: false, error: 'Database client unavailable.' });
       }
 
-      const ALLOWED_TABLES = new Set([
-        'announcements', 'events', 'gallery_items', 'media_assets', 'website_hero_slides',
-        'courses', 'academic_settings', 'verified_students', 'profiles', 'id_card_applications',
-        'id_card_settings', 'results', 'student_results', 'departmental_dues', 'payment_fees',
-        'payments', 'electra_elections', 'electra_positions', 'electra_candidates',
-        'electra_news', 'electra_accreditations', 'electra_election_results', 'audit_logs'
-      ]);
+      const TABLE_SCOPES = {
+        // Public-read CMS / Website tables
+        announcements: ['main_website', 'website', 'cms', 'student_portal', 'portal'],
+        website_events: ['main_website', 'website', 'cms'],
+        events: ['main_website', 'website', 'cms'],
+        website_gallery: ['main_website', 'website', 'cms'],
+        gallery_items: ['main_website', 'website', 'cms'],
+        media_assets: ['main_website', 'website', 'cms', 'student_portal', 'portal'],
+        website_hero_slides: ['main_website', 'website', 'cms'],
+        website_homepage_content: ['main_website', 'website', 'cms'],
+        news_articles: ['main_website', 'website', 'cms'],
+        department_administration: ['main_website', 'website', 'cms'],
+        nacos_executives: ['main_website', 'website', 'cms'],
+        nacos_executives_settings: ['main_website', 'website', 'cms'],
+        yellow_pages: ['main_website', 'website', 'cms'],
+        // Portal & Academic tables
+        courses: ['student_portal', 'portal'],
+        resource_categories: ['student_portal', 'portal', 'main_website', 'website', 'cms'],
+        resources: ['student_portal', 'portal', 'main_website', 'website', 'cms'],
+        academic_settings: ['student_portal', 'portal'],
+        verified_students: ['student_portal', 'portal'],
+        profiles: ['student_portal', 'portal'],
+        id_card_applications: ['student_portal', 'portal'],
+        id_card_settings: ['student_portal', 'portal', 'main_website', 'website', 'cms'],
+        results: ['student_portal', 'portal'],
+        student_results: ['student_portal', 'portal'],
+        departmental_dues: ['student_portal', 'portal'],
+        payment_fees: ['student_portal', 'portal'],
+        payments: ['student_portal', 'portal'],
+        payment_notifications: ['student_portal', 'portal'],
+        account_recovery_requests: ['student_portal', 'portal'],
+        // Electra tables
+        electra_elections: ['electoral_admin', 'electra_admin', 'electra'],
+        electra_positions: ['electoral_admin', 'electra_admin', 'electra'],
+        electra_candidates: ['electoral_admin', 'electra_admin', 'electra'],
+        electra_news: ['electoral_admin', 'electra_admin', 'electra'],
+        electra_accreditations: ['electoral_admin', 'electra_admin', 'electra'],
+        electra_election_results: ['electoral_admin', 'electra_admin', 'electra'],
+        // Audit / Admin tables
+        admin_audit_logs: ['super_admin', 'main_website', 'website', 'cms', 'student_portal', 'portal', 'electoral_admin', 'electra_admin', 'electra'],
+        audit_logs: ['super_admin']
+      };
 
-      const { table, action = 'select', columns, filters = [], payload, orderBy, limit = 100, offset = 0 } = body;
-      if (!table || !ALLOWED_TABLES.has(table)) {
+      const { table, action = 'select', columns, filters = [], ops = [], payload, options = {}, orderBy, limit = 100, offset = 0 } = body;
+      if (!table || !Object.prototype.hasOwnProperty.call(TABLE_SCOPES, table)) {
         return res.status(403).json({ success: false, error: 'Table access not permitted.' });
       }
+      const adminScope = String(adminSession.scope || '').toLowerCase();
+      const adminRole = String(adminSession.role || '').toLowerCase();
+      const isSuper = Boolean(adminSession.is_super_admin || adminScope === 'super_admin' || adminScope === 'all' || adminRole === 'super_admin' || adminRole === 'superadmin');
+      const allowedScopes = TABLE_SCOPES[table];
+      if (!isSuper && !allowedScopes.includes(adminScope) && !allowedScopes.includes(adminRole)) {
+        return res.status(403).json({ success: false, error: `Forbidden: scope '${adminScope || adminRole}' cannot access '${table}'.` });
+      }
+
       // Enforce zero wildcard select('*') and bounded egress
       const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 200);
       const safeOffset = Math.max(Number(offset) || 0, 0);
 
       let query;
       if (action === 'select') {
-        if (!columns || typeof columns !== 'string' || columns.includes('*')) {
-          return res.status(400).json({ success: false, error: 'Explicit column list is required (wildcard * forbidden).' });
+        if (!columns || typeof columns !== 'string' || columns.includes('*') || columns.includes('(') || columns.includes(')') || /password_hash/i.test(columns)) {
+          return res.status(400).json({ success: false, error: 'Explicit safe column list is required (wildcard *, embedding, and password_hash are forbidden).' });
         }
         query = supabase.from(table).select(columns).range(safeOffset, safeOffset + safeLimit - 1);
       } else if (action === 'insert') {
         if (!payload || typeof payload !== 'object') {
           return res.status(400).json({ success: false, error: 'Insert payload required.' });
         }
-        query = supabase.from(table).insert(payload).select(columns && !columns.includes('*') ? columns : 'id');
-      } else if (action === 'update') {
-        if (!payload || typeof payload !== 'object' || !Array.isArray(filters) || filters.length === 0) {
-          return res.status(400).json({ success: false, error: 'Update payload and at least one filter are required.' });
+        query = supabase.from(table).insert(payload, options && typeof options === 'object' ? options : undefined);
+        if (columns && typeof columns === 'string' && !columns.includes('*')) {
+          query = query.select(columns);
         }
-        query = supabase.from(table).update(payload);
+      } else if (action === 'update') {
+        if (!payload || typeof payload !== 'object') {
+          return res.status(400).json({ success: false, error: 'Update payload required.' });
+        }
+        const hasFilter = (Array.isArray(filters) && filters.length > 0) ||
+          (Array.isArray(ops) && ops.some(o => ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'like', 'ilike', 'in', 'is', 'or'].includes(o?.op)));
+        if (!hasFilter) {
+          return res.status(400).json({ success: false, error: 'Update requires at least one explicit filter.' });
+        }
+        query = supabase.from(table).update(payload, options && typeof options === 'object' ? options : undefined);
       } else if (action === 'upsert') {
         if (!payload || typeof payload !== 'object') {
           return res.status(400).json({ success: false, error: 'Upsert payload required.' });
         }
-        query = supabase.from(table).upsert(payload).select(columns && !columns.includes('*') ? columns : 'id');
+        query = supabase.from(table).upsert(payload, options && typeof options === 'object' ? options : undefined);
+        if (columns && typeof columns === 'string' && !columns.includes('*')) {
+          query = query.select(columns);
+        }
       } else if (action === 'delete') {
-        if (!Array.isArray(filters) || filters.length === 0) {
+        const hasFilter = (Array.isArray(filters) && filters.length > 0) ||
+          (Array.isArray(ops) && ops.some(o => ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'like', 'ilike', 'in', 'is', 'or'].includes(o?.op)));
+        if (!hasFilter) {
           return res.status(400).json({ success: false, error: 'Delete requires at least one explicit filter.' });
         }
-        query = supabase.from(table).delete();
+        query = supabase.from(table).delete(options && typeof options === 'object' ? options : undefined);
       } else {
         return res.status(400).json({ success: false, error: `Unsupported action: ${action}` });
       }
 
+      // Apply legacy filters array
+      let appliedFilters = 0;
       for (const f of filters) {
         if (!f || !f.column || f.value === undefined) continue;
         const op = f.op || 'eq';
-        if (op === 'eq') query = query.eq(f.column, f.value);
-        else if (op === 'neq') query = query.neq(f.column, f.value);
-        else if (op === 'ilike') query = query.ilike(f.column, f.value);
-        else if (op === 'in' && Array.isArray(f.value)) query = query.in(f.column, f.value);
+        if (op === 'eq') { query = query.eq(f.column, f.value); appliedFilters++; }
+        else if (op === 'neq') { query = query.neq(f.column, f.value); appliedFilters++; }
+        else if (op === 'ilike') { query = query.ilike(f.column, f.value); appliedFilters++; }
+        else if (op === 'in' && Array.isArray(f.value)) { query = query.in(f.column, f.value); appliedFilters++; }
+      }
+
+      // Apply chained PostgREST ops array from createSupabaseAdminWriteProxy
+      const SAFE_OPS = new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'like', 'ilike', 'in', 'is', 'or', 'order', 'limit', 'range', 'select', 'single', 'maybeSingle']);
+      const FILTER_OPS = new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'like', 'ilike', 'in', 'is', 'or']);
+      if (Array.isArray(ops)) {
+        for (const step of ops) {
+          if (!step || !SAFE_OPS.has(step.op)) continue;
+          const args = Array.isArray(step.args) ? step.args : [];
+          if (step.op === 'select') {
+            const cols = args[0];
+            if (typeof cols === 'string' && (cols.includes('*') || cols.includes('(') || cols.includes(')') || /password_hash/i.test(cols))) {
+              return res.status(400).json({ success: false, error: 'Wildcard *, embedding, and password_hash are forbidden in select().' });
+            }
+            query = query.select(...args);
+          } else {
+            query = query[step.op](...args);
+            if (FILTER_OPS.has(step.op)) appliedFilters++;
+          }
+        }
+      }
+      if ((action === 'update' || action === 'delete') && appliedFilters === 0) {
+        return res.status(400).json({ success: false, error: `${action} requires at least one valid applied filter.` });
       }
 
       if (action === 'select' && orderBy?.column) {
         query = query.order(orderBy.column, { ascending: Boolean(orderBy.ascending) });
       }
 
-      const { data, error } = await query;
+      const { data, error, count } = await query;
       if (error) {
-        return res.status(400).json({ success: false, error: error.message });
+        return res.status(400).json({ success: false, error: error.message, code: error.code });
       }
-      return res.status(200).json({ success: true, data: data || [] });
+      return res.status(200).json({ success: true, data: data ?? null, count: count ?? null });
     }
 
     // =========================================================================

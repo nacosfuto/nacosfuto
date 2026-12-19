@@ -46,12 +46,12 @@ export default function ManifestosPage({ onOpenManifesto, onOpenBallot }) {
 
     window.addEventListener('nacos_electra_contestants_updated', handleUpdate);
     window.addEventListener('nacos_electra_posts_updated', handleUpdate);
-    window.addEventListener('nacos_electra_elections_updated', handleUpdate);
+    window.addEventListener('nacos_electra_election_updated', handleUpdate);
     return () => {
       isMounted = false;
       window.removeEventListener('nacos_electra_contestants_updated', handleUpdate);
       window.removeEventListener('nacos_electra_posts_updated', handleUpdate);
-      window.removeEventListener('nacos_electra_elections_updated', handleUpdate);
+      window.removeEventListener('nacos_electra_election_updated', handleUpdate);
     };
   }, []);
 

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { getPortalAdminSession, logoutPortalAdmin, verifyLiveAdminSession } from '@nacos/auth';
+import { getPortalAdminSession, logoutPortalAdmin, verifyLiveAdminSession, hasPermission } from '@nacos/auth';
 import { ShieldAlert, CirclePower } from 'lucide-react';
 
 export const PortalAdminProtectedRoute = ({ children, requiredPermission = 'student_portal.view' }) => {
@@ -36,7 +36,7 @@ export const PortalAdminProtectedRoute = ({ children, requiredPermission = 'stud
     }, 30000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [location.pathname]);
 
   // Step 1: Authentication Check
   if (!admin) {
@@ -76,6 +76,24 @@ export const PortalAdminProtectedRoute = ({ children, requiredPermission = 'stud
               Sign Out & Switch Account
             </button>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Step 3: Enforce granular permission check for non-super admins
+  const isSuperAdmin = admin.is_super_admin || admin.scope === 'super_admin' || admin.role === 'super_admin';
+  if (!isSuperAdmin && requiredPermission && requiredPermission !== 'student_portal.view' && !hasPermission(admin, requiredPermission)) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-slate-900 border border-amber-800/60 rounded-3xl p-8 text-center space-y-4 shadow-2xl">
+          <div className="w-16 h-16 rounded-2xl bg-amber-950/60 border border-amber-800 text-amber-400 flex items-center justify-center mx-auto">
+            <ShieldAlert className="w-8 h-8" />
+          </div>
+          <h2 className="text-xl font-bold text-white">Insufficient Permissions</h2>
+          <p className="text-xs text-amber-200/80 leading-relaxed">
+            Your account ({admin.email}) does not have the <code className="bg-black/50 px-2 py-0.5 rounded text-amber-300 font-mono">{requiredPermission}</code> permission required for this section.
+          </p>
         </div>
       </div>
     );

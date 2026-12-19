@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { createSupabaseAdminWriteProxy } from './adminDbClient.js';
 
 const supabaseUrl = 
   typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPABASE_URL
@@ -20,12 +21,16 @@ const effectiveKey = (isServer && serverKey) ? serverKey : (supabaseAnonKey || d
 
 export const isSupabaseConfigured = Boolean(resolvedUrl && effectiveKey);
 
-export const supabase = createClient(resolvedUrl, effectiveKey, {
+const rawSupabase = createClient(resolvedUrl, effectiveKey, {
   auth: {
     persistSession: !isServer,
     autoRefreshToken: !isServer,
     detectSessionInUrl: !isServer
   }
 });
+
+// In browser admin sessions, transparently route writes through POST /api/admin/db
+// so all 26 shared service files work seamlessly behind locked-down RLS.
+export const supabase = isServer ? rawSupabase : createSupabaseAdminWriteProxy(rawSupabase);
 
 export default supabase;

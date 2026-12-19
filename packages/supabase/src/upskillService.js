@@ -886,12 +886,16 @@ export async function assignCreatorDirectly(creatorData) {
 }
 
 export async function isUserApprovedCreator(email, userId) {
+  if (!email && !userId) return false;
   const approvedList = await getApprovedCreators();
-  return approvedList.some(c => 
-    (email && c.email?.toLowerCase() === String(email).toLowerCase()) ||
-    (userId && String(c.user_id) === String(userId)) ||
-    c.status === 'approved'
-  );
+  const cleanEmail = email ? String(email).trim().toLowerCase() : null;
+  const cleanUserId = userId ? String(userId).trim() : null;
+  return approvedList.some(c => {
+    if (c.status && c.status !== 'approved') return false;
+    const emailMatch = cleanEmail && c.email && String(c.email).trim().toLowerCase() === cleanEmail;
+    const idMatch = cleanUserId && c.user_id && String(c.user_id).trim() === cleanUserId;
+    return Boolean(emailMatch || idMatch);
+  });
 }
 
 export async function getVerifiedCreators() {

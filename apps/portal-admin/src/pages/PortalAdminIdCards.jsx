@@ -63,7 +63,7 @@ const AdminIdCards = () => {
 
   useEffect(() => {
     loadData();
-    const stored = localStorage.getItem('nacos_user');
+    const stored = localStorage.getItem('nacos_portal_admin_session') || localStorage.getItem('nacos_user');
     if (stored) {
       try {
         setAdminUser(JSON.parse(stored));
@@ -702,7 +702,7 @@ const AdminIdCards = () => {
                       <button
                         type="button"
                         onClick={() => handleApprove(selectedApp)}
-                        disabled={selectedApp.payment_status !== 'verified' || !selectedApp.passport_url}
+                        disabled={!['verified', 'paid', 'successful'].includes(String(selectedApp.payment_status || '').toLowerCase()) || !selectedApp.passport_url}
                         className="px-5 py-2 text-xs font-semibold text-white bg-[#138601] hover:bg-[#0f6c01] rounded shadow-sm transition-colors disabled:opacity-40"
                       >
                         Approve & Generate ID

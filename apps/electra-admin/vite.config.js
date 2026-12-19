@@ -62,8 +62,13 @@ function electraAdminDevPlugin() {
 
                 const data = typeof rawBody === 'object' ? rawBody : JSON.parse(rawBody || '{}');
                 const cloudName = env.CLOUDINARY_CLOUD_NAME || env.VITE_CLOUDINARY_CLOUD_NAME || 'a2mmcttn';
-                const apiKey = env.CLOUDINARY_API_KEY || '412556172117636';
-                const apiSecret = env.CLOUDINARY_API_SECRET || '97tDoNGX7I72PWGoM64hpprsgfg';
+                const apiKey = env.CLOUDINARY_API_KEY;
+                const apiSecret = env.CLOUDINARY_API_SECRET;
+                if (!apiKey || !apiSecret) {
+                  res.statusCode = 500;
+                  res.setHeader('Content-Type', 'application/json');
+                  return res.end(JSON.stringify({ error: 'Cloudinary server credentials not configured.' }));
+                }
                 const timestamp = Math.round(Date.now() / 1000);
                 const paramsToSign = {};
                 if (data.folder) paramsToSign.folder = data.folder;
@@ -108,7 +113,7 @@ function electraAdminDevPlugin() {
         }
 
         // --- ELECTRA ADMIN AUTHENTICATION DEV ENDPOINTS ---
-        if (req.url?.startsWith('/api/admin/auth/')) {
+        if (req.url?.startsWith('/api/admin/auth/') || req.url?.startsWith('/api/admin/electra/')) {
           let body = '';
           req.on('data', chunk => { body += chunk; });
           req.on('end', async () => {

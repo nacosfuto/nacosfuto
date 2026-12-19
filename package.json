@@ -27,7 +27,8 @@
     "build:upskill-admin": "npm --prefix apps/upskill-admin run build",
     "build:electra": "npm --prefix apps/electra run build",
     "build:electra-admin": "npm --prefix apps/electra-admin run build",
-    "lint": "npm --prefix apps/website run lint"
+    "lint": "npm --prefix apps/website run lint",
+    "test": "node --test tests/security.test.mjs"
   },
   "dependencies": {
     "framer-motion": "^12.43.0",

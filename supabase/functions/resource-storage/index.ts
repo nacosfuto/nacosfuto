@@ -8,13 +8,19 @@ import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, Head
 import { getSignedUrl } from "npm:@aws-sdk/s3-request-presigner@3.454.0";
 import { createClient } from "npm:@supabase/supabase-js@2.39.0";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS"
+const allowedOrigins = (Deno.env.get("ALLOWED_ORIGINS") || "https://nacosfuto.com.ng,https://www.nacosfuto.com.ng").split(",").map((s) => s.trim());
+const getCorsHeaders = (origin: string | null) => {
+  const safeOrigin = origin && allowedOrigins.includes(origin) ? origin : allowedOrigins[0];
+  return {
+    "Access-Control-Allow-Origin": safeOrigin,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin"
+  };
 };
 
 serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req.headers.get("Origin"));
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -52,27 +58,44 @@ serve(async (req) => {
     });
 
     const body = await req.json();
-    const { action, storageKey, mimeType, downloadFileName, expiresInSeconds = 3600 } = body;
+    const { action, storageKey, mimeType, downloadFileName, expiresInSeconds = 900 } = body;
+    const safeExpiresIn = Math.min(Math.max(Number(expiresInSeconds) || 900, 60), 3600);
 
-    if (!storageKey) {
+    // Require valid authenticated Supabase user JWT on ALL storage operations
+    const authHeader = req.headers.get("Authorization") || "";
+    const bearer = authHeader.replace(/^Bearer\s+/i, "").trim();
+    if (!bearer) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized: Bearer token required." }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    const { data: userData, error: authError } = await supabase.auth.getUser(bearer);
+    if (authError || !userData?.user) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized: Invalid or expired session token." }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (!storageKey || typeof storageKey !== "string") {
       return new Response(
         JSON.stringify({ error: "storageKey is required" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // Prevent directory traversal and normalize key
-    const sanitizedKey = storageKey.replace(/\.\./g, "").replace(/^\/+/, "");
+    // Strictly reject directory traversal, backslashes, control chars, or query/fragment chars
+    const sanitizedKey = storageKey.replace(/^\/+/, "").trim();
+    if (!sanitizedKey || sanitizedKey.includes("..") || sanitizedKey.includes("\\") || sanitizedKey.includes("?") || sanitizedKey.includes("#") || /[\x00-\x1f]/.test(sanitizedKey)) {
+      return new Response(
+        JSON.stringify({ error: "Invalid storageKey" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     // Action 1: Presign Direct Upload URL (Browser -> Backblaze B2)
     if (action === "presign-upload") {
-      // Authenticate admin if Authorization header is provided
-      const authHeader = req.headers.get("Authorization");
-      if (authHeader) {
-        const token = authHeader.replace("Bearer ", "");
-        const { data: { user } } = await supabase.auth.getUser(token);
-        // Authorization verified
-      }
 
       const command = new PutObjectCommand({
         Bucket: bucketName,
@@ -96,19 +119,20 @@ serve(async (req) => {
 
     // Action 2: Presign Time-Limited Download URL (Forces attachment download)
     if (action === "presign-download") {
+      const safeFileName = downloadFileName ? String(downloadFileName).replace(/[^a-zA-Z0-9._-]/g, "_") : undefined;
       const command = new GetObjectCommand({
         Bucket: bucketName,
         Key: sanitizedKey,
-        ResponseContentDisposition: downloadFileName ? `attachment; filename="${downloadFileName}"` : undefined
+        ResponseContentDisposition: safeFileName ? `attachment; filename="${safeFileName}"` : undefined
       });
 
-      const downloadUrl = await getSignedUrl(s3, command, { expiresIn: expiresInSeconds });
+      const downloadUrl = await getSignedUrl(s3, command, { expiresIn: safeExpiresIn });
 
       return new Response(
         JSON.stringify({
           success: true,
           downloadUrl,
-          expiresIn: expiresInSeconds
+          expiresIn: safeExpiresIn
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
@@ -122,7 +146,7 @@ serve(async (req) => {
         ResponseContentDisposition: "inline"
       });
 
-      const previewUrl = await getSignedUrl(s3, command, { expiresIn: expiresInSeconds });
+      const previewUrl = await getSignedUrl(s3, command, { expiresIn: safeExpiresIn });
 
       return new Response(
         JSON.stringify({

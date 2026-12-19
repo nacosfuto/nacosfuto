@@ -154,9 +154,13 @@ const Receipt = () => {
 
         const dDate = dbPayment?.paid_at || dbPayment?.created_at ? new Date(dbPayment.paid_at || dbPayment.created_at) : new Date();
 
+        const dbStatus = String(dbPayment?.status || '').toLowerCase();
+        const isRecordConfirmedPaid = Boolean(dbPayment && ['successful', 'paid', 'verified', 'approved'].includes(dbStatus));
+        const derivedIsInvoice = isInvoiceParam || !isRecordConfirmedPaid;
+
         const reconstructed = {
           receiptNo: dbPayment?.reference || referenceParam || `NACOS/${isIdCardType ? 'IDCARD' : 'DUES'}/${cleanMatric || 'REC'}`,
-          transactionId: dbPayment?.provider_payment_id || dbPayment?.id || dbPayment?.reference || 'TX-CONFIRMED',
+          transactionId: dbPayment?.provider_payment_id || dbPayment?.id || dbPayment?.reference || 'UNVERIFIED',
           date: !isNaN(dDate.getTime()) ? dDate.toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB'),
           time: !isNaN(dDate.getTime()) ? dDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : new Date().toLocaleTimeString('en-GB'),
           studentName: currentUser?.full_name || currentUser?.name || 'Student Member',
@@ -167,10 +171,12 @@ const Receipt = () => {
           amount: amt,
           rawAmount: amt,
           paymentType: isIdCardType ? 'Student ID Card Issuance' : 'Departmental Dues Clearance',
-          paymentMethod: dbPayment?.provider ? `${String(dbPayment.provider).replace(/bachs/gi, 'Online Gateway')} (Confirmed)` : 'Online Gateway (Confirmed)',
-          status: isInvoiceParam ? 'PENDING' : 'APPROVED',
-          isInvoice: isInvoiceParam,
-          isPaid: !isInvoiceParam
+          paymentMethod: isRecordConfirmedPaid
+            ? (dbPayment?.provider ? `${String(dbPayment.provider).replace(/bachs/gi, 'Online Gateway')} (Confirmed)` : 'Online Gateway (Confirmed)')
+            : 'Pending Verification',
+          status: derivedIsInvoice ? 'PENDING' : 'APPROVED',
+          isInvoice: derivedIsInvoice,
+          isPaid: !derivedIsInvoice
         };
 
         setReceiptData(reconstructed);

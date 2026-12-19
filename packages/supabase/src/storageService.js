@@ -12,24 +12,18 @@
 
 import { supabase } from './client.js';
 
-// Configuration: Read from environment variables (Vite-friendly with process.env fallbacks)
-const B2_KEY_ID = 
-  (typeof import.meta !== 'undefined' && (import.meta.env?.VITE_B2_KEY_ID || import.meta.env?.B2_KEY_ID)) ||
-  (typeof process !== 'undefined' && (process.env?.VITE_B2_KEY_ID || process.env?.B2_KEY_ID)) ||
-  '';
+// Configuration: Backblaze B2 private credentials must remain server-side only (process.env).
+const B2_KEY_ID =
+  (typeof process !== 'undefined' && process.env?.B2_KEY_ID) || '';
 
-const B2_APP_KEY = 
-  (typeof import.meta !== 'undefined' && (import.meta.env?.VITE_B2_APPLICATION_KEY || import.meta.env?.B2_APPLICATION_KEY)) ||
-  (typeof process !== 'undefined' && (process.env?.VITE_B2_APPLICATION_KEY || process.env?.B2_APPLICATION_KEY)) ||
-  '';
+const B2_APP_KEY =
+  (typeof process !== 'undefined' && process.env?.B2_APPLICATION_KEY) || '';
 
-const B2_BUCKET_ID = 
-  (typeof import.meta !== 'undefined' && (import.meta.env?.VITE_B2_BUCKET_ID || import.meta.env?.B2_BUCKET_ID)) ||
-  (typeof process !== 'undefined' && (process.env?.VITE_B2_BUCKET_ID || process.env?.B2_BUCKET_ID)) ||
-  '';
+const B2_BUCKET_ID =
+  (typeof process !== 'undefined' && process.env?.B2_BUCKET_ID) || '';
 
-const B2_BUCKET_NAME = 
-  (typeof import.meta !== 'undefined' && (import.meta.env?.VITE_B2_BUCKET_NAME || import.meta.env?.B2_BUCKET_NAME)) ||
+const B2_BUCKET_NAME =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_B2_BUCKET_NAME) ||
   (typeof process !== 'undefined' && (process.env?.VITE_B2_BUCKET_NAME || process.env?.B2_BUCKET_NAME)) ||
   'nacos-resources';
 
@@ -613,9 +607,12 @@ export const storageService = {
 
     // 2. Direct B2 deletion (Node.js environment or backend scripts)
     try {
-      const keyId = B2_KEY_ID || '00504e4d4912f750000000001';
-      const appKey = B2_APP_KEY || 'K005IgcedfJWsbGIXMn6tQlFhUchfNo';
-      const bucketId = B2_BUCKET_ID || '50149e04ad14c911a20f0715';
+      const keyId = B2_KEY_ID;
+      const appKey = B2_APP_KEY;
+      const bucketId = B2_BUCKET_ID;
+      if (!keyId || !appKey || !bucketId) {
+        throw new Error('B2 server credentials are not configured (B2_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET_ID).');
+      }
 
       const creds = (typeof btoa !== 'undefined') 
         ? btoa(`${keyId}:${appKey}`) 

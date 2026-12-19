@@ -935,35 +935,37 @@ export async function handleAdminVerifyAccessOtp({ email, otp, targetPlatform = 
  * Ensures requesting user is an authorized Super Administrator.
  * Evaluates cryptographically signed session tokens and live database admin_scopes records.
  */
-export async function requireSuperAdmin(token, requesterEmail = null) {
-  // 1. Check cryptographic signed session token
-  const verified = verifyAdminToken(token);
-  if (verified && isSuperAdminScope(verified)) {
-    return { authorized: true, requester: verified };
+export async function requireSuperAdmin(token, _requesterEmail = null) {
+  // Strictly require a cryptographically signed and unexpired admin session token
+  if (!token || typeof token !== 'string' || !token.includes('.')) {
+    return { authorized: false, error: 'Unauthorized: Valid Super Administrator session token required.' };
   }
 
-  // 2. Authoritative check against live database admin_scopes
-  if (supabase && (token || requesterEmail)) {
+  const verified = verifyAdminToken(token);
+  if (!verified || !isSuperAdminScope(verified)) {
+    return { authorized: false, error: 'Unauthorized: Super Administrator privileges required.' };
+  }
+
+  // Re-verify active status and privileges against live database admin_scopes
+  if (supabase && (verified.sub || verified.email)) {
     try {
       let query = supabase.from('admin_scopes').select(ADMIN_SCOPE_FIELDS);
-      if (token && typeof token === 'string' && !token.includes('.')) {
-        query = query.or(`id.eq.${token},email.eq.${token}`);
-      } else if (requesterEmail) {
-        query = query.ilike('email', requesterEmail.trim());
+      if (verified.sub) {
+        query = query.eq('id', verified.sub);
       } else {
-        query = null;
+        query = query.ilike('email', String(verified.email).trim());
       }
-
-      if (query) {
-        const { data: dbAdmin, error } = await query.maybeSingle();
-        if (!error && dbAdmin && dbAdmin.is_active !== false && isSuperAdminScope(dbAdmin)) {
-          return { authorized: true, requester: dbAdmin };
-        }
+      const { data: dbAdmin, error } = await query.maybeSingle();
+      if (error || !dbAdmin || dbAdmin.is_active === false || !isSuperAdminScope(dbAdmin)) {
+        return { authorized: false, error: 'Unauthorized: Super Administrator account is inactive or revoked.' };
       }
-    } catch (_) {}
+      return { authorized: true, requester: dbAdmin };
+    } catch (_) {
+      return { authorized: false, error: 'Unauthorized: Could not verify administrator status.' };
+    }
   }
 
-  return { authorized: false, error: 'Unauthorized: Super Administrator privileges required.' };
+  return { authorized: true, requester: verified };
 }
 
 /**
@@ -1378,6 +1380,12 @@ export async function handleAdminDeleteElection({ token, electionId, sessionName
   const admin = verifyAdminToken(token);
   if (!admin) {
     return { success: false, error: 'Unauthorized: Admin session expired or invalid. Please log in again.' };
+  }
+  const scope = String(admin.scope || '').toLowerCase();
+  const role = String(admin.role || '').toLowerCase();
+  const canDeleteElection = isSuperAdminScope(admin) || ['electoral_admin', 'electra_admin', 'electra'].includes(scope) || ['electoral_admin', 'electra_admin'].includes(role);
+  if (!canDeleteElection) {
+    return { success: false, error: 'Unauthorized: Electoral Admin or Super Admin privileges required.' };
   }
 
   if (!electionId || typeof electionId !== 'string' || !electionId.trim()) {

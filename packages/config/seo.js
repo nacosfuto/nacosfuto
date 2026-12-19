@@ -490,7 +490,7 @@ export const WEBSITE_PLACEHOLDER_PATHS = new Set([
   '/safety-alerts'
 ]);
 
-export const Electra_ROUTES = {
+export const ELECTRA_ROUTES = {
   '/electra': {
     title: 'NACOS FUTO Electoral (Electra) | Official Election Platform',
     description:
@@ -590,7 +590,7 @@ export const Electra_ROUTES = {
   }
 };
 
-export const Electra_ALIAS_CANONICALS = {
+export const ELECTRA_ALIAS_CANONICALS = {
   '/electra/candidates': '/electra/contestants',
   '/electra/how-to-vote': '/electra/guidelines',
   '/electra/in-person-voting': '/electra/where-to-vote',
@@ -598,6 +598,9 @@ export const Electra_ALIAS_CANONICALS = {
   '/electra/accredit': '/electra/accreditation',
   '/electra/ballot': '/electra/vote'
 };
+
+export const Electra_ROUTES = ELECTRA_ROUTES;
+export const Electra_ALIAS_CANONICALS = ELECTRA_ALIAS_CANONICALS;
 
 export const UPSKILL_ROUTES = {
   '/upskill-hub': {
@@ -1074,7 +1077,7 @@ export function resolveElectraSeo(rawPath = '/electra', dynamic = {}) {
   const platform = PLATFORM_IDENTITIES.electra;
 
   // Handle /electra/accreditation/:stepId -> canonical /electra/accreditation
-  let canonicalPath = Electra_ALIAS_CANONICALS[fullPath] || fullPath;
+  let canonicalPath = ELECTRA_ALIAS_CANONICALS[fullPath] || fullPath;
   if (canonicalPath.startsWith('/electra/accreditation/')) {
     canonicalPath = '/electra/accreditation';
   }

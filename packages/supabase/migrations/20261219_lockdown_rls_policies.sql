@@ -1,11 +1,11 @@
 -- =============================================================================
--- NACOS FUTO: Hardened Row-Level Security (RLS) Lockdown Migration
+-- NACOS FUTO: Hardened Row-Level Security (RLS) Lockdown Migration (All 38 Tables)
 -- =============================================================================
 -- IMPORTANT ROLLOUT ORDER (SO ADMIN DASHBOARDS NEVER BREAK):
 --   1. Set SUPABASE_SERVICE_ROLE_KEY and SESSION_SECRET in Vercel & local .env.
---   2. Deploy the hardened api/index.js (all admin UI writes go through /api/*
---      using the server-only SUPABASE_SERVICE_ROLE_KEY).
---   3. Verify admin dashboard logins & CRUD actions work via /api/*.
+--   2. Deploy the latest api/index.js (includes scope-checked POST /api/admin/db
+--      and transparent browser write proxy in packages/supabase/src/adminDbClient.js).
+--   3. Verify admin dashboard logins & edits succeed from their existing UI.
 --   4. Run this script in the Supabase SQL Editor.
 --
 -- DESIGN GOALS:
@@ -13,8 +13,7 @@
 --     existing dashboards; they never need to open Supabase.
 --   - Minimal egress: public CMS tables remain read-only for anon/authenticated
 --     clients (paired with @nacos/state TanStack Query caching).
---   - Strict security: removes all wide-open `USING (true)` write/PII policies
---     so the public anon key cannot read admin hashes, PII, or alter votes/fees.
+--   - Strict security: removes all wide-open `USING (true)` write/PII policies.
 -- =============================================================================
 
 DO $$
@@ -23,11 +22,28 @@ DECLARE
   public_read_tables TEXT[] := ARRAY[
     'academic_settings',
     'announcements',
+    'department_administration',
     'events',
+    'website_events',
     'gallery_items',
+    'website_gallery',
     'media_assets',
     'website_hero_slides',
+    'website_homepage_content',
+    'website_articles',
+    'academic_sessions',
+    'news_articles',
+    'nacos_executives',
+    'nacos_executives_settings',
+    'yellow_pages',
+    'resource_categories',
+    'resource_tags',
+    'resource_tag_links',
+    'resources',
     'courses',
+    -- NOTE: id_card_settings writes are restricted to service_role; sensitive store_* blobs
+    -- (e.g. electra accreditations/votes, verified roster) should be migrated to dedicated private tables.
+    'id_card_settings',
     'electra_elections',
     'electra_positions',
     'electra_candidates',
@@ -36,6 +52,12 @@ DECLARE
   ];
   private_tables TEXT[] := ARRAY[
     'admin_scopes',
+    'admin_audit_logs',
+    'audit_logs',
+    'student_auth',
+    'student_verification_codes',
+    'otp_challenges',
+    'portal_admins',
     'verified_students',
     'profiles',
     'otp_verifications',
@@ -46,13 +68,15 @@ DECLARE
     'results',
     'student_results',
     'departmental_dues',
+    'dues_payments',
+    'resource_downloads',
+    'resource_views',
     'payment_fees',
     'payments',
     'webhook_events',
-    'electra_accreditations',
-    'electra_votes',
     'payment_notifications',
-    'audit_logs'
+    'electra_accreditations',
+    'electra_votes'
   ];
   tbl TEXT;
 BEGIN
@@ -80,7 +104,6 @@ BEGIN
   END LOOP;
 
   -- 2. Sensitive PII / Auth / Payment / Voting tables: service_role ONLY
-  --    (Admin dashboards & student portals access these via authenticated /api/* endpoints.)
   FOREACH tbl IN ARRAY private_tables LOOP
     IF EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tablename = tbl) THEN
       EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY;', tbl);

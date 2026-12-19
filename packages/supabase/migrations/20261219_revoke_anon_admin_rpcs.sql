@@ -15,10 +15,17 @@ BEGIN
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
-      AND p.proname IN ('upsert_student_course_result', 'delete_election_year_cascade')
+      AND p.proname IN (
+        'upsert_student_course_result',
+        'delete_election_year_cascade',
+        'admin_delete_student_completely',
+        'set_active_academic_session',
+        'set_active_academic_semester',
+        'set_global_academic_context'
+      )
   LOOP
-    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon, PUBLIC;', fn_record.sig);
-    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role;', fn_record.sig);
-    RAISE NOTICE 'Hardened permissions on %', fn_record.sig;
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon, authenticated, PUBLIC;', fn_record.sig);
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role;', fn_record.sig);
+    RAISE NOTICE 'Hardened permissions on % (service_role only)', fn_record.sig;
   END LOOP;
 END $$;

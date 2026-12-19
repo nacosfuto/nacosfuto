@@ -179,7 +179,7 @@ export function validateScope(adminSession, expectedScope) {
  * Returns true if admin has full level access ('all' / super_admin) or if target level matches assigned_level.
  */
 export function canAccessLevel(adminSession, targetLevel) {
-  if (!adminSession) return true;
+  if (!adminSession) return false;
   if (adminSession.scope === ADMIN_SCOPES.SUPER_ADMIN || adminSession.role === 'super_admin') {
     return true;
   }
@@ -187,10 +187,10 @@ export function canAccessLevel(adminSession, targetLevel) {
   if (assigned === 'all' || assigned === '*' || assigned === 'full') {
     return true;
   }
-  if (!targetLevel) return true;
+  if (!targetLevel) return false;
   const cleanTarget = String(targetLevel).replace(/[^0-9]/g, '');
   const cleanAssigned = assigned.replace(/[^0-9]/g, '');
-  return !cleanAssigned || cleanTarget === cleanAssigned;
+  return Boolean(cleanAssigned) && cleanTarget === cleanAssigned;
 }
 
 /**
@@ -198,7 +198,7 @@ export function canAccessLevel(adminSession, targetLevel) {
  */
 export function getAccessibleLevels(adminSession) {
   const allLevels = ['100', '200', '300', '400', '500'];
-  if (!adminSession) return allLevels;
+  if (!adminSession) return [];
   if (adminSession.scope === ADMIN_SCOPES.SUPER_ADMIN || adminSession.role === 'super_admin') {
     return allLevels;
   }

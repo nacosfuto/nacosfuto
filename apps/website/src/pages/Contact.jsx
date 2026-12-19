@@ -80,6 +80,14 @@ const Contact = () => {
         } catch { /* FormSubmit fallback unavailable */ }
       }
 
+      if (!sent) {
+        setFeedback({
+          message: "We could not deliver your message right now. Please try again or email us directly at hello@nacosfuto.com.ng.",
+          type: "error",
+        });
+        return;
+      }
+
       setFeedback({
         message: "Thank you for reaching out! Your message has been received by the NACOS FUTO Secretariat. We will respond shortly.",
         type: "success",

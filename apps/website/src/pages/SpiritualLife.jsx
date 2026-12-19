@@ -435,7 +435,7 @@ const SpiritualLife = () => {
                 <div className="mb-2">
                   <MediaUpload 
                     folder={CLOUDINARY_FOLDERS.GENERAL || 'spiritual'}
-                    onSuccess={({ url }) => setNewFellowship({ ...newFellowship, image: url })}
+                    onUploadSuccess={({ url }) => setNewFellowship({ ...newFellowship, image: url })}
                   />
                 </div>
                 {newFellowship.image && (

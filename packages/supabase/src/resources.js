@@ -267,7 +267,9 @@ export async function fetchResourceById(id) {
     const { data, error } = await supabase
       .from('resources')
       .select(`
-        *,
+        id, title, description, category_id, course_code, course_title, level, semester, academic_session,
+        file_name, file_type, file_size, mime_type, storage_key, storage_provider, external_url, thumbnail_url,
+        status, uploaded_by, downloads_count, views_count, created_at, updated_at,
         category:resource_categories(id, name, slug, icon, description)
       `)
       .eq('id', id)

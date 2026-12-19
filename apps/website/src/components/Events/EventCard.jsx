@@ -124,9 +124,10 @@ export const EventCard = ({ event, type = 'upcoming', theme = 'light', onAction 
           {isPast ? (
             <button
               type="button"
-              className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-[var(--radius-button)] border border-gray-300 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 text-xs font-medium uppercase tracking-wider flex items-center justify-center gap-2 shadow-[var(--shadow-xs)] opacity-85 cursor-default"
+              onClick={() => onAction?.(event)}
+              className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-[var(--radius-button)] border border-gray-300 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 text-xs font-medium uppercase tracking-wider flex items-center justify-center gap-2 shadow-[var(--shadow-xs)] transition-colors cursor-pointer"
             >
-              <FiCheckCircle className="text-sm text-gray-400 dark:text-gray-500" />
+              <FiCheckCircle className="text-sm text-gray-500 dark:text-gray-400" />
               <span>Event Concluded</span>
             </button>
           ) : internal ? (

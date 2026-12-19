@@ -9,6 +9,7 @@
     "./client": "./src/client.js",
     "./auth": "./src/auth.js",
     "./adminAuth": "./src/adminAuth.js",
+    "./adminDbClient": "./src/adminDbClient.js",
     "./idCard": "./src/idCard.js",
     "./media": "./src/media.js",
     "./verifiedStudents": "./src/verifiedStudents.js",

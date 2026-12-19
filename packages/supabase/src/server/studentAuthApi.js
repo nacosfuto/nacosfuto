@@ -1130,34 +1130,59 @@ export async function handleCompleteResetPassword({ authorizationToken, newPassw
 // 6. SENSITIVE ACTION VERIFICATION (STEP-UP AUTHENTICATION)
 // =============================================================================
 
-export async function handleSensitiveActionRequest({ registrationNumber, purpose, channel = 'email' }) {
+const ALLOWED_STEP_UP_PURPOSES = new Set([
+  'PAYMENT_CONFIRMATION',
+  'ID_CARD_GENERATION',
+  'PASSWORD_CHANGE',
+  'SENSITIVE_ACTION'
+]);
+
+export async function handleSensitiveActionRequest({ registrationNumber, purpose, channel = 'email', stepToken = null }) {
   if (!registrationNumber || !purpose) {
     return { success: false, error: 'Registration number and purpose are required.' };
   }
+  const normalizedPurpose = String(purpose).trim().toUpperCase();
+  if (!ALLOWED_STEP_UP_PURPOSES.has(normalizedPurpose)) {
+    return { success: false, error: 'Forbidden: This verification purpose requires the standard identity verification flow.' };
+  }
+  const cleanReg = registrationNumber.trim().toUpperCase();
+  const verifiedStep = stepToken ? verifyAuthToken(stepToken) : null;
+  if (!verifiedStep || verifiedStep.registrationNumber !== cleanReg) {
+    return { success: false, error: 'Unauthorized: Valid student verification session is required for step-up authentication.' };
+  }
 
-  const stepToken = signAuthToken({
+  const nextToken = signAuthToken({
     step: 2,
-    purpose,
-    registrationNumber: registrationNumber.trim().toUpperCase(),
+    purpose: normalizedPurpose,
+    registrationNumber: cleanReg,
     exp: Date.now() + 15 * 60 * 1000
   });
 
-  return handleSendOtp({ stepToken, channel, purpose });
+  return handleSendOtp({ stepToken: nextToken, channel, purpose: normalizedPurpose });
 }
 
-export async function handleSensitiveActionVerify({ registrationNumber, purpose, otpCode }) {
+export async function handleSensitiveActionVerify({ registrationNumber, purpose, otpCode, stepToken = null }) {
   if (!registrationNumber || !purpose || !otpCode) {
     return { success: false, error: 'Missing required parameters.' };
   }
+  const normalizedPurpose = String(purpose).trim().toUpperCase();
+  if (!ALLOWED_STEP_UP_PURPOSES.has(normalizedPurpose)) {
+    return { success: false, error: 'Forbidden: Invalid step-up verification purpose.' };
+  }
+  const cleanReg = registrationNumber.trim().toUpperCase();
+  const verifiedStep = stepToken ? verifyAuthToken(stepToken) : null;
+  if (!verifiedStep || verifiedStep.registrationNumber !== cleanReg) {
+    return { success: false, error: 'Unauthorized: Valid student verification session is required for step-up verification.' };
+  }
 
-  const stepToken = signAuthToken({
+  const nextToken = signAuthToken({
     step: 2,
-    purpose,
-    registrationNumber: registrationNumber.trim().toUpperCase(),
+    purpose: normalizedPurpose,
+    registrationNumber: cleanReg,
     exp: Date.now() + 15 * 60 * 1000
   });
 
-  return handleVerifyOtp({ stepToken, otpCode, purpose });
+  return handleVerifyOtp({ stepToken: nextToken, otpCode, purpose: normalizedPurpose });
 }
 
 export async function handleSensitiveActionVerifyPassword({ registrationNumber, password, purpose }) {

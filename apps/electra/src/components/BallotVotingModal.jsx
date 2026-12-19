@@ -78,14 +78,15 @@ export default function BallotVotingModal({
         calculateAcademicProgression(voter).levelString || voter.level || '100 Level'
       );
 
-      if (res.error) {
-        setErrorMessage(res.error.message || 'Failed to submit ballot.');
+      if (!res || res.success === false || res.error) {
+        const msg = typeof res?.error === 'string' ? res.error : (res?.error?.message || 'Failed to submit ballot.');
+        setErrorMessage(msg);
         setIsSubmitting(false);
         return;
       }
 
-      setCastSuccessReceipt(res.receipt);
-      if (onVoteCastSuccess) onVoteCastSuccess(res.receipt);
+      setCastSuccessReceipt(res.receipt || res);
+      if (onVoteCastSuccess) onVoteCastSuccess(res.receipt || res);
     } catch (err) {
       setErrorMessage(err.message || 'Ballot casting failed. Please retry.');
     } finally {
@@ -170,20 +171,20 @@ export default function BallotVotingModal({
               <div className="p-4 rounded-[var(--radius-card)] bg-slate-50 border border-slate-200 max-w-lg mx-auto text-left space-y-2.5 font-mono text-xs">
                 <div className="flex justify-between items-center text-slate-600 pb-2 border-b border-slate-200">
                   <span>Ballot Reference</span>
-                  <span className="text-slate-900 font-bold">{castSuccessReceipt.ballotId}</span>
+                  <span className="text-slate-900 font-bold">{castSuccessReceipt.ballotId || castSuccessReceipt.electionId || 'Recorded'}</span>
                 </div>
                 <div className="flex justify-between items-center text-slate-600 pb-2 border-b border-slate-200">
                   <span>Voter Matric</span>
-                  <span className="text-[#138601] font-bold">{castSuccessReceipt.voterMatric}</span>
+                  <span className="text-[#138601] font-bold">{castSuccessReceipt.voterMatric || castSuccessReceipt.voterRegistration || voter?.matricNumber || 'Verified'}</span>
                 </div>
                 <div className="flex justify-between items-center text-slate-600 pb-2 border-b border-slate-200">
                   <span>Timestamp</span>
-                  <span className="text-slate-900">{new Date(castSuccessReceipt.timestamp).toLocaleTimeString()}</span>
+                  <span className="text-slate-900">{new Date(castSuccessReceipt.timestamp || Date.now()).toLocaleTimeString()}</span>
                 </div>
                 <div className="space-y-1 pt-1">
                   <span className="text-[10px] text-slate-500 uppercase tracking-widest block">Confirmation Receipt Code</span>
                   <div className="p-2 rounded-[var(--radius-control)] bg-white border border-slate-200 text-[11px] text-[#138601] break-all select-all font-mono">
-                    {castSuccessReceipt.ballotHash}
+                    {castSuccessReceipt.ballotHash || castSuccessReceipt.receiptHash || 'Verified'}
                   </div>
                 </div>
               </div>

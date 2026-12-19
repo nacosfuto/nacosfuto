@@ -514,7 +514,7 @@ const AdminSpiritualLife = () => {
                 <div className="mb-2">
                   <MediaUpload
                     folder={CLOUDINARY_FOLDERS.GENERAL || 'spiritual'}
-                    onSuccess={({ url }) => setFormData({ ...formData, image: url })}
+                    onUploadSuccess={({ url }) => setFormData({ ...formData, image: url })}
                   />
                 </div>
                 {formData.image && (

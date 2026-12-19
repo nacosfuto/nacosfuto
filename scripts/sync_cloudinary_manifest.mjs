@@ -30,7 +30,9 @@ const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
 
 async function syncManifest() {
   console.log('Fetching media assets from Supabase...');
-  const { data: assets, error } = await supabase.from('media_assets').select('*');
+  const { data: assets, error } = await supabase
+    .from('media_assets')
+    .select('id, entity_type, entity_id, public_id, secure_url, url, filename, folder, resource_type');
   if (error) {
     console.error('Failed to fetch media assets:', error);
     process.exit(1);

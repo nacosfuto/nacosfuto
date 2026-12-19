@@ -1024,10 +1024,12 @@ const AdminExecutives = () => {
                       />
                       <button
                         type="button"
-                        onClick={() => {
+                        onClick={async () => {
                           if (newTenureInput.trim()) {
-                            const added = handleSaveNewTenure(newTenureInput.trim());
-                            setFormData({ ...formData, session: added });
+                            const added = await handleSaveNewTenure(newTenureInput.trim());
+                            if (added) {
+                              setFormData((prev) => ({ ...prev, session: added }));
+                            }
                           }
                         }}
                         className="px-3 py-2 text-xs font-bold rounded-lg bg-[#138601] text-white hover:bg-[#0f6c01] cursor-pointer"

@@ -198,7 +198,8 @@ async function getOfficialStudentRecord(registrationNumber) {
 
 const ACCREDITATION_COLUMNS = 'id, election_id, registration_number, student_name, student_level, status, delivery_email, code_hash, code_expires_at, code_attempts, is_code_consumed, last_code_sent_at, code_request_count, accredited_at, voted_at, created_at, updated_at';
 
-// In-memory fallback map to guarantee immediate session consistency
+// In-memory fallback allowed ONLY outside production (serverless instances must use PostgreSQL directly)
+const ALLOW_ELECTRA_FALLBACKS = process.env.NODE_ENV !== 'production' && !process.env.VERCEL;
 const memoryAccreditations = new Map();
 
 function isValidUuid(str) {
@@ -406,7 +407,7 @@ async function saveAccreditationRecord(record) {
     updated_at: now
   };
 
-  if (fullRecord.election_id && cleanReg) {
+  if (ALLOW_ELECTRA_FALLBACKS && fullRecord.election_id && cleanReg) {
     memoryAccreditations.set(`${fullRecord.election_id}::${cleanReg}`, fullRecord);
   }
 
@@ -425,8 +426,12 @@ async function saveAccreditationRecord(record) {
     } catch (_) {}
   }
 
-  // Atomically persist snapshot to id_card_settings (store_electra_accreditations_db)
-  if (supabase) {
+  if (!savedInTable && !ALLOW_ELECTRA_FALLBACKS) {
+    throw new Error('Electra accreditation persistence failed: normalized electra_accreditations table is required in production.');
+  }
+
+  // Legacy JSON snapshot fallback ONLY in local non-production environments (prevents race conditions in prod)
+  if (supabase && ALLOW_ELECTRA_FALLBACKS) {
     try {
       const { data: snap } = await supabase
         .from('id_card_settings')
