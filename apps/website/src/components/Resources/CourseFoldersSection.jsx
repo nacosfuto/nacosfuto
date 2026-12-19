@@ -239,7 +239,7 @@ export const CourseFoldersSection = ({
 
       {/* VIEW 1: ACADEMIC LEVELS (100 Level - 500 Level) */}
       {!selectedLevel && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 sm:gap-6 items-stretch">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
           {folders.map((folder) => {
             const totalCourses = getLevelCourseCount(folder);
             const hasRootUrl = Boolean(folder.drive_url && folder.drive_url.trim() && folder.drive_url !== '#');
@@ -301,7 +301,7 @@ export const CourseFoldersSection = ({
 
       {/* VIEW 2: SEMESTERS (First Semester & Second Semester) */}
       {selectedLevel && !selectedSemester && activeLevelObj && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 items-stretch py-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch py-2">
           {SEMESTER_LIST.map((semesterName) => {
             const semCourses = Array.isArray(activeLevelObj.semesters?.[semesterName])
               ? activeLevelObj.semesters[semesterName]
@@ -371,7 +371,7 @@ export const CourseFoldersSection = ({
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 sm:gap-6 items-stretch py-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch py-2">
             {activeCourseFolders.map((course) => {
               const hasUrl = Boolean(course.drive_url && course.drive_url.trim() && course.drive_url !== '#');
               return (
