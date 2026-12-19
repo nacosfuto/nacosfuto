@@ -14,9 +14,29 @@ import { createOTPVerification, verifyOTP, maskEmail, maskPhone } from './otpSer
 import { sendPasswordResetEmail } from './emailService.js';
 import { fetchAcademicSessionsFromDatabase } from './academicProgressionService.js';
 
+export const AUTH_PROFILE_CORE_FIELDS = 'id, first_name, middle_name, last_name, full_name, registration_number, matric_number, admission_year, email, phone_number, programme, department, faculty, programme_duration, institution, role, is_active, gender, date_of_birth, residential_address, bio, campus_zone, created_at, updated_at, surname, cloudinary_public_id, profile_photo_url, avatar_url, photo_alt, password_hash';
+
 export const AUTH_PROFILE_FIELDS = 'id, first_name, middle_name, last_name, full_name, registration_number, matric_number, admission_year, email, phone_number, programme, department, faculty, programme_duration, institution, role, is_active, gender, date_of_birth, nationality, state_of_origin, date_of_entry, mode_of_entry, residential_address, bio, campus_zone, created_at, updated_at, surname, cloudinary_public_id, profile_photo_url, avatar_url, photo_alt, password_hash';
 
 export const AUTH_VERIFIED_FIELDS = 'id, registration_number, full_name, first_name, last_name, surname, middle_name, email, phone_number, masked_email, masked_phone, admission_year, level, programme, department, faculty, is_registered, has_registered, status, registered_at, auth_user_id, programme_duration, academic_session, gender, created_at, updated_at';
+
+const isMissingColumnError = (err) => {
+  if (!err) return false;
+  return (
+    err.code === '42703' ||
+    err.code === 'PGRST204' ||
+    /column .* does not exist/i.test(err.message || '') ||
+    /could not find the .* column/i.test(err.message || '')
+  );
+};
+
+async function selectProfileWithFallback(buildQuery) {
+  const res = await buildQuery(AUTH_PROFILE_FIELDS);
+  if (res?.error && isMissingColumnError(res.error)) {
+    return buildQuery(AUTH_PROFILE_CORE_FIELDS);
+  }
+  return res;
+}
 
 const isUuid = (val) => typeof val === 'string' && /^[0-9a-fA-F-]{36}$/.test(val.trim());
 
@@ -251,15 +271,21 @@ export async function signInStudent(identifier, password) {
       orFilters.push(`email.ilike.${cleanId}@%`);
     }
 
-    const { data: dbProfile, error: dbError } = await withTimeout(
-      supabase
-        .from('profiles')
-        .select(AUTH_PROFILE_FIELDS)
-        .or(orFilters.join(','))
-        .limit(1)
-        .maybeSingle(),
-      10000
+    const { data: dbProfile, error: dbError } = await selectProfileWithFallback((fields) =>
+      withTimeout(
+        supabase
+          .from('profiles')
+          .select(fields)
+          .or(orFilters.join(','))
+          .limit(1)
+          .maybeSingle(),
+        10000
+      )
     );
+
+    if (dbError) {
+      console.warn('Supabase profiles query error:', dbError);
+    }
 
     if (!dbError && dbProfile) {
       if (!dbProfile.is_active) {
@@ -378,6 +404,7 @@ export async function signInStudent(identifier, password) {
         // The student has already registered! Their account is active.
         // Fetch their profile using safe, case-insensitive filters to verify password
         let profileFetchFailed = false;
+        let profileFetchError = null;
         try {
           const canonicalReg = String(vsRecord.registration_number || '').trim();
           const profileOrFilters = [];
@@ -392,14 +419,16 @@ export async function signInStudent(identifier, password) {
           let linkedProfile = null;
           let profileError = null;
           if (profileOrFilters.length > 0) {
-            const res = await withTimeout(
-              supabase
-                .from('profiles')
-                .select(AUTH_PROFILE_FIELDS)
-                .or(profileOrFilters.join(','))
-                .limit(1)
-                .maybeSingle(),
-              8000
+            const res = await selectProfileWithFallback((fields) =>
+              withTimeout(
+                supabase
+                  .from('profiles')
+                  .select(fields)
+                  .or(profileOrFilters.join(','))
+                  .limit(1)
+                  .maybeSingle(),
+                8000
+              )
             );
             linkedProfile = res.data;
             profileError = res.error;
@@ -407,6 +436,7 @@ export async function signInStudent(identifier, password) {
 
           if (profileError) {
             profileFetchFailed = true;
+            profileFetchError = profileError;
             console.warn('Targeted profile fetch error for registered student:', profileError);
           }
 
@@ -453,14 +483,21 @@ export async function signInStudent(identifier, password) {
           }
         } catch (profileErr) {
           profileFetchFailed = true;
+          profileFetchError = profileErr;
           console.warn('Targeted profile fetch for registered student notice:', profileErr);
         }
 
         if (profileFetchFailed) {
+          const isTimeoutOrNetwork =
+            /timeout|failed to fetch|networkerror|network request failed|load failed/i.test(
+              profileFetchError?.message || ''
+            );
           return {
             data: null,
             error: {
-              message: 'Unable to verify your account credentials due to a network connection issue. Please check your internet connection and try again.'
+              message: isTimeoutOrNetwork
+                ? 'Unable to verify your account credentials due to a network connection issue. Please check your internet connection and try again.'
+                : 'Unable to verify your account credentials right now due to a server error. Please try again later or contact support.'
             }
           };
         }
@@ -591,11 +628,13 @@ export async function signInStudent(identifier, password) {
     );
 
     if (!authError && authData?.user) {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select(AUTH_PROFILE_FIELDS)
-        .eq('id', authData.user.id)
-        .single();
+      const { data: profile } = await selectProfileWithFallback((fields) =>
+        supabase
+          .from('profiles')
+          .select(fields)
+          .eq('id', authData.user.id)
+          .single()
+      );
 
       if (profile) {
         if (!profile.is_active) {
@@ -817,11 +856,13 @@ export async function updateStudentProfile(identifier, updates = {}) {
   let currentRecord = null;
   if (supabase) {
     try {
-      const { data } = await supabase
-        .from('profiles')
-        .select(AUTH_PROFILE_FIELDS)
-        .or(profileOrFilter)
-        .maybeSingle();
+      const { data } = await selectProfileWithFallback((fields) =>
+        supabase
+          .from('profiles')
+          .select(fields)
+          .or(profileOrFilter)
+          .maybeSingle()
+      );
       if (data) currentRecord = data;
     } catch (_) {}
   }
@@ -1255,12 +1296,14 @@ export async function requestStudentPasswordReset(identifier) {
   // 1. Try finding in Supabase profiles
   let studentRecord = null;
   try {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select(AUTH_PROFILE_FIELDS)
-      .or(`registration_number.eq.${cleanId},email.eq.${cleanId},registration_number.ilike.${cleanId},email.ilike.${cleanId}`)
-      .limit(1)
-      .maybeSingle();
+    const { data: profile } = await selectProfileWithFallback((fields) =>
+      supabase
+        .from('profiles')
+        .select(fields)
+        .or(`registration_number.eq.${cleanId},email.eq.${cleanId},registration_number.ilike.${cleanId},email.ilike.${cleanId}`)
+        .limit(1)
+        .maybeSingle()
+    );
     if (profile) {
       studentRecord = profile;
     }

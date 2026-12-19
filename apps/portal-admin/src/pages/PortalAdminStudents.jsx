@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import PortalAdminLayout from '../components/PortalAdminLayout';
+import StudentProfileModal from '../components/StudentProfileModal';
 import { 
   Users, 
   Search, 
@@ -278,6 +279,23 @@ const AdminStudents = () => {
   const showNotification = (message, type = 'success') => {
     setFeedback({ message, type });
     setTimeout(() => setFeedback({ message: '', type: '' }), 4000);
+  };
+
+  // Merge roster row with matching active account record (if registered) and open profile modal
+  const handleViewStudent = (student) => {
+    if (!student) return;
+    const targetReg = String(student.registration_number || student.matric_number || '').trim().toUpperCase();
+    const targetEmail = String(student.email || '').trim().toLowerCase();
+    const matchedAccount = activeAccounts.find((acc) => {
+      const accReg = String(acc.registration_number || acc.matric_number || '').trim().toUpperCase();
+      const accEmail = String(acc.email || '').trim().toLowerCase();
+      return (targetReg && accReg === targetReg) || (targetEmail && accEmail === targetEmail);
+    });
+    setSelectedStudent(
+      matchedAccount
+        ? { ...student, ...matchedAccount, _hasProfileAccount: true }
+        : { ...student }
+    );
   };
 
   // Real-time calculation for Add Modal
@@ -979,9 +997,13 @@ const AdminStudents = () => {
                   </tr>
                 ) : (
                   filteredRoster.map((s) => (
-                    <tr key={s.id || s.registration_number} className="hover:bg-gray-50/50 dark:hover:bg-[#041801]/50 transition-colors">
+                    <tr
+                      key={s.id || s.registration_number}
+                      onClick={() => handleViewStudent(s)}
+                      className="hover:bg-green-50/50 dark:hover:bg-[#041801]/70 transition-colors cursor-pointer"
+                    >
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-gray-900 dark:text-white">{s.full_name}</div>
+                        <div className="font-bold text-gray-900 dark:text-white group-hover:text-[#138601]">{s.full_name}</div>
                         <div className="text-[11px] font-mono text-gray-500 dark:text-green-100/70">{s.registration_number}</div>
                         <div className="text-[10px] text-gray-400">{s.email}</div>
                       </td>
@@ -1015,8 +1037,17 @@ const AdminStudents = () => {
                           {s.status === 'active' ? 'Active Roster' : 'Suspended'}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="inline-flex items-center gap-1.5">
+                          {/* View Full Profile */}
+                          <button
+                            title="View Student Profile"
+                            onClick={() => handleViewStudent(s)}
+                            className="p-1.5 rounded hover:bg-gray-100 dark:hover:bg-[#041801] text-gray-600 dark:text-gray-300 transition-colors"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </button>
+
                           {/* Reset Registration (Only if registered) */}
                           {s.has_registered && (
                             <button
@@ -1083,7 +1114,11 @@ const AdminStudents = () => {
                   </tr>
                 ) : (
                   filteredAccounts.map((s) => (
-                    <tr key={s.id} className="hover:bg-gray-50/50 dark:hover:bg-[#041801]/50 transition-colors">
+                    <tr
+                      key={s.id}
+                      onClick={() => handleViewStudent(s)}
+                      className="hover:bg-green-50/50 dark:hover:bg-[#041801]/70 transition-colors cursor-pointer"
+                    >
                       <td className="py-3.5 px-4">
                         <div className="font-bold text-gray-900 dark:text-white">{s.full_name}</div>
                         <div className="text-[11px] font-mono text-gray-500 dark:text-green-100/70">{s.registration_number}</div>
@@ -1120,11 +1155,11 @@ const AdminStudents = () => {
                           </span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             title="View Profile"
-                            onClick={() => setSelectedStudent(s)}
+                            onClick={() => handleViewStudent(s)}
                             className="p-1.5 rounded hover:bg-gray-100 dark:hover:bg-[#041801] text-gray-600 dark:text-gray-300"
                           >
                             <Eye className="w-3.5 h-3.5" />
@@ -2053,63 +2088,18 @@ const AdminStudents = () => {
         )}
 
         {/* =========================================================================
-            MODAL 5: STUDENT PREVIEW
+            MODAL 5: STUDENT FULL PROFILE VIEW
             ========================================================================= */}
-        {selectedStudent && !isResetPasswordModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="max-w-md w-full p-6 rounded-[var(--radius-card)] bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between border-b border-gray-100 dark:border-[#138601]/20 pb-3">
-                <h2 className="text-base font-bold text-gray-900 dark:text-white">
-                  Student Record: {selectedStudent.full_name}
-                </h2>
-                <button
-                  onClick={() => setSelectedStudent(null)}
-                  className="text-gray-400 hover:text-gray-600 dark:hover:text-white text-sm"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between py-1 border-b border-gray-100 dark:border-[#138601]/10">
-                  <span className="text-gray-500">Reg. Number:</span>
-                  <span className="font-mono font-bold text-gray-900 dark:text-white">{selectedStudent.registration_number}</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-gray-100 dark:border-[#138601]/10">
-                  <span className="text-gray-500">Admission Year:</span>
-                  <span className="font-bold text-[#138601] dark:text-[#4bd043]">{selectedStudent.admission_year}</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-gray-100 dark:border-[#138601]/10">
-                  <span className="text-gray-500">Current Academic Level:</span>
-                  <span className="font-bold text-[#138601] dark:text-[#4bd043]">{selectedStudent.current_level || selectedStudent.level}</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-gray-100 dark:border-[#138601]/10">
-                  <span className="text-gray-500">Programme:</span>
-                  <span className="font-semibold text-gray-900 dark:text-white">{selectedStudent.programme}</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-gray-100 dark:border-[#138601]/10">
-                  <span className="text-gray-500">Official Email:</span>
-                  <span className="font-semibold text-gray-900 dark:text-white">{selectedStudent.email}</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-gray-100 dark:border-[#138601]/10">
-                  <span className="text-gray-500">Status:</span>
-                  <span className={selectedStudent.is_active !== false && selectedStudent.status !== 'suspended' ? 'text-green-600 font-bold' : 'text-red-600 font-bold'}>
-                    {selectedStudent.is_active !== false && selectedStudent.status !== 'suspended' ? 'Active Enrolled' : 'Deactivated'}
-                  </span>
-                </div>
-              </div>
-
-              <div className="pt-2 flex justify-end">
-                <button
-                  onClick={() => setSelectedStudent(null)}
-                  className="px-4 py-2 rounded text-xs font-semibold bg-gray-100 dark:bg-[#041801] text-gray-800 dark:text-white cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        <StudentProfileModal
+          isOpen={Boolean(selectedStudent && !isResetPasswordModalOpen)}
+          student={selectedStudent}
+          onClose={() => setSelectedStudent(null)}
+          onEdit={(profileData) => {
+            setSelectedStudent(null);
+            setEditStudentData({ ...profileData });
+            setIsEditModalOpen(true);
+          }}
+        />
 
         {/* =========================================================================
             MODAL 6: PERMANENT USER DELETION FROM DATABASE

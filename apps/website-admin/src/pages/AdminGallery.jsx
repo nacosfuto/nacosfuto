@@ -10,7 +10,8 @@ import {
   Edit3, 
   Eye, 
   Upload,
-  AlertCircle
+  AlertCircle,
+  Link2
 } from 'lucide-react';
 import { MediaUpload, CloudinaryImage, CLOUDINARY_FOLDERS, deleteMedia } from '@nacos/media';
 import { recordAdminAction } from '@nacos/supabase/adminAuth';
@@ -37,6 +38,8 @@ const AdminGallery = () => {
   const [newItemTitle, setNewItemTitle] = useState('');
   const [newItemCategory, setNewItemCategory] = useState('Campus Life');
   const [newItemFeatured, setNewItemFeatured] = useState(false);
+  const [newItemImageUrl, setNewItemImageUrl] = useState('');
+  const [isSavingNew, setIsSavingNew] = useState(false);
 
   // Edit Item State
   const [editTitle, setEditTitle] = useState('');
@@ -133,9 +136,51 @@ const AdminGallery = () => {
       setIsAddOpen(false);
       setNewItemTitle('');
       setNewItemCaption('');
+      setNewItemImageUrl('');
       showFeedback('Photo published & synced with website gallery & Cloudinary!');
     } catch (err) {
       showFeedback(getSafeErrorMessage(err, 'Failed to save photo to gallery database.'), 'error');
+    }
+  };
+
+  const handleAddByUrl = async (e) => {
+    e.preventDefault();
+    const trimmedUrl = newItemImageUrl.trim();
+    if (!trimmedUrl) {
+      showFeedback('Please enter a valid image URL or upload a photo.', 'error');
+      return;
+    }
+
+    setIsSavingNew(true);
+    try {
+      const newItem = {
+        id: `gal-${Date.now()}`,
+        title: newItemTitle.trim() || 'Campus Moment',
+        caption: newItemCaption.trim() || 'FUTO Computing Community photo',
+        image_url: trimmedUrl,
+        cloudinary_public_id: '',
+        category: newItemCategory,
+        is_featured: newItemFeatured,
+        created_at: new Date().toISOString()
+      };
+
+      await saveGalleryItem(newItem);
+
+      await recordAdminAction('gallery_create', 'gallery', newItem.id, {
+        caption: newItem.caption,
+        category: newItem.category,
+        image_url: trimmedUrl
+      });
+
+      setIsAddOpen(false);
+      setNewItemTitle('');
+      setNewItemCaption('');
+      setNewItemImageUrl('');
+      showFeedback('Photo link published & synced with website gallery!');
+    } catch (err) {
+      showFeedback(getSafeErrorMessage(err, 'Failed to save photo link to gallery database.'), 'error');
+    } finally {
+      setIsSavingNew(false);
     }
   };
 
@@ -156,14 +201,19 @@ const AdminGallery = () => {
 
     setIsSavingEdit(true);
     try {
+      const trimmedUrl = (editImageUrl || '').trim();
+      const urlChangedFromOriginal = trimmedUrl !== (editItem.image_url || editItem.src || '').trim();
       const updatedItem = {
         ...editItem,
         title: editTitle || editItem.title,
         caption: editCaption || editItem.caption,
         category: editCategory,
         is_featured: editFeatured,
-        image_url: editImageUrl || editItem.image_url,
-        cloudinary_public_id: editPublicId || editItem.cloudinary_public_id,
+        image_url: trimmedUrl || editItem.image_url,
+        cloudinary_public_id:
+          editPublicId && !(urlChangedFromOriginal && editPublicId === (editItem.cloudinary_public_id || editItem.publicId || ''))
+            ? editPublicId
+            : '',
         updated_at: new Date().toISOString()
       };
 
@@ -293,15 +343,15 @@ const AdminGallery = () => {
         {/* Add Modal */}
         {isAddOpen && (
           <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div className="bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between border-b border-gray-100 dark:border-[#138601]/20 pb-3">
                 <h3 className="text-base font-bold text-gray-900 dark:text-white">
                   Add Photo to Campus Gallery
                 </h3>
-                <button onClick={() => setIsAddOpen(false)} className="text-gray-400">✕</button>
+                <button onClick={() => setIsAddOpen(false)} className="text-gray-400 hover:text-gray-600 cursor-pointer">✕</button>
               </div>
 
-              <div className="space-y-3 text-xs">
+              <form onSubmit={handleAddByUrl} className="space-y-3 text-xs">
                 <div>
                   <label className="block font-semibold mb-1">Title</label>
                   <input
@@ -356,7 +406,37 @@ const AdminGallery = () => {
                   </div>
                 </div>
 
-                <div className="pt-2">
+                {/* Direct Image URL Input */}
+                <div className="pt-1">
+                  <label className="flex items-center gap-1.5 font-semibold mb-1">
+                    <Link2 className="w-3.5 h-3.5 text-[#138601] dark:text-[#4bd043]" />
+                    <span>Image URL (Optional direct link)</span>
+                  </label>
+                  <input
+                    type="url"
+                    placeholder="https://example.com/photo.jpg"
+                    value={newItemImageUrl}
+                    onChange={(e) => setNewItemImageUrl(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-gray-50 dark:bg-[#041801] border border-gray-300 dark:border-[#138601]/40 text-gray-900 dark:text-white"
+                  />
+                  {newItemImageUrl.trim() && (
+                    <div className="mt-2 relative aspect-[16/10] rounded-xl overflow-hidden bg-gray-100 dark:bg-[#041801] border border-gray-200 dark:border-[#138601]/30">
+                      <img
+                        src={newItemImageUrl.trim()}
+                        alt="URL Preview"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="relative flex items-center py-1">
+                  <div className="flex-grow border-t border-gray-200 dark:border-[#138601]/20" />
+                  <span className="px-2 text-[10px] font-semibold uppercase tracking-wider text-gray-400">or upload</span>
+                  <div className="flex-grow border-t border-gray-200 dark:border-[#138601]/20" />
+                </div>
+
+                <div>
                   <MediaUpload
                     folder={CLOUDINARY_FOLDERS.GALLERY}
                     label="Upload Photo (Cloudinary CDN)"
@@ -365,7 +445,25 @@ const AdminGallery = () => {
                     onUploadSuccess={handleUploadSuccess}
                   />
                 </div>
-              </div>
+
+                <div className="pt-3 flex justify-end gap-2 border-t border-gray-100 dark:border-[#138601]/20">
+                  <button
+                    type="button"
+                    onClick={() => setIsAddOpen(false)}
+                    className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-[#041801] text-gray-700 dark:text-gray-300 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <AdminSaveButton
+                    loading={isSavingNew}
+                    loadingText="Publishing..."
+                    variant="primary"
+                    disabled={!newItemImageUrl.trim()}
+                  >
+                    Publish via Link
+                  </AdminSaveButton>
+                </div>
+              </form>
             </div>
           </div>
         )}
@@ -448,10 +546,31 @@ const AdminGallery = () => {
                   </div>
                 </div>
 
-                <div className="pt-2">
+                {/* Direct Image URL Input */}
+                <div className="pt-1">
+                  <label className="flex items-center gap-1.5 font-semibold mb-1">
+                    <Link2 className="w-3.5 h-3.5 text-[#138601] dark:text-[#4bd043]" />
+                    <span>Image URL (Direct Link)</span>
+                  </label>
+                  <input
+                    type="url"
+                    placeholder="https://example.com/photo.jpg"
+                    value={editImageUrl}
+                    onChange={(e) => {
+                      const nextUrl = e.target.value;
+                      setEditImageUrl(nextUrl);
+                      if (nextUrl.trim() !== (editItem.image_url || editItem.src || '').trim()) {
+                        setEditPublicId('');
+                      }
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-gray-50 dark:bg-[#041801] border border-gray-300 dark:border-[#138601]/40 text-gray-900 dark:text-white"
+                  />
+                </div>
+
+                <div className="pt-1">
                   <MediaUpload
                     folder={CLOUDINARY_FOLDERS.GALLERY}
-                    label="Replace Photo (Optional)"
+                    label="Or Replace Photo (Upload)"
                     aspectRatio="landscape"
                     previewPreset="gallery_preview"
                     onUploadSuccess={(uploadRes) => {

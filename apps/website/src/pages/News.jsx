@@ -151,6 +151,7 @@ const News = () => {
                   >
                     <Link
                       to={articleHref}
+                      state={{ article: item }}
                       className="relative block h-52 w-full overflow-hidden bg-gray-900 cursor-pointer"
                     >
                       <img
@@ -183,7 +184,7 @@ const News = () => {
                         </div>
 
                         <h2 className="text-lg font-bold text-black dark:text-white group-hover:text-[#138601] dark:group-hover:text-[#4bd043] transition-colors line-clamp-2 mb-3 leading-snug">
-                          <Link to={articleHref} className="hover:underline">
+                          <Link to={articleHref} state={{ article: item }} className="hover:underline">
                             {item.title}
                           </Link>
                         </h2>
@@ -199,6 +200,7 @@ const News = () => {
                         </span>
                         <Link
                           to={articleHref}
+                          state={{ article: item }}
                           className="inline-flex items-center gap-1.5 text-xs font-bold text-[#138601] dark:text-[#4bd043] hover:underline"
                         >
                           <span>Read Article</span>

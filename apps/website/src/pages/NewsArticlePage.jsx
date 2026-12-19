@@ -8,10 +8,10 @@ import {
   FaClock,
   FaUser,
   FaNewspaper,
-  FaLink,
+  FaShareAlt,
   FaCheck
 } from 'react-icons/fa';
-import { fetchNewsArticleBySlug, fetchNewsArticles } from '@nacos/supabase';
+import { fetchNewsArticleBySlug, fetchNewsArticles, getLocalNewsArticles } from '@nacos/supabase';
 import { useQueryClient, QUERY_KEYS } from '@nacos/state';
 import { getCloudinaryAssetUrl } from '@nacos/media';
 import { resolveWebsiteSeo, applySeoMetadata } from '@nacos/config/seo';
@@ -23,10 +23,44 @@ const NewsArticlePage = () => {
   const location = useLocation();
   const queryClient = useQueryClient();
 
-  const [article, setArticle] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const findCachedArticle = (slugTarget) => {
+    if (!slugTarget) return null;
+    let decoded = String(slugTarget).trim();
+    try {
+      decoded = decodeURIComponent(decoded).trim();
+    } catch (_) {}
+    const lower = decoded.toLowerCase();
+
+    const stateArticle = location.state?.article;
+    if (
+      stateArticle &&
+      (String(stateArticle.slug || '').toLowerCase() === lower ||
+        String(stateArticle.id || '').toLowerCase() === lower)
+    ) {
+      return stateArticle;
+    }
+
+    const matchIn = (list) => {
+      if (!Array.isArray(list)) return null;
+      return (
+        list.find((a) => a && String(a.slug || '').toLowerCase() === lower) ||
+        list.find((a) => a && String(a.id || '').toLowerCase() === lower) ||
+        null
+      );
+    };
+
+    return (
+      matchIn(queryClient.getQueryData(QUERY_KEYS.news('published'))) ||
+      matchIn(getLocalNewsArticles({ publishedOnly: true })) ||
+      null
+    );
+  };
+
+  const initialArticle = findCachedArticle(activeSlug);
+  const [article, setArticle] = useState(initialArticle);
+  const [isLoading, setIsLoading] = useState(!initialArticle);
   const [notFound, setNotFound] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [shared, setShared] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -44,8 +78,15 @@ const NewsArticlePage = () => {
         return;
       }
 
-      setIsLoading(true);
-      setNotFound(false);
+      const cached = findCachedArticle(activeSlug);
+      if (cached) {
+        setArticle(cached);
+        setNotFound(false);
+        setIsLoading(false);
+      } else {
+        setIsLoading(true);
+        setNotFound(false);
+      }
 
       try {
         let decodedTarget = String(activeSlug).trim();
@@ -75,14 +116,14 @@ const NewsArticlePage = () => {
           // Canonicalize URL to clean /news/<slug> if accessed via raw ID or /news/article/<slug>
           const canonicalPath = `/news/${encodeURIComponent(resolved.slug)}`;
           if (resolved.slug && location.pathname !== canonicalPath) {
-            navigate(canonicalPath, { replace: true });
+            navigate(canonicalPath, { replace: true, state: { article: resolved } });
           }
-        } else {
+        } else if (!cached) {
           setArticle(null);
           setNotFound(true);
         }
       } catch (err) {
-        if (!cancelled) {
+        if (!cancelled && !cached) {
           setArticle(null);
           setNotFound(true);
         }
@@ -134,14 +175,22 @@ const NewsArticlePage = () => {
     }
   }, [location.pathname, article, notFound, isLoading]);
 
-  const handleCopyArticleLink = () => {
+  const handleShareArticle = async () => {
     if (typeof window === 'undefined') return;
     const url = window.location.href;
+    const title = article?.title || 'NACOS FUTO News';
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, url });
+        return;
+      } catch (_) {}
+    }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(() => {
-        setCopiedLink(true);
-        setTimeout(() => setCopiedLink(false), 2500);
-      });
+      try {
+        await navigator.clipboard.writeText(url);
+        setShared(true);
+        setTimeout(() => setShared(false), 2000);
+      } catch (_) {}
     }
   };
 
@@ -209,43 +258,34 @@ const NewsArticlePage = () => {
 
             {/* Formal Article Details & Body Content */}
             <div className="p-6 sm:p-10 md:p-12 max-w-4xl w-full mx-auto space-y-5 flex-grow pb-20">
-              {/* Top Navigation & Share Permalink Row */}
-              <div className="flex items-center justify-between gap-3 flex-wrap pb-2">
-                <Link
-                  to="/news"
-                  className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#138601] dark:text-[#4bd043] hover:underline"
-                >
-                  <FaArrowLeft className="text-xs" />
-                  <span>Back to News &amp; Journal</span>
-                </Link>
+              {/* Metadata Row */}
+              <div className="flex items-center justify-between gap-4 flex-wrap">
+                <div className="flex items-center gap-4 text-xs sm:text-sm text-black/60 dark:text-green-200/60 flex-wrap">
+                  <span className="inline-flex items-center gap-1.5">
+                    <FaCalendarAlt className="text-[#138601] dark:text-[#4bd043]" />
+                    {article.date}
+                  </span>
+                  <span>&bull;</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <FaClock className="text-[#138601] dark:text-[#4bd043]" />
+                    {article.readTime || `${article.read_time_minutes || 3} min read`}
+                  </span>
+                  <span>&bull;</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <FaUser className="text-[#138601] dark:text-[#4bd043]" />
+                    By {article.author || 'NACOS Press'}
+                  </span>
+                </div>
 
                 <button
                   type="button"
-                  onClick={handleCopyArticleLink}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-[#041801] text-gray-700 dark:text-green-200 hover:bg-[#138601] hover:text-white dark:hover:bg-[#138601] border border-gray-200 dark:border-[#138601]/30 transition-colors cursor-pointer"
-                  title="Copy article link"
+                  onClick={handleShareArticle}
+                  className="p-2 rounded-full text-[#138601] dark:text-[#4bd043] hover:bg-[#138601]/10 dark:hover:bg-[#138601]/20 transition-colors cursor-pointer"
+                  title={shared ? 'Link copied' : 'Share article'}
+                  aria-label="Share article"
                 >
-                  {copiedLink ? <FaCheck className="text-[11px]" /> : <FaLink className="text-[11px]" />}
-                  <span>{copiedLink ? 'Link Copied!' : 'Copy Link'}</span>
+                  {shared ? <FaCheck className="text-sm" /> : <FaShareAlt className="text-sm" />}
                 </button>
-              </div>
-
-              {/* Metadata Row */}
-              <div className="flex items-center gap-4 text-xs sm:text-sm text-black/60 dark:text-green-200/60 flex-wrap">
-                <span className="inline-flex items-center gap-1.5">
-                  <FaCalendarAlt className="text-[#138601] dark:text-[#4bd043]" />
-                  {article.date}
-                </span>
-                <span>&bull;</span>
-                <span className="inline-flex items-center gap-1.5">
-                  <FaClock className="text-[#138601] dark:text-[#4bd043]" />
-                  {article.readTime || `${article.read_time_minutes || 3} min read`}
-                </span>
-                <span>&bull;</span>
-                <span className="inline-flex items-center gap-1.5">
-                  <FaUser className="text-[#138601] dark:text-[#4bd043]" />
-                  By {article.author || 'NACOS Press'}
-                </span>
               </div>
 
               {/* Article Title */}
@@ -264,26 +304,6 @@ const NewsArticlePage = () => {
                 <p className="whitespace-pre-line leading-relaxed">
                   {article.content || article.summary || article.excerpt}
                 </p>
-              </div>
-
-              {/* Bottom Navigation Footer */}
-              <div className="pt-8 border-t border-gray-200 dark:border-white/10 flex items-center justify-between flex-wrap gap-3">
-                <Link
-                  to="/news"
-                  className="px-6 py-2.5 rounded-xl bg-[#138601] hover:bg-[#0f6c01] text-white font-bold text-sm transition-colors inline-flex items-center gap-2 shadow"
-                >
-                  <FaArrowLeft className="text-xs" />
-                  <span>All News &amp; Articles</span>
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={handleCopyArticleLink}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gray-100 dark:bg-[#041801] text-gray-700 dark:text-green-200 hover:bg-gray-200 dark:hover:bg-[#062602] border border-gray-200 dark:border-[#138601]/30 transition-colors cursor-pointer"
-                >
-                  {copiedLink ? <FaCheck className="text-xs" /> : <FaLink className="text-xs" />}
-                  <span>{copiedLink ? 'Link Copied' : 'Share Article Link'}</span>
-                </button>
               </div>
             </div>
           </article>

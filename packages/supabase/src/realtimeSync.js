@@ -237,7 +237,9 @@ export function initRealtimeMirrorSync() {
           applyIncomingMirrorUpdate(topic, detail, nonce);
         }
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'id_card_settings' }, handleIdCardSettingsRowChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'id_card_settings', filter: 'id=eq.default' }, handleIdCardSettingsRowChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'id_card_settings', filter: 'id=eq.dues' }, handleIdCardSettingsRowChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'id_card_settings', filter: 'id=eq.store_academic_session_config' }, handleIdCardSettingsRowChange)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'payment_fees' }, handlePaymentFeesRowChange)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'academic_settings' }, (p) =>
         applyIncomingMirrorUpdate('academic-settings', p?.new || null)

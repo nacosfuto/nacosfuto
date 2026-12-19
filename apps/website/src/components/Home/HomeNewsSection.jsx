@@ -45,6 +45,7 @@ const HomeNewsSection = () => {
                 {/* Image Banner Link */}
                 <ScrollToTopLink
                   to={articleHref}
+                  state={{ article: item }}
                   className="relative block aspect-[16/10] w-full overflow-hidden bg-gray-900 ring-1 ring-inset ring-black/5 dark:ring-white/10 text-left cursor-pointer focus:outline-none"
                   title={`Read story: ${item.title}`}
                 >
@@ -81,6 +82,7 @@ const HomeNewsSection = () => {
                     <h3 className="text-lg font-bold text-black dark:text-white group-hover:text-[#138601] dark:group-hover:text-[#4bd043] transition-colors line-clamp-2 mb-3 leading-snug">
                       <ScrollToTopLink
                         to={articleHref}
+                        state={{ article: item }}
                         className="hover:underline text-left cursor-pointer focus:outline-none"
                       >
                         {item.title}
@@ -95,6 +97,7 @@ const HomeNewsSection = () => {
                   <div>
                     <ScrollToTopLink
                       to={articleHref}
+                      state={{ article: item }}
                       className="inline-flex items-center gap-1.5 text-xs font-bold text-[#138601] dark:text-[#4bd043] group-hover:underline cursor-pointer focus:outline-none"
                     >
                       <span>Read Full Story</span>
