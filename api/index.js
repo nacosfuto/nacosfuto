@@ -1678,7 +1678,7 @@ export default async function handler(req, res) {
           const id = String(rawId || '').trim().toLowerCase();
           if (!id) return false;
           if (['electoral_admin', 'electra_admin', 'electra'].includes(adminScope) || ['electoral_admin', 'electra_admin'].includes(adminRole)) {
-            return id.startsWith('store_electra_');
+            return id.startsWith('store_electra_') || id === 'store_election_settings';
           }
           if (['upskill_admin', 'upskill'].includes(adminScope) || ['upskill_admin', 'upskill'].includes(adminRole)) {
             return id.startsWith('store_upskill_') || id.startsWith('upskill_');
