@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 5
     env:
       TARGET_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.base_url || github.event.deployment_status.target_url }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
     steps:
       - name: Verify target URL is set
         run: |
@@ -28,11 +29,21 @@ jobs:
           echo "Smoke testing deployment: $BASE"
 
       - name: Probe /api/health readiness
+        id: health
         run: |
-          BODY=$(curl -sS -w "\n%{http_code}" "$BASE/api/health")
+          CURL_ARGS=(-sS -w "\n%{http_code}")
+          if [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
+            CURL_ARGS+=(-H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET")
+          fi
+          BODY=$(curl "${CURL_ARGS[@]}" "$BASE/api/health")
           CODE=$(echo "$BODY" | tail -n1)
           JSON=$(echo "$BODY" | sed '$d')
           echo "HTTP $CODE: $JSON"
+          if [ "$CODE" = "302" ] && echo "$JSON" | grep -qi "Protected by Vercel Authentication"; then
+            echo "NOTICE: Deployment is protected by Vercel Authentication. Add VERCEL_AUTOMATION_BYPASS_SECRET in GitHub Actions secrets to smoke-test protected preview URLs."
+            echo "protected=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ "$CODE" != "200" ]; then
             echo "ERROR: /api/health returned HTTP $CODE"
             exit 1
@@ -40,15 +51,25 @@ jobs:
           echo "$JSON" | grep -q '"status":"ok"'
 
       - name: Probe /api/email/health
+        if: steps.health.outputs.protected != 'true'
         run: |
-          CODE=$(curl -sS -o /dev/null -w "%{http_code}" "$BASE/api/email/health")
+          CURL_ARGS=(-sS -o /dev/null -w "%{http_code}")
+          if [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
+            CURL_ARGS+=(-H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET")
+          fi
+          CODE=$(curl "${CURL_ARGS[@]}" "$BASE/api/email/health")
           echo "/api/email/health -> HTTP $CODE"
           test "$CODE" -eq 200
 
       - name: Verify public surfaces return HTTP 200
+        if: steps.health.outputs.protected != 'true'
         run: |
+          CURL_ARGS=(-sS -L -o /dev/null -w "%{http_code}")
+          if [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
+            CURL_ARGS+=(-H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET")
+          fi
           for path in "/" "/portal" "/upskill-hub" "/electra" "/privacy-policy" "/terms-of-service"; do
-            CODE=$(curl -sS -L -o /dev/null -w "%{http_code}" "$BASE$path")
+            CODE=$(curl "${CURL_ARGS[@]}" "$BASE$path")
             echo "$path -> HTTP $CODE"
             if [ "$CODE" != "200" ]; then
               echo "ERROR: $path returned HTTP $CODE"
@@ -57,8 +78,13 @@ jobs:
           done
 
       - name: Verify security headers (HSTS, nosniff, CSP)
+        if: steps.health.outputs.protected != 'true'
         run: |
-          HEADERS=$(curl -sS -I "$BASE/")
+          CURL_ARGS=(-sS -I)
+          if [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
+            CURL_ARGS+=(-H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET")
+          fi
+          HEADERS=$(curl "${CURL_ARGS[@]}" "$BASE/")
           echo "$HEADERS" | grep -iq "^strict-transport-security:"
           echo "$HEADERS" | grep -iq "^x-content-type-options:.*nosniff"
           echo "$HEADERS" | grep -iq "^content-security-policy:"
