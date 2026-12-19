@@ -146,16 +146,18 @@ npm run dev:upskill-admin  # Upskill Hub Admin (http://localhost:5180)
 
 ### 4. Security Tests & Linting
 ```bash
-node --test tests/security.test.mjs   # Run security & contract tests
+npm test                              # Run security & contract tests (9 tests via node --test)
 npm --prefix apps/website run lint    # Lint public website
 ```
 
 ### 5. Security & RLS Rollout Order (Critical)
 To keep all 4 admin dashboards working from their UI while locking down Supabase RLS:
-1. Ensure `SESSION_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `BACHS_WEBHOOK_SECRET`, Backblaze B2, and Cloudinary server env vars are configured in `.env` and Vercel.
-2. Deploy the hardened `api/index.js` (includes authenticated `/api/admin/db`, `/api/cloudinary/*`, `/api/resource-storage`, `/api/ai/generate-curriculum`, and blocking Bachs webhook verification).
-3. Verify admin dashboard operations succeed via `/api/*`.
-4. Run `packages/supabase/migrations/20261219_lockdown_rls_policies.sql` in the Supabase SQL Editor.
+1. Ensure `SESSION_SECRET`, `OTP_SALT`, `ELECTRA_OTP_SALT`, `SUPABASE_SERVICE_ROLE_KEY`, `BACHS_WEBHOOK_SECRET`, Backblaze B2 (`B2_*` — never `VITE_B2_*`), and Cloudinary (`CLOUDINARY_*`) server env vars (plus optional `GEMINI_API_KEY`) are configured in `.env` and Vercel.
+2. Deploy the hardened `api/index.js` (includes scope-checked `POST /api/admin/db`, authenticated `/api/cloudinary/*`, `/api/resource-storage`, `/api/b2-download-token`, `/api/email/send`, `/api/ai/generate-curriculum`, strict `requireSuperAdmin` token verification, and fail-closed Bachs webhook validation).
+3. All browser admin writes transparently route through `POST /api/admin/db` via `createSupabaseAdminWriteProxy` (`packages/supabase/src/adminDbClient.js`) while reads stay cached with explicit columns. Verify admin dashboard operations succeed via `/api/*`.
+4. Run `packages/supabase/migrations/20261219_revoke_anon_admin_rpcs.sql` and `packages/supabase/migrations/20261219_lockdown_rls_policies.sql` (covers all 48+ public/private tables) in the Supabase SQL Editor. *(No tables or data rows are deleted.)*
+
+> **Dependency Status:** All 8 frontend apps are standardized on `react-router-dom@^7.18.8` with **0 `npm audit` vulnerabilities**.
 
 ---
 
@@ -171,6 +173,9 @@ npm run build:portal
 npm run build:website-admin
 npm run build:portal-admin
 npm run build:upskill-hub
+npm run build:upskill-admin
+npm run build:electra
+npm run build:electra-admin
 ```
 
 ---

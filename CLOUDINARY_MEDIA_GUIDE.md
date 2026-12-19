@@ -63,7 +63,7 @@ CLOUDINARY_API_SECRET=your_super_secret_cloudinary_key
 ```
 
 > [!WARNING]
-> Never prefix `CLOUDINARY_API_SECRET` with `VITE_`. It is exclusively read on the server side by `/api/cloudinary/sign.js` and `/api/cloudinary/delete.js` or in local development middleware.
+> Never prefix `CLOUDINARY_API_SECRET` with `VITE_` and never commit fallback credentials in `vite.config.js`. Signing and deletion are served exclusively through authenticated routes in `api/index.js` (`/api/cloudinary/sign` and `/api/cloudinary/delete`), requiring an active administrator session and server-side `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` environment variables.
 
 ---
 

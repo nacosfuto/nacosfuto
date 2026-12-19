@@ -32,7 +32,7 @@ Student / User Inbox
 ```
 
 > [!IMPORTANT]
-> **Strict Secrecy Guarantee**: `RESEND_API_KEY` is exclusively read by the serverless backend (`api/index.js` and `packages/supabase/src/server/emailDispatcher.js`). It is **never** prefixed with `VITE_` and is never bundled into client-side browser code.
+> **Strict Secrecy & Auth Guarantee**: `RESEND_API_KEY` is exclusively read by the serverless backend (`api/index.js` and `packages/supabase/src/server/emailDispatcher.js`). It is **never** prefixed with `VITE_` and is never bundled into client-side browser code. Direct calls to `POST /api/email/send` require an authenticated administrator session (`401` otherwise).
 
 ---
 

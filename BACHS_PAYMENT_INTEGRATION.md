@@ -83,7 +83,7 @@ NACOS_ID_CARD_AMOUNT=5000                        # Authoritative fee in NGN
 NACOS_ID_CARD_CURRENCY=NGN                       # Authoritative currency
 ```
 
-> **Security Guarantee:** Neither `BACHS_API_KEY` nor `BACHS_WEBHOOK_SECRET` are prefixed with `VITE_`. They are only read in backend/serverless environments.
+> **Security Guarantee:** Neither `BACHS_API_KEY` nor `BACHS_WEBHOOK_SECRET` are prefixed with `VITE_`. They are only read in backend/serverless environments. Webhook signature verification **fails closed** when `BACHS_WEBHOOK_SECRET` is missing, underpaid or currency-mismatched webhooks are **rejected** (HTTP `400`, never marked `'successful'`), refunded records cannot be reverted by replayed success events, and client `amountOverride` is rejected on `/api/payments/create-checkout`.
 
 ---
 

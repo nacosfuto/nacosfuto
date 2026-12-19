@@ -4,7 +4,12 @@ This document catalogs every application, portal, authentication boundary, routi
 
 ## 1. Deployment Topology
 
-All 8 frontend applications are built independently via Vite and assembled into `./dist` by `scripts/bundle-dist.js`, then routed under `https://nacosfuto.com.ng/` via `vercel.json` rewrites alongside the unified serverless API at `/api/*` (`api/index.js`).
+All 8 frontend applications are built independently via Vite and assembled into `./dist` by `scripts/bundle-dist.js` (no duplicate root `dist/assets/` copying), then routed under `https://nacosfuto.com.ng/` via `vercel.json` HTTP `308` edge redirects and rewrites alongside the unified serverless API at `/api/*` (`api/index.js`).
+
+### Security & Minimal-Egress Write Path
+- **Admin Dashboard Writes:** `packages/supabase/src/adminDbClient.js` (`createSupabaseAdminWriteProxy`) transparently routes authenticated browser admin writes (`.insert()`, `.update()`, `.upsert()`, `.delete()`) through **`POST /api/admin/db`** using `SUPABASE_SERVICE_ROLE_KEY` on the server, enforcing per-table RBAC (`TABLE_SCOPES`), mandatory filters on update/delete, and forbidding wildcard `select('*')`.
+- **Reads & Egress:** Public CMS/catalog reads remain cached client-side via `@nacos/state` (TanStack Query) with explicit column selection.
+- **Electra Production Integrity:** In-memory and `id_card_settings` JSON-blob fallbacks in `electraAuthApi.js` are disabled in production (`NODE_ENV === 'production'` or Vercel); normalized PostgreSQL tables are required.
 
 ---
 
