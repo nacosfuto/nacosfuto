@@ -130,7 +130,8 @@ Provide your Supabase URL, Anon Key, Cloudinary credentials, and communication A
 
 ### 3. Run Applications
 ```bash
-# Start all applications concurrently
+# Start all applications concurrently (+ unified local API server on 127.0.0.1:3001)
+npm run dev:api        # Unified local serverless API (http://127.0.0.1:3001)
 npm run dev:all
 
 # Or start specific applications:
@@ -146,7 +147,7 @@ npm run dev:upskill-admin  # Upskill Hub Admin (http://localhost:5180)
 
 ### 4. Security Tests & Linting
 ```bash
-npm test      # Run security, contract & payment/ID edge-case tests (34 tests via node --test)
+npm test      # Run security, contract, architecture & payment/ID tests (50 tests via node --test)
 npm run lint  # Lint all 8 frontend apps (0 errors, 0 warnings)
 ```
 
@@ -155,9 +156,9 @@ To keep all 4 admin dashboards working from their UI while locking down Supabase
 1. Ensure `SESSION_SECRET`, `OTP_SALT`, `ELECTRA_OTP_SALT`, `SUPABASE_SERVICE_ROLE_KEY`, `BACHS_WEBHOOK_SECRET`, Backblaze B2 (`B2_*` — never `VITE_B2_*`), and Cloudinary (`CLOUDINARY_*`) server env vars (plus optional `GEMINI_API_KEY`) are configured in `.env` and Vercel. *(All 3 auth APIs enforce strict key separation and fail closed in production if `SESSION_SECRET` or `OTP_SALT` is missing.)*
 2. Deploy the hardened `api/index.js` (includes scope-checked `POST /api/admin/db` with row-level `id_card_settings` namespace isolation, authenticated `/api/cloudinary/*`, `/api/resource-storage`, `/api/b2-download-token`, `/api/email/send`, `/api/ai/generate-curriculum`, large-file signed redirect on `/api/download` (>4 MB), strict `requireSuperAdmin` token verification, sanitized `text/plain` webhook challenge echoes, and fail-closed Bachs webhook validation).
 3. All browser admin writes transparently route through `POST /api/admin/db` via `createSupabaseAdminWriteProxy` (`packages/supabase/src/adminDbClient.js`) while reads stay cached with explicit columns. Verify admin dashboard operations succeed via `/api/*`.
-4. Run `packages/supabase/migrations/20261219_revoke_anon_admin_rpcs.sql` and `packages/supabase/migrations/20261219_lockdown_rls_policies.sql` (covers all 48+ public/private tables and excludes sensitive `store_verified_roster`, `store_electra_accreditations_db`, `store_electra_votes_db`, and `store_electra_%_db` rows from anonymous `id_card_settings` reads) in the Supabase SQL Editor. *(No tables or data rows are deleted.)*
+4. Run `packages/supabase/migrations/20261219_revoke_anon_admin_rpcs.sql`, `packages/supabase/migrations/20261219_lockdown_rls_policies.sql` (covers all 48+ public/private tables with an explicit `id IN (...)` allowlist for public `id_card_settings` reads), `packages/supabase/migrations/20261220_id_card_settings_versioning_and_rate_limits.sql`, `packages/supabase/migrations/20261220_privacy_data_requests.sql`, and `packages/supabase/migrations/20261220_normalize_upskill_and_notifications.sql` in the Supabase SQL Editor. *(No tables or data rows are deleted.)*
 
-> **Dependency & Quality Status:** All 8 frontend apps are standardized on `react-router-dom@^7.18.8` with **0 `npm audit` vulnerabilities**, **0 ESLint errors**, **0 ESLint warnings**, `ErrorBoundary` protection across all 8 apps (including `electra-admin`), and `/upskill-hub/admin` redirecting to `/upskill-admin`.
+> **Dependency & Quality Status:** All 8 frontend apps are harmonized on **React `^19.0.0`**, **`react-router-dom@^7.18.8`**, **Tailwind CSS `^4.0.15`**, and **Vite `^6.4.6`** with **0 production `npm audit` vulnerabilities**, **0 ESLint errors**, **0 ESLint warnings**, **50/50 passing automated tests**, strict `script-src 'self'` CSP, unified `/api` dev proxy (`npm run dev:api`), lazy-loaded `jspdf` & `apps/electra` routes, `ErrorBoundary` protection across all 8 apps, and `/upskill-hub/admin` redirecting to `/upskill-admin`.
 
 ---
 

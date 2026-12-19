@@ -11,16 +11,18 @@ This document records key architectural decisions made during the NACOS FUTO rem
 
 ## ADR-002: Phased Extraction of `id_card_settings` JSON Stores
 - **Decision:** Keep existing `id_card_settings` reads/writes backward-compatible while enforcing:
-  1. Anonymous public read exclusion for sensitive keys (`store_verified_roster`, `store_electra_*_db`, `store_admin_notifications`, `store_upskill_creator_applications`, `store_upskill_enrollments`).
+  1. Explicit `id IN (...)` **allowlist** for anonymous public reads (`20261219_lockdown_rls_policies.sql`).
   2. Strict server-side namespace isolation on `/api/admin/db` for **all** operations (`select`, `insert`, `upsert`, `update`, `delete`).
   3. Optimistic concurrency control (`version` column + `upsert_store_with_version` RPC) to eliminate silent lost updates.
 - **Staged Extraction Order (Zero-Downtime Dual-Read/Dual-Write):**
   1. **Wave 1 (PII / Auth / High-Contention):** `store_verified_roster` → `verified_students`; `store_electra_accreditations_db` → `electra_accreditations`; `store_electra_votes_db` → `electra_votes`.
-  2. **Wave 2 (Upskill):** `store_upskill_courses`, `store_upskill_topics`, `store_upskill_enrollments`, `store_upskill_creator_applications` → dedicated `upskill_*` tables with foreign keys.
+  2. **Wave 2 (Upskill & Notifications — Schema & Dual-Write Wired):** `20261220_normalize_upskill_and_notifications.sql` creates `admin_notifications`, `upskill_courses`, `upskill_topics`, `upskill_enrollments`, and `upskill_creator_applications`; non-blocking dual-write mirrors are wired in `upskillService.js` and `notificationService.js` (with mock `INITIAL_NOTIFICATIONS` removed).
   3. **Wave 3 (CMS):** `store_events`, `store_news`, `store_gallery`, `store_hero_slides`, `store_executives`, `store_alumni` → existing normalized CMS tables.
 
 ## ADR-003: Monolith Decomposition Plan
 The largest source files combine multiple UI tabs, state management, and service calls. Refactor only behind passing tests and one vertical slice at a time:
+- **Completed Slices:** `packages/supabase/src/server/apiSecurityHelpers.js` (extracted from `api/index.js`) and `packages/supabase/src/idCardStorage.js` (extracted from `packages/supabase/src/idCard.js`). Root `jsconfig.json` provides workspace `@nacos/*` path aliases for safe incremental refactoring.
+- **Remaining Slices:**
 1. `apps/electra-admin/src/App.jsx` (~2,809 lines) → extract tab views (`ElectionsTab`, `PositionsTab`, `CandidatesTab`, `AccreditationTab`, `ResultsTab`, `SettingsTab`).
 2. `apps/portal/src/pages/IdCard.jsx` (~2,458 lines) → extract `IdCardPreview`, `IdCardApplicationForm`, `IdCardRenewalPanel`, and PDF/QR export helper.
 3. `packages/supabase/src/idCard.js` (~2,298 lines) → split into `idCardSettings.js`, `idCardApplications.js`, `idCardPayments.js`, and `idCardVerification.js` with a barrel re-export.

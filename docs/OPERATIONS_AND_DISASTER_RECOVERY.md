@@ -81,7 +81,12 @@ CI (`.github/workflows/ci.yml`) must pass on the target branch:
 
 ### Database Migration Order
 All new SQL migrations live exclusively in `packages/supabase/migrations/`.
-Apply `20261219_revoke_anon_admin_rpcs.sql`, `20261219_lockdown_rls_policies.sql`, and `20261220_id_card_settings_versioning_and_rate_limits.sql` **only after** deploying the updated `api/index.js` and verifying required Vercel environment variables.
+Apply these migrations **only after** deploying the updated `api/index.js` and verifying required Vercel environment variables:
+1. `20261219_revoke_anon_admin_rpcs.sql`
+2. `20261219_lockdown_rls_policies.sql` (enforces explicit `id IN (...)` allowlist on `id_card_settings`)
+3. `20261220_id_card_settings_versioning_and_rate_limits.sql`
+4. `20261220_privacy_data_requests.sql` (NDPA 2023 request persistence)
+5. `20261220_normalize_upskill_and_notifications.sql` (ADR-002 Wave 2 normalized tables)
 
 ### Rollback Procedure
 - **Application / API:** In Vercel Dashboard → Deployments → select the previous known-good deployment → **Promote to Production** (instant rollback).
