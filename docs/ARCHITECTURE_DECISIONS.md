@@ -28,14 +28,13 @@ The largest source files combine multiple UI tabs, state management, and service
 5. `apps/portal-admin/src/pages/PortalAdminStudents.jsx` (~2,022 lines) → extract student table, filters, bulk import modal, and action handlers.
 
 ## ADR-004: React & Tailwind Version Harmonization Strategy
-Current versions across the 8 apps:
-- **React 19 + Tailwind v4:** `website`, `website-admin`.
-- **React 18.3 + Tailwind v4:** `electra`, `electra-admin`, `portal-admin`, `upskill-admin`.
-- **React 18.3 + Tailwind v3.4:** `portal`, `upskill-hub`.
-
-**Decision:** Do **not** perform a risky big-bang upgrade across all 8 apps simultaneously. Harmonize in two verified waves:
-1. **Wave 1:** Migrate `portal` and `upskill-hub` from Tailwind v3.4 → Tailwind v4 (CSS `@theme` config alignment, visual regression check).
-2. **Wave 2:** Upgrade React 18.3 → React 19 on the 6 remaining apps after confirming dependency compatibility (`framer-motion`, `recharts`, `@tanstack/react-query`, `lucide-react`).
+- **Status:** Completed.
+- **Current Versions (All 8 Apps Harmonized):**
+  - **React:** `^19.0.0` across all 8 apps (`website`, `website-admin`, `portal`, `portal-admin`, `upskill-hub`, `upskill-admin`, `electra`, `electra-admin`).
+  - **React Router:** `^7.18.8` across all 8 apps.
+  - **Tailwind CSS:** `^4.0.15` across all 8 apps.
+  - **Vite:** `^6.4.6` across all 8 apps (proxying `/api` to `http://127.0.0.1:3001` via `npm run dev:api`).
+- **Verification:** Enforced continuously by `tests/audit-fixes.test.mjs` and `tests/architecture-guards.test.mjs`.
 
 ## ADR-005: Distributed Rate Limiting & PII-Scrubbed Error Reporting
 - **Rate Limiting:** `checkDistributedRateLimit` in `packages/supabase/src/server/emailDispatcher.js` calls the atomic PostgreSQL RPC `check_and_increment_rate_limit` (`service_role` only) and falls back cleanly to the bounded in-memory sliding-window limiter if the migration is not yet deployed.

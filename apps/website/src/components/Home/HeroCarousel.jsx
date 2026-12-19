@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import gsap from 'gsap';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
-import { prefersReducedMotion as getPrefersReducedMotion, MOTION_EASINGS } from '@nacos/animations';
+import { ensureGsapRegistered, prefersReducedMotion as getPrefersReducedMotion, MOTION_EASINGS } from '@nacos/animations';
 import { getOptimizedImageUrl } from '@nacos/media';
 import { 
   fetchPublishedHeroSlides, 
@@ -190,6 +189,7 @@ export const HeroCarousel = ({
   useEffect(() => {
     const container = heroTextRef.current;
     if (!container || prefersReducedMotion || getPrefersReducedMotion()) return undefined;
+    const { gsap } = ensureGsapRegistered();
     const ctx = gsap.context(() => {
       const children = container.querySelectorAll('.hero-animate-item');
       if (children.length > 0) {

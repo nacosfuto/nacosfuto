@@ -2,48 +2,8 @@ import { supabase } from './client.js';
 
 const NOTIFICATIONS_STORAGE_KEY = 'nacos_admin_notifications_db';
 
-const INITIAL_NOTIFICATIONS = [
-  {
-    id: 'notif-1',
-    type: 'yellow_pages',
-    title: 'New Business Pending Approval',
-    message: 'Peacemaker Tech submitted a new student business profile for directory listing.',
-    entityId: 'yp-7',
-    link: '/admin/yellow-pages',
-    isRead: false,
-    createdAt: new Date(Date.now() - 1000 * 60 * 25).toISOString() // 25 mins ago
-  },
-  {
-    id: 'notif-2',
-    type: 'course',
-    title: 'New Course Curriculum Added',
-    message: 'A new track "Modern Web Engineering with React & Node.js" has been registered.',
-    entityId: 'course-1',
-    link: '/courses',
-    isRead: false,
-    createdAt: new Date(Date.now() - 1000 * 60 * 120).toISOString() // 2 hrs ago
-  },
-  {
-    id: 'notif-3',
-    type: 'alumni',
-    title: 'New Alumni Network Request',
-    message: 'Godfirst Asogwa (Lead Software Engineer) requested to join the Alumni Directory.',
-    entityId: 'alm-1',
-    link: '/admin/alumni',
-    isRead: false,
-    createdAt: new Date(Date.now() - 1000 * 60 * 240).toISOString() // 4 hrs ago
-  },
-  {
-    id: 'notif-4',
-    type: 'resource',
-    title: 'New Academic Resource Uploaded',
-    message: 'MTH 201 Past Questions & Handout was uploaded to Backblaze B2 storage.',
-    entityId: 'res-mth201',
-    link: '/resources',
-    isRead: true,
-    createdAt: new Date(Date.now() - 1000 * 60 * 720).toISOString() // 12 hrs ago
-  }
-];
+// Zero hardcoded mock notifications — all notifications load live from Supabase
+const INITIAL_NOTIFICATIONS = [];
 
 export async function fetchAdminNotificationsFromSupabase() {
   try {
@@ -102,13 +62,25 @@ export function addAdminNotification({ type, title, message, entityId = null, li
     window.dispatchEvent(new CustomEvent('nacos_notification_added', { detail: newNotif }));
   }
 
-  // Non-blocking background sync to Supabase
+  // Non-blocking background sync to Supabase (legacy JSON store + normalized ADR-002 table)
   try {
     if (supabase) {
+      const nowIso = new Date().toISOString();
       supabase.from('id_card_settings').upsert({
         id: 'store_admin_notifications',
         academic_session: JSON.stringify(updated),
-        updated_at: new Date().toISOString()
+        updated_at: nowIso
+      }).then(() => {}).catch(() => {});
+
+      supabase.from('admin_notifications').insert({
+        scope: type || 'all',
+        title,
+        message,
+        severity: 'info',
+        is_read: false,
+        metadata: { legacyId: newNotif.id, entityId, link },
+        created_at: nowIso,
+        updated_at: nowIso
       }).then(() => {}).catch(() => {});
     }
   } catch (_) {}

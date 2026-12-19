@@ -14,10 +14,11 @@
 import './loadEnv.js';
 import crypto from 'crypto';
 import { supabase } from '../client.js';
-import { dispatchEmail } from './emailDispatcher.js';
+import { dispatchEmail, checkDistributedRateLimit, recordServerEmailRequest } from './emailDispatcher.js';
 import {
   hashPasswordServer,
   verifyPasswordServer,
+  verifyPasswordServerAsync,
   hashOtpServer,
   maskEmail
 } from './studentAuthApi.js';
@@ -173,15 +174,33 @@ export function verifyAdminToken(token) {
  * - Platform scope validation (`main_website`, `student_portal`, `electoral_admin`).
  * - Strict 60-minute session issuance.
  */
-export async function handleAdminLogin({ email, password, targetPlatform = 'website' }) {
+export async function handleAdminLogin({ email, password, targetPlatform = 'website', ipAddress = null }) {
   if (!email || !password) {
-    return { success: false, error: 'Email and password are required.' };
+    return { success: false, statusCode: 400, error: 'Email and password are required.' };
   }
 
   const cleanEmail = email.trim().toLowerCase();
 
+  // SEC-06: Distributed brute-force rate limiting per IP + admin email
+  const rateLimitKey = `admin_login:${cleanEmail}`;
+  const rateCheck = await checkDistributedRateLimit({
+    email: rateLimitKey,
+    ip: ipAddress || 'unknown',
+    supabaseClient: supabase,
+    windowSeconds: RATE_LIMIT_WINDOW_MINUTES * 60,
+    maxRequests: RATE_LIMIT_MAX_ATTEMPTS
+  });
+  if (!rateCheck.allowed) {
+    return {
+      success: false,
+      statusCode: 429,
+      retryAfterSeconds: rateCheck.retryAfterSeconds,
+      error: rateCheck.error || 'Too many login attempts. Please wait 15 minutes before retrying.'
+    };
+  }
+
   if (!supabase) {
-    return { success: false, error: 'Database service unavailable. Please check server configuration.' };
+    return { success: false, statusCode: 503, error: 'Database service unavailable. Please check server configuration.' };
   }
 
   // 1. Fetch live admin record directly from Supabase
@@ -273,11 +292,15 @@ export async function handleAdminLogin({ email, password, targetPlatform = 'webs
     };
   }
 
-  const isPasswordValid = verifyPasswordServer(password, adminRecord.password_hash);
+  const isPasswordValid = await verifyPasswordServerAsync(password, adminRecord.password_hash);
 
   if (!isPasswordValid) {
+    if (rateCheck.source !== 'distributed') {
+      recordServerEmailRequest({ email: rateLimitKey, ip: ipAddress || 'unknown' });
+    }
     return {
       success: false,
+      statusCode: 401,
       error: 'Invalid password. Please verify your administrative credentials or use "Forgot Password" to reset.'
     };
   }

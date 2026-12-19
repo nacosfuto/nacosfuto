@@ -55,9 +55,73 @@ export function buildErrorEvent({ error, route = 'unknown', method = 'UNKNOWN', 
   };
 }
 
+function parseSentryDsn(dsn) {
+  if (!dsn || typeof dsn !== 'string') return null;
+  try {
+    const u = new URL(dsn.trim());
+    if (u.protocol !== 'https:') return null;
+    const projectId = u.pathname.replace(/^\/+/, '').split('/')[0];
+    const publicKey = u.username;
+    if (!projectId || !publicKey) return null;
+    return {
+      endpoint: `https://${u.host}/api/${projectId}/store/`,
+      authHeader: `Sentry sentry_version=7, sentry_client=nacosfuto-api/1.0, sentry_key=${publicKey}`
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function sendToSentry(event, dsn) {
+  const parsed = parseSentryDsn(dsn);
+  if (!parsed) return false;
+  const sentryPayload = {
+    event_id: cryptoRandomHex32(),
+    timestamp: event.timestamp,
+    platform: 'node',
+    level: event.level === 'warning' ? 'warning' : 'error',
+    logger: event.service || 'nacosfuto-api',
+    environment: process.env.VERCEL_ENV || process.env.NODE_ENV || 'production',
+    tags: {
+      route: event.route,
+      method: event.method,
+      status_code: String(event.statusCode)
+    },
+    message: {
+      formatted: `${event.method} ${event.route}: ${event.message}`
+    },
+    extra: event.context || {}
+  };
+  try {
+    const res = await fetch(parsed.endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Sentry-Auth': parsed.authHeader
+      },
+      body: JSON.stringify(sentryPayload)
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+function cryptoRandomHex32() {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID().replace(/-/g, '');
+  }
+  return Date.now().toString(16).padStart(32, '0').slice(0, 32);
+}
+
 export async function reportServerError(params) {
   const event = buildErrorEvent(params);
   console.error(JSON.stringify(event));
+
+  const sentryDsn = process.env.SENTRY_DSN;
+  if (sentryDsn) {
+    await sendToSentry(event, sentryDsn);
+  }
 
   const webhookUrl = process.env.ALERT_WEBHOOK_URL;
   if (webhookUrl && /^https:\/\//i.test(webhookUrl)) {

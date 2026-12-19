@@ -12,15 +12,6 @@
  * - Public CMS reads continue directly to Supabase CDN with minimal egress.
  */
 
-const ADMIN_SESSION_KEYS = [
-  'nacos_website_admin_session',
-  'nacos_portal_admin_session',
-  'nacos_electra_admin_session',
-  'nacos_upskill_admin_session'
-];
-
-const STUDENT_TOKEN_KEY = 'nacos_student_session_token';
-
 // Tables locked to service_role only by 20261219_lockdown_rls_policies.sql
 const PRIVATE_TABLES = new Set([
   'profiles',
@@ -56,27 +47,15 @@ const STUDENT_PROXIED_TABLES = new Set([
 ]);
 
 function getActiveAdminTokenFromBrowser() {
-  if (typeof window === 'undefined' || !window.localStorage) return '';
-  for (const key of ADMIN_SESSION_KEYS) {
-    try {
-      const raw = window.localStorage.getItem(key);
-      if (!raw) continue;
-      const parsed = JSON.parse(raw);
-      if (parsed?.token && (!parsed.expires_at || Date.now() < parsed.expires_at)) {
-        return parsed.token;
-      }
-    } catch { /* ignore invalid session JSON */ }
-  }
+  // SEC-08: Admin sessions are authenticated via HttpOnly; SameSite=Strict cookies
+  // sent automatically with credentials: 'include'. Never read bearer tokens from localStorage.
   return '';
 }
 
 function getActiveStudentTokenFromBrowser() {
-  if (typeof window === 'undefined' || !window.localStorage) return '';
-  try {
-    return window.localStorage.getItem(STUDENT_TOKEN_KEY) || '';
-  } catch {
-    return '';
-  }
+  // SEC-08: Student sessions are authenticated via HttpOnly; SameSite=Strict cookies
+  // sent automatically with credentials: 'include'. Never read bearer tokens from localStorage.
+  return '';
 }
 
 export async function adminDbRequest({

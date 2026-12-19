@@ -1125,6 +1125,17 @@ const Register = () => {
                 </div>
               </div>
 
+              <p className="text-[11px] text-gray-500 leading-relaxed text-center">
+                By completing registration, you agree to the{' '}
+                <a href="/terms-of-service" target="_blank" rel="noopener noreferrer" className="text-[#138601] font-semibold hover:underline">
+                  Terms of Service
+                </a>{' '}
+                and consent to the processing of your academic data in accordance with the{' '}
+                <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#138601] font-semibold hover:underline">
+                  Privacy Policy (NDPA 2023)
+                </a>.
+              </p>
+
               <button
                 type="submit"
                 disabled={isLoading || password.length < 6 || password !== confirmPassword}

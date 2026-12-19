@@ -50,7 +50,9 @@ const PaymentSuccess = () => {
           const endpoint = isDues 
             ? `/api/payments/dues/status?reference=${encodeURIComponent(reference)}`
             : `/api/payments/id-card/status?reference=${encodeURIComponent(reference)}`;
-          const res = await fetch(endpoint);
+          const res = await fetch(endpoint, {
+            credentials: 'include'
+          });
           if (res.ok) {
             const data = await res.json();
             confirmedData = data;

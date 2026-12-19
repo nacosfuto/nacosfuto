@@ -1,0 +1,65 @@
+name: Post-Deploy Smoke Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Target deployment URL to verify (e.g. https://nacosfuto.com.ng)'
+        required: true
+        type: string
+  deployment_status:
+
+jobs:
+  smoke-test:
+    if: github.event_name == 'workflow_dispatch' || github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TARGET_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.base_url || github.event.deployment_status.target_url }}
+    steps:
+      - name: Verify target URL is set
+        run: |
+          if [ -z "$TARGET_URL" ]; then
+            echo "ERROR: TARGET_URL is empty."
+            exit 1
+          fi
+          BASE="${TARGET_URL%/}"
+          echo "BASE=$BASE" >> "$GITHUB_ENV"
+          echo "Smoke testing deployment: $BASE"
+
+      - name: Probe /api/health readiness
+        run: |
+          BODY=$(curl -sS -w "\n%{http_code}" "$BASE/api/health")
+          CODE=$(echo "$BODY" | tail -n1)
+          JSON=$(echo "$BODY" | sed '$d')
+          echo "HTTP $CODE: $JSON"
+          if [ "$CODE" != "200" ]; then
+            echo "ERROR: /api/health returned HTTP $CODE"
+            exit 1
+          fi
+          echo "$JSON" | grep -q '"status":"ok"'
+
+      - name: Probe /api/email/health
+        run: |
+          CODE=$(curl -sS -o /dev/null -w "%{http_code}" "$BASE/api/email/health")
+          echo "/api/email/health -> HTTP $CODE"
+          test "$CODE" -eq 200
+
+      - name: Verify public surfaces return HTTP 200
+        run: |
+          for path in "/" "/portal" "/upskill-hub" "/electra" "/privacy-policy" "/terms-of-service"; do
+            CODE=$(curl -sS -L -o /dev/null -w "%{http_code}" "$BASE$path")
+            echo "$path -> HTTP $CODE"
+            if [ "$CODE" != "200" ]; then
+              echo "ERROR: $path returned HTTP $CODE"
+              exit 1
+            fi
+          done
+
+      - name: Verify security headers (HSTS, nosniff, CSP)
+        run: |
+          HEADERS=$(curl -sS -I "$BASE/")
+          echo "$HEADERS" | grep -iq "^strict-transport-security:"
+          echo "$HEADERS" | grep -iq "^x-content-type-options:.*nosniff"
+          echo "$HEADERS" | grep -iq "^content-security-policy:"
+          echo "Security headers verified."

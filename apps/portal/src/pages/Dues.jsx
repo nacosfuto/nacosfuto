@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { renderGatewayTabNotice } from '../utils/gatewayTab';
 import {
   CheckCircle,
   AlertCircle,
@@ -27,7 +28,6 @@ import {
   getLocalPaymentsDatabase,
   getCachedStudentClearance,
   extractCachedDuesData,
-  _invalidateStudentDataCache,
   initRealtimeMirrorSync
 } from '@nacos/supabase';
 import { nacosQueryClient, QUERY_KEYS } from '@nacos/state';
@@ -37,7 +37,6 @@ import {
   SUPPORTED_ACADEMIC_SESSIONS,
   calculateAcademicProgression,
   extractEntryYearFromRegNumber,
-  _getStudentApplicableLevelSessions,
   onAcademicSessionChange
 } from '@nacos/config/academic';
 import StepUpAuthModal from '../components/StepUpAuthModal';
@@ -574,7 +573,9 @@ const Dues = () => {
         if (matric) queryParams.set('registrationNumber', matric);
         queryParams.set('paymentType', 'DEPARTMENTAL_DUES');
 
-        const resp = await fetch(`/api/payments/status?${queryParams.toString()}`);
+        const resp = await fetch(`/api/payments/status?${queryParams.toString()}`, {
+          credentials: 'include'
+        });
         if (resp.ok) {
           const data = await resp.json();
           if (data.isPaid || data.status === 'successful') {
@@ -949,9 +950,10 @@ const Dues = () => {
     try {
       const resp = await fetch('/api/payments/dues/create-checkout', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': actionToken ? `Bearer ${actionToken}` : ''
+          ...(actionToken ? { 'Authorization': `Bearer ${actionToken}` } : {})
         },
         body: JSON.stringify({
           student: user,
@@ -997,18 +999,12 @@ const Dues = () => {
       }
 
       if (data.error) {
-        if (existingGatewayTab && !existingGatewayTab.closed) {
-          try {
-            existingGatewayTab.document.body.innerHTML = `
-              <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif;background:#f8fafc;padding:24px;text-align:center;">
-                <img src="https://res.cloudinary.com/a2mmcttn/image/upload/v1791451674/DICT_Synergy_Logo.png" alt="NACOS" style="width:80px;height:80px;object-fit:contain;margin-bottom:16px;" />
-                <h2 style="font-size:18px;font-weight:700;color:#dc2626;margin-bottom:8px;">Payment Gateway Notice</h2>
-                <p style="font-size:13px;color:#64748b;max-width:400px;margin-bottom:20px;line-height:1.5;">${String(data.error).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))}</p>
-                <button onclick="window.close()" style="background:#0e8040;color:white;border:none;padding:10px 24px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;">Return to Portal</button>
-              </div>
-            `;
-          } catch { existingGatewayTab.close(); }
-        }
+        renderGatewayTabNotice(existingGatewayTab, {
+          title: 'Payment Gateway Notice',
+          message: String(data.error),
+          titleColor: '#dc2626',
+          buttonText: 'Return to Portal',
+        });
         setIsProcessing(false);
         showNotification(data.error, 'error');
         return;

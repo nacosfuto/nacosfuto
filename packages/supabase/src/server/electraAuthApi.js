@@ -16,7 +16,7 @@
 import './loadEnv.js';
 import crypto from 'crypto';
 import { supabase } from '../client.js';
-import { dispatchEmail, isValidEmail } from './emailDispatcher.js';
+import { dispatchEmail, isValidEmail, checkDistributedRateLimit, recordServerEmailRequest } from './emailDispatcher.js';
 import { renderEmailFooterHtml, buildBaseEmailLayout } from './emailTemplates.js';
 import { calculateAcademicProgression } from '@nacos/config/academic';
 
@@ -720,12 +720,34 @@ async function recordElectoralVotesAtomic(voteRecords, candidateIdMap, electionI
 // 1. STEP 1 & 2: ELECTORAL ACCREDITATION & IDENTITY VERIFICATION
 // =============================================================================
 
-export async function handleElectoralAccreditation({ electionId, registrationNumber, firstName, lastName }) {
+export async function handleElectoralAccreditation({ electionId, registrationNumber, firstName, lastName, ipAddress = null }) {
   if (!registrationNumber || !registrationNumber.trim()) {
     return { success: false, error: 'Registration number is required.' };
   }
   if (!firstName || !firstName.trim() || !lastName || !lastName.trim()) {
     return { success: false, error: 'First Name and Last Name are required.' };
+  }
+
+  const cleanRegForLimit = registrationNumber.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  // SEC-06: Distributed rate limiting to prevent voter accreditation enumeration/brute-force
+  const rateLimitKey = `electra_accredit:${cleanRegForLimit}`;
+  const rateCheck = await checkDistributedRateLimit({
+    email: rateLimitKey,
+    ip: ipAddress || 'unknown',
+    supabaseClient: supabase,
+    windowSeconds: 900,
+    maxRequests: 10
+  });
+  if (!rateCheck.allowed) {
+    return {
+      success: false,
+      rateLimited: true,
+      retryAfterSeconds: rateCheck.retryAfterSeconds,
+      error: rateCheck.error || 'Too many accreditation attempts. Please wait before trying again.'
+    };
+  }
+  if (rateCheck.source !== 'distributed') {
+    recordServerEmailRequest({ email: rateLimitKey, ip: ipAddress || 'unknown' });
   }
 
   // Dynamically resolve target election if not supplied or null

@@ -45,6 +45,8 @@ const YellowPages = lazy(() => import("./pages/YellowPages"));
 const Careers = lazy(() => import("./pages/Careers"));
 const HackathonDetail = lazy(() => import("./pages/HackathonDetail"));
 const HackathonApply = lazy(() => import("./pages/HackathonApply"));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
+const TermsOfService = lazy(() => import("./pages/TermsOfService"));
 
 const UpskillCourseRedirect = () => {
   const location = useLocation();
@@ -330,6 +332,12 @@ function App() {
               <Route path="/portal/*" element={<PortalPassThroughRedirect />} />
 
 
+
+              {/* Legal & Data Protection (NDPA 2023) */}
+              <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+              <Route path="/privacy" element={<Navigate to="/privacy-policy" replace />} />
+              <Route path="/terms-of-service" element={<TermsOfService />} />
+              <Route path="/terms" element={<Navigate to="/terms-of-service" replace />} />
 
               {/* 404 Not Found */}
               <Route path="*" element={<NotFound />} />

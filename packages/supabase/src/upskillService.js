@@ -114,7 +114,85 @@ async function readSupabaseStore(storeId, defaultFallback = []) {
   return defaultFallback;
 }
 
-// Helper: Supabase store writer (id_card_settings)
+// Helper: Safe non-blocking dual-write mirror into ADR-002 Wave 2 normalized tables
+async function dualWriteNormalizedUpskill(storeId, listData, nowIso) {
+  if (!supabase || !Array.isArray(listData) || listData.length === 0) return;
+  try {
+    if (storeId === 'store_upskill_courses') {
+      const rows = listData
+        .filter(c => c && c.id && c.title)
+        .map(c => ({
+          id: String(c.id),
+          title: String(c.title),
+          slug: c.slug || slugify(c.title),
+          description: c.description || null,
+          level: String(c.level || 'beginner'),
+          category: c.category || null,
+          thumbnail_url: c.thumbnail_url || c.thumbnail || null,
+          instructor_name: c.instructor_name || c.instructor || null,
+          instructor_id: c.instructor_id ? String(c.instructor_id) : null,
+          tags: Array.isArray(c.tags) ? c.tags : [],
+          is_published: Boolean(c.is_published ?? c.published ?? false),
+          updated_at: nowIso
+        }));
+      if (rows.length > 0) {
+        await supabase.from('upskill_courses').upsert(rows, { onConflict: 'id' });
+      }
+    } else if (storeId === 'store_upskill_topics') {
+      const rows = listData
+        .filter(t => t && t.id && t.course_id && t.title)
+        .map((t, idx) => ({
+          id: String(t.id),
+          course_id: String(t.course_id),
+          title: String(t.title),
+          summary_text: t.summary_text || t.summary || null,
+          video_url: t.video_url || null,
+          duration: t.duration || null,
+          start_playing_at: Number(t.start_playing_at) || 0,
+          order_index: Number(t.order_index ?? idx),
+          updated_at: nowIso
+        }));
+      if (rows.length > 0) {
+        await supabase.from('upskill_topics').upsert(rows, { onConflict: 'id' });
+      }
+    } else if (storeId === 'store_upskill_enrollments') {
+      const rows = listData
+        .filter(e => e && e.course_id && (e.registration_number || e.email))
+        .map(e => ({
+          course_id: String(e.course_id),
+          student_id: e.student_id || null,
+          registration_number: e.registration_number ? String(e.registration_number).trim().toUpperCase() : null,
+          email: e.email ? String(e.email).trim().toLowerCase() : null,
+          progress: e.progress && typeof e.progress === 'object' ? e.progress : {},
+          completed_at: e.completed_at || null,
+          updated_at: nowIso
+        }));
+      if (rows.length > 0) {
+        await supabase.from('upskill_enrollments').upsert(rows, { onConflict: 'course_id,registration_number' });
+      }
+    } else if (storeId === 'store_upskill_creator_applications') {
+      const rows = listData
+        .filter(a => a && a.email && (a.full_name || a.name))
+        .map(a => ({
+          full_name: String(a.full_name || a.name),
+          email: String(a.email).trim().toLowerCase(),
+          registration_number: a.registration_number || null,
+          proposed_topic: String(a.proposed_topic || a.topic || 'General'),
+          portfolio_url: a.portfolio_url || null,
+          status: ['pending', 'approved', 'rejected'].includes(a.status) ? a.status : 'pending',
+          review_notes: a.review_notes || null,
+          updated_at: nowIso
+        }));
+      if (rows.length > 0) {
+        await supabase.from('upskill_creator_applications').insert(rows);
+      }
+    }
+  } catch (_) {
+    // Non-blocking until 20261220_normalize_upskill_and_notifications.sql is applied
+  }
+}
+
+// Helper: Supabase store writer (id_card_settings + normalized dual-write)
 async function writeSupabaseStore(storeId, listData) {
   if (!supabase || !Array.isArray(listData)) return;
   try {
@@ -125,6 +203,7 @@ async function writeSupabaseStore(storeId, listData) {
       academic_session: jsonStr,
       updated_at: nowIso
     });
+    dualWriteNormalizedUpskill(storeId, listData, nowIso).catch(() => {});
   } catch (err) {
     console.warn(`[upskillService] writeSupabaseStore error for ${storeId}:`, err);
   }

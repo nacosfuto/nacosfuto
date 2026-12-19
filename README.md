@@ -146,7 +146,7 @@ npm run dev:upskill-admin  # Upskill Hub Admin (http://localhost:5180)
 
 ### 4. Security Tests & Linting
 ```bash
-npm test      # Run security & contract tests (17 tests via node --test)
+npm test      # Run security, contract & payment/ID edge-case tests (34 tests via node --test)
 npm run lint  # Lint all 8 frontend apps (0 errors, 0 warnings)
 ```
 

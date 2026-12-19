@@ -7,12 +7,12 @@
  * Enforces strict 60-minute session limits and database verification.
  */
 
-import { supabase } from '@nacos/database';
 import {
   loginPortalAdmin,
   logoutPortalAdmin,
   getPortalAdminSession,
   verifyLiveAdminSession,
+  superAdminGetAdmins,
   superAdminCreateAdmin,
   superAdminToggleAdmin,
   superAdminDeleteAdmin,
@@ -49,49 +49,34 @@ export function getStudentSession() {
 }
 
 /**
- * Fetch portal administrators live from Supabase database
+ * Fetch portal administrators via authenticated server API (never direct browser queries to locked-down admin_scopes)
  */
 export async function fetchPortalAdminsFromSupabase() {
   try {
-    if (supabase) {
-      const { data: dbAdmins, error } = await supabase
-        .from('admin_scopes')
-        .select('id, user_id, email, full_name, role, scope, permissions, assigned_level, is_active, created_at, updated_at, last_login_at')
-        .or('scope.eq.student_portal,scope.eq.super_admin,role.eq.portal_admin,role.eq.course_adviser,role.eq.super_admin')
-        .order('created_at', { ascending: false });
-
-      if (!error && Array.isArray(dbAdmins)) {
-        return dbAdmins.map(a => ({ ...a, name: a.full_name }));
-      }
-    }
+    const result = await superAdminGetAdmins();
+    const allAdmins = Array.isArray(result?.admins) ? result.admins : [];
+    const portalScopes = new Set(['student_portal', 'super_admin']);
+    const portalRoles = new Set(['portal_admin', 'course_adviser', 'super_admin']);
+    return allAdmins
+      .filter(a => portalScopes.has(String(a?.scope || '').toLowerCase()) || portalRoles.has(String(a?.role || '').toLowerCase()))
+      .map(a => ({ ...a, name: a.full_name || a.name }));
   } catch (err) {
-    console.warn('Supabase fetchPortalAdmins notice:', err);
+    console.warn('fetchPortalAdminsFromSupabase notice:', err);
+    return [];
   }
-  return [];
 }
 
 /**
- * Super Admin: Update assigned academic level for a portal administrator
+ * Super Admin: Update assigned academic level for a portal administrator via authenticated server API
  * @param {string} adminId
  * @param {string} level 'all' | '100' | '200' | '300' | '400' | '500'
  */
 export async function updateAdminAssignedLevel(adminId, level) {
   const cleanLevel = String(level || 'all').toLowerCase().replace(' level', '');
 
-  if (supabase) {
-    try {
-      const { error: dbError } = await supabase
-        .from('admin_scopes')
-        .update({ assigned_level: cleanLevel, updated_at: new Date().toISOString() })
-        .eq('id', adminId);
-
-      if (dbError) {
-        console.error('[Admin Level Update DB Error]:', dbError);
-        return { error: `Database error: ${dbError.message}` };
-      }
-    } catch (err) {
-      return { error: err.message };
-    }
+  const result = await superAdminUpdateAdminPermissions(adminId, { assignedLevel: cleanLevel });
+  if (!result || result.success === false) {
+    return { error: result?.error || 'Failed to update administrator assigned level.' };
   }
 
   const liveAdmins = await fetchPortalAdminsFromSupabase();
@@ -99,8 +84,9 @@ export async function updateAdminAssignedLevel(adminId, level) {
   if (typeof window !== 'undefined') {
     const current = getPortalAdminSession();
     if (current && (current.id === adminId || current.user_id === adminId)) {
-      current.assigned_level = cleanLevel;
-      localStorage.setItem('nacos_portal_admin_session', JSON.stringify(current));
+      const { token: _removed, ...safeMeta } = current;
+      safeMeta.assigned_level = cleanLevel;
+      localStorage.setItem('nacos_portal_admin_session', JSON.stringify(safeMeta));
     }
   }
 

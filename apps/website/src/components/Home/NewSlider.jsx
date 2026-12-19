@@ -94,14 +94,14 @@ const NewsSlider = () => {
           {/* Navigation Arrows */}
           <button
             onClick={prevSlide}
-            className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-black bg-opacity-50 text-white p-2 rounded-full hover:bg-opacity-70 transition-all z-20"
+            className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-black/50 text-white p-2 rounded-full hover:bg-black/70 transition-all z-20"
             aria-label="Previous slide"
           >
             <FiChevronLeft size={24} />
           </button>
           <button
             onClick={nextSlide}
-            className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-black bg-opacity-50 text-white p-2 rounded-full hover:bg-opacity-70 transition-all z-20"
+            className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-black/50 text-white p-2 rounded-full hover:bg-black/70 transition-all z-20"
             aria-label="Next slide"
           >
             <FiChevronRight size={24} />
@@ -116,7 +116,7 @@ const NewsSlider = () => {
                 className={`w-3 h-3 rounded-full ${
                   index === currentSlide
                     ? "bg-[#138601]"
-                    : "bg-white bg-opacity-50"
+                    : "bg-white/50"
                 }`}
                 aria-label={`Go to slide ${index + 1}`}
               />

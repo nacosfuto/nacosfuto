@@ -458,7 +458,7 @@ export default function PortalAdminDues() {
         level: student.level,
         amount: String(metrics.activeRate || duesSettings?.dues_amount || ''),
         paymentMethod: 'FUTO Microfinance Bank Teller',
-        reference: `BURS-${student.registrationNumber || Date.now()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
+        reference: `BURS-${student.registrationNumber || Date.now()}-${Array.from(globalThis.crypto.getRandomValues(new Uint8Array(2)), b => b.toString(16).padStart(2, '0')).join('').toUpperCase()}`,
         note: 'Walk-in bursary clearance verified by departmental officer'
       });
       setClearanceModalStudent(student);
@@ -471,7 +471,7 @@ export default function PortalAdminDues() {
         level: '100 Level',
         amount: String(metrics.activeRate || duesSettings?.dues_amount || ''),
         paymentMethod: 'FUTO Microfinance Bank Teller',
-        reference: `BURS-${Date.now()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
+        reference: `BURS-${Date.now()}-${Array.from(globalThis.crypto.getRandomValues(new Uint8Array(2)), b => b.toString(16).padStart(2, '0')).join('').toUpperCase()}`,
         note: 'Manual bank teller / POS clearance by portal officer'
       });
       setClearanceModalStudent(null);

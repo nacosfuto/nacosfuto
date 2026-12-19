@@ -1,6 +1,56 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-heading: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-minecraft: "Minecraft", "Minecraft Bold", "Minecraft Regular", monospace;
+
+  --color-nacos-green: #138601;
+  --color-nacos-dark: #083002;
+  --color-nacos-black: #041801;
+  --color-nacos-light: #f2fbf1;
+  --color-nacos-white: #ffffff;
+  --color-nacos-accent: #4bd043;
+
+  --color-primary-50: #f2fbf1;
+  --color-primary-100: #dcf6da;
+  --color-primary-200: #bbf0b7;
+  --color-primary-300: #88e482;
+  --color-primary-400: #4bd043;
+  --color-primary-500: #1fb416;
+  --color-primary: #138601;
+  --color-primary-600: #138601;
+  --color-primary-700: #0f6c01;
+  --color-primary-800: #0d5602;
+  --color-primary-dark: #083002;
+  --color-primary-900: #083002;
+  --color-primary-950: #041801;
+
+  --color-surface-dark: #083002;
+  --color-surface-darker: #041801;
+  --color-surface-card: #083002;
+  --color-surface-border: rgba(19, 134, 1, 0.2);
+
+  --radius-control: 0.5rem;
+  --radius-button: 0.5625rem;
+  --radius-card: 1.125rem;
+  --radius-feature: 1.25rem;
+  --radius-section: 1.5rem;
+  --radius-sm: 0.5rem;
+  --radius: 0.5625rem;
+  --radius-md: 0.5625rem;
+  --radius-lg: 0.5625rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.5rem;
+
+  --shadow-xs: 0 1px 2px 0 rgb(14 17 22 / 0.04);
+  --shadow-sm: 0 2px 12px 0 rgb(14 17 22 / 0.06);
+  --shadow-md: 0 8px 28px -6px rgb(14 17 22 / 0.10), 0 2px 6px -2px rgb(14 17 22 / 0.04);
+}
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, .dark, .dark *));
 
 /* ─── Minecraft Font Family (The Agentic Build Hackathon) ─── */
 @font-face {

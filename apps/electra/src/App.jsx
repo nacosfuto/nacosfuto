@@ -1,18 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
 import { resolveElectraSeo, applySeoMetadata } from '@nacos/config/seo';
 import ElectraNavbar from './components/ElectraNavbar';
 import ManifestoModal from './components/ManifestoModal';
 import BallotVotingModal from './components/BallotVotingModal';
 import ElectraHome from './pages/ElectraHome';
-import AccreditationPage from './pages/AccreditationPage';
-import ContestantsPage from './pages/ContestantsPage';
-import ManifestosPage from './pages/ManifestosPage';
-import LiveResultsPage from './pages/LiveResultsPage';
-import GuidelinesPage from './pages/GuidelinesPage';
-import VoteNowPage from './pages/VoteNowPage';
-import InPersonVotingPage from './pages/InPersonVotingPage';
-import NewsPressPage from './pages/NewsPressPage';
+
+const AccreditationPage = lazy(() => import('./pages/AccreditationPage'));
+const ContestantsPage = lazy(() => import('./pages/ContestantsPage'));
+const ManifestosPage = lazy(() => import('./pages/ManifestosPage'));
+const LiveResultsPage = lazy(() => import('./pages/LiveResultsPage'));
+const GuidelinesPage = lazy(() => import('./pages/GuidelinesPage'));
+const VoteNowPage = lazy(() => import('./pages/VoteNowPage'));
+const InPersonVotingPage = lazy(() => import('./pages/InPersonVotingPage'));
+const NewsPressPage = lazy(() => import('./pages/NewsPressPage'));
+
+const ElectraPageLoader = () => (
+  <div className="min-h-[60vh] flex items-center justify-center">
+    <div className="w-8 h-8 rounded-full border-2 border-[#684BFD] border-t-transparent animate-spin" />
+  </div>
+);
 import { 
   getActiveElection, 
   fetchLiveElectraData, 
@@ -203,6 +210,7 @@ export default function App() {
       {/* Main Page Content */}
       <main className="flex-1">
         <PageTransition portal="electra">
+        <Suspense fallback={<ElectraPageLoader />}>
         <Routes>
           <Route path="/" element={renderHome()} />
           <Route path="/electra" element={renderHome()} />
@@ -238,6 +246,7 @@ export default function App() {
           <Route path="/electra/news" element={<NewsPressPage />} />
           <Route path="*" element={renderHome()} />
         </Routes>
+        </Suspense>
         </PageTransition>
       </main>
 
@@ -267,9 +276,7 @@ export default function App() {
           setIsBallotOpen(false);
           navigate('/accreditation');
         }}
-        onVoteCastSuccess={(receipt) => {
-          console.log('Ballot cast receipt:', receipt);
-        }}
+        onVoteCastSuccess={() => {}}
       />
     </div>
     </NacosAnimationProvider>

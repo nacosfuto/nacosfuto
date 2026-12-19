@@ -8,11 +8,9 @@ import {
   FiFileText, 
   FiVideo, 
   FiExternalLink, 
-  FiSearch, 
   FiRefreshCw, 
   FiDownload, 
   FiEye, 
-  FiLock, 
   FiCheckCircle, 
   FiAlertCircle, 
   FiX, 
@@ -22,7 +20,6 @@ import {
   FiUser, 
   FiArrowRight,
   FiChevronDown,
-  FiBookOpen,
   FiUploadCloud,
   FiMessageCircle
 } from 'react-icons/fi';
@@ -30,6 +27,10 @@ import libraryShelfCloseup from '../assets/library_shelf_closeup.jpg';
 import libraryHero from '../assets/library_hero.jpg';
 import libraryStudyGuides from '../assets/library_study_guides.jpg';
 import CourseFoldersSection from '../components/Resources/CourseFoldersSection';
+import ResourceTaskbar from '../components/Resources/ResourceTaskbar';
+import ResourceHeroBanner from '../components/Resources/ResourceHeroBanner';
+import ResourceAuthModal from '../components/Resources/ResourceAuthModal';
+import ResourcePreviewModal from '../components/Resources/ResourcePreviewModal';
 import { 
   fetchResources, 
   fetchResourceCategories, 
@@ -546,160 +547,26 @@ const Resources = ({ isPreviewPage = false }) => {
 
 
 
-      {/* ─── Integrated Taskbar (Emblem, Academic Level, Semester Term, Search Bar, and Log In) ─── */}
-      <div className="bg-[#083002] border-b border-[#138601]/30 py-2 sm:py-2.5 px-3 sm:px-4 sticky top-0 z-20 shadow-md">
-        <div className="site-container flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 sm:gap-4">
-          
-          {/* Top Row on Mobile: Brand Icon + Level + Semester + Log In */}
-          <div className="flex items-center justify-between gap-2 w-full md:w-auto">
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded bg-[#138601] flex items-center justify-center text-white shadow-xs font-black text-xs sm:text-sm">
-                <FiBookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              </div>
-              <span className="hidden sm:inline font-black tracking-wider text-xs uppercase text-white">
-                NACOS Library
-              </span>
-            </div>
+      <ResourceTaskbar
+        selectedLevel={selectedLevel}
+        setSelectedLevel={setSelectedLevel}
+        selectedSemester={selectedSemester}
+        setSelectedSemester={setSelectedSemester}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        user={user}
+        handleRedirectToSignIn={handleRedirectToSignIn}
+        handleHeroSearchSubmit={handleHeroSearchSubmit}
+        scrollToCatalog={scrollToCatalog}
+      />
 
-            {/* Filter Dropdowns */}
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <select
-                id="top-resource-level-filter"
-                aria-label="Filter by academic level"
-                value={selectedLevel}
-                onChange={(e) => {
-                  setSelectedLevel(e.target.value);
-                  scrollToCatalog();
-                }}
-                className="px-2 py-1.5 rounded bg-[#041801] text-xs font-medium text-white border border-[#138601]/40 focus:outline-none focus:ring-1 focus:ring-[#4bd043] transition-colors cursor-pointer"
-              >
-                <option value="All Levels" className="bg-[#083002] text-white">All Levels</option>
-                <option value="100 Level" className="bg-[#083002] text-white">100L</option>
-                <option value="200 Level" className="bg-[#083002] text-white">200L</option>
-                <option value="300 Level" className="bg-[#083002] text-white">300L</option>
-                <option value="400 Level" className="bg-[#083002] text-white">400L</option>
-                <option value="500 Level" className="bg-[#083002] text-white">500L</option>
-              </select>
-
-              <select
-                id="top-resource-semester-filter"
-                aria-label="Filter by semester"
-                value={selectedSemester}
-                onChange={(e) => {
-                  setSelectedSemester(e.target.value);
-                  scrollToCatalog();
-                }}
-                className="px-2 py-1.5 rounded bg-[#041801] text-xs font-medium text-white border border-[#138601]/40 focus:outline-none focus:ring-1 focus:ring-[#4bd043] transition-colors cursor-pointer"
-              >
-                <option value="All Semesters" className="bg-[#083002] text-white">All Terms</option>
-                <option value="First Semester" className="bg-[#083002] text-white">1st Sem</option>
-                <option value="Second Semester" className="bg-[#083002] text-white">2nd Sem</option>
-              </select>
-            </div>
-
-            {/* Log in / User on Mobile row */}
-            <div className="shrink-0">
-              {user ? (
-                <a
-                  href={getAppUrls().portal}
-                  className="text-xs text-white hover:text-[#4bd043] font-semibold transition-colors truncate max-w-[90px] sm:max-w-none inline-block"
-                >
-                  <span className="font-bold underline text-[#4bd043]">{user.firstName || user.name || 'Student'}</span>
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleRedirectToSignIn}
-                  className="text-xs text-white hover:text-[#4bd043] font-semibold transition-colors cursor-pointer px-2 py-1 rounded hover:bg-white/5 whitespace-nowrap"
-                >
-                  Log in
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Search Box — Full width on mobile, centered on desktop */}
-          <form onSubmit={handleHeroSearchSubmit} className="w-full md:flex-1 md:max-w-md lg:max-w-lg">
-            <div className="relative flex items-center w-full shadow-xs">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by title, author, course code..."
-                className="w-full bg-white text-gray-900 placeholder-gray-400 text-xs sm:text-sm pl-3 pr-10 py-1.5 sm:py-2 rounded-sm border border-transparent focus:outline-none focus:ring-2 focus:ring-[#4bd043] transition-all"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-9 text-gray-400 hover:text-gray-700 text-xs font-bold p-1 cursor-pointer"
-                  title="Clear search"
-                >
-                  ✕
-                </button>
-              )}
-              <button
-                type="submit"
-                aria-label="Search"
-                className="absolute right-0 top-0 bottom-0 px-3 bg-[#138601] hover:bg-[#0f6c01] text-white flex items-center justify-center rounded-r-sm transition-colors cursor-pointer"
-              >
-                <FiSearch className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </form>
-
-        </div>
-      </div>
-
-      {/* ─── Hero Banner: Authentic Bookshelf Backdrop & Editorial Headline (Reduced Height) ─── */}
-      <div className="relative w-full h-[140px] sm:h-[180px] md:h-[210px] overflow-hidden flex items-center justify-center select-none">
-        {/* Background Image with smooth transition */}
-        <div 
-          className="absolute inset-0 bg-cover bg-center transition-all duration-700 transform scale-105"
-          style={{ backgroundImage: `url(${heroSlides[activeSlideIndex].bgImage})` }}
-        />
-
-        {/* Ambient Dark Overlay for contrast */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/65 to-black/75" />
-
-        {/* Hero Content */}
-        <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 text-center flex flex-col items-center">
-          <h1 className="text-lg sm:text-2xl md:text-3xl font-black text-white uppercase tracking-wide sm:tracking-wider drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] transition-all duration-500 leading-tight">
-            {heroSlides[activeSlideIndex].title}
-          </h1>
-
-          <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-gray-200/95 max-w-2xl font-normal leading-relaxed drop-shadow-md line-clamp-2 sm:line-clamp-none">
-            {heroSlides[activeSlideIndex].subtitle}{' '}
-            <button
-              type="button"
-              onClick={() => {
-                setActiveCategory(heroSlides[activeSlideIndex].category);
-                scrollToCatalog();
-              }}
-              className="text-[#4bd043] hover:text-[#38bdf8] font-bold underline transition-colors cursor-pointer ml-1 inline-flex items-center gap-0.5"
-            >
-              <span>{heroSlides[activeSlideIndex].linkText}</span>
-            </button>
-          </p>
-        </div>
-
-        {/* Bottom Right Carousel Pagination Dots */}
-        <div className="absolute bottom-2.5 sm:bottom-3 right-4 sm:right-8 flex items-center gap-2 z-10">
-          {heroSlides.map((slide, idx) => (
-            <button
-              key={slide.id}
-              type="button"
-              onClick={() => setActiveSlideIndex(idx)}
-              aria-label={`Switch to slide ${idx + 1}`}
-              className={`rounded-full transition-all duration-300 cursor-pointer ${
-                activeSlideIndex === idx
-                  ? 'w-2.5 h-2.5 bg-white scale-125 shadow-lg'
-                  : 'w-1.5 h-1.5 sm:w-2 sm:h-2 bg-white/40 hover:bg-white/75'
-              }`}
-            />
-          ))}
-        </div>
-      </div>
+      <ResourceHeroBanner
+        heroSlides={heroSlides}
+        activeSlideIndex={activeSlideIndex}
+        setActiveSlideIndex={setActiveSlideIndex}
+        setActiveCategory={setActiveCategory}
+        scrollToCatalog={scrollToCatalog}
+      />
 
       {/* ─── Main Resources Section (Unified Catalog & Archive) ─── */}
       <main id="catalog-section" className="flex-grow site-container w-full py-8 sm:py-10">
@@ -951,223 +818,36 @@ const Resources = ({ isPreviewPage = false }) => {
         </section>
       </main>
 
-      {/* ─── AUTHENTICATION REQUIRED MODAL (FOR DOWNLOADS) ─── */}
-      {isSignInModalOpen && (
-        <div className="fixed inset-0 z-[110] bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 rounded-[var(--radius-card)] w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded bg-[#138601]/15 text-[#138601] dark:text-[#4bd043] flex items-center justify-center">
-                  <FiLock className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-gray-900 dark:text-white">Portal Sign-In Required</h3>
-                  <p className="text-[11px] text-gray-500 dark:text-green-200/70">NACOS FUTO Academic Portal</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsSignInModalOpen(false);
-                  setTargetResource(null);
-                  setTargetFolderLabel('');
-                }}
-                className="p-1.5 rounded text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#041801] transition-colors cursor-pointer"
-              >
-                <FiX className="w-4 h-4" />
-              </button>
-            </div>
+      <ResourceAuthModal
+        isOpen={isSignInModalOpen}
+        onClose={() => {
+          setIsSignInModalOpen(false);
+          setTargetResource(null);
+          setTargetFolderLabel('');
+        }}
+        targetFolderLabel={targetFolderLabel}
+        targetResource={targetResource}
+        handleRedirectToSignIn={handleRedirectToSignIn}
+      />
 
-            <div className="p-3.5 rounded bg-[#f8fafc] dark:bg-[#041801] border border-gray-200 dark:border-[#138601]/30 space-y-2">
-              <p className="text-xs text-gray-700 dark:text-green-100 leading-relaxed">
-                {targetFolderLabel ? (
-                  <>
-                    Please sign in to your <strong>NACOS FUTO student account</strong> to open and access the course folders and linked Google Drive materials.
-                  </>
-                ) : (
-                  <>
-                    Previewing materials is free for all students. To <strong>download and save</strong> official lecture notes, textbooks, and past examination solutions to your device, please sign in to your student portal account.
-                  </>
-                )}
-              </p>
-              {targetFolderLabel && (
-                <div className="pt-2 border-t border-gray-200 dark:border-[#138601]/20">
-                  <p className="text-[11px] text-gray-500 dark:text-green-200/70 font-semibold truncate">
-                    Selected folder: {targetFolderLabel}
-                  </p>
-                </div>
-              )}
-              {targetResource && (
-                <div className="pt-2 border-t border-gray-200 dark:border-[#138601]/20">
-                  <p className="text-[11px] text-gray-500 dark:text-green-200/70 font-semibold truncate">
-                    Ready to download: {targetResource.course_code ? `${targetResource.course_code} — ` : ''}{targetResource.title}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsSignInModalOpen(false);
-                  setTargetResource(null);
-                  setTargetFolderLabel('');
-                }}
-                className="w-full sm:w-auto flex-1 px-4 py-2.5 rounded text-xs font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-[#041801] hover:bg-gray-200 dark:hover:bg-[#138601]/20 border border-gray-200 dark:border-[#138601]/30 transition-colors cursor-pointer text-center"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleRedirectToSignIn}
-                className="w-full sm:w-auto flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded text-xs font-semibold text-white bg-[#138601] hover:bg-[#0f6c01] shadow-xs transition-colors cursor-pointer"
-              >
-                <span>Sign In to Portal</span>
-                <FiArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ─── FULLSCREEN RESOURCE PREVIEW MODAL ─── */}
-      {(activePreviewResource || (isPreviewRoute && (isLoadingPreview || previewNotFound))) && (
-        <div className="fixed inset-0 z-[100] bg-black flex flex-col w-screen h-screen overflow-hidden animate-in fade-in duration-150">
-          
-          {/* Fullscreen Header Bar */}
-          <div className="w-full px-4 sm:px-6 py-2.5 sm:py-3 bg-[#083002] border-b border-[#138601]/40 flex items-center justify-between gap-3 shrink-0 text-white shadow-xl z-20">
-            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-              {activePreviewResource?.course_code && (
-                <span className="text-xs font-bold px-2 py-0.5 rounded bg-[#138601] text-white shadow-xs shrink-0">
-                  {activePreviewResource.course_code}
-                </span>
-              )}
-              <div className="min-w-0">
-                <h3 className="text-xs sm:text-base font-bold text-white truncate max-w-[200px] sm:max-w-md md:max-w-xl">
-                  {activePreviewResource?.title || (isLoadingPreview ? 'Loading Resource Preview...' : 'Resource Preview')}
-                </h3>
-                {activePreviewResource?.file_name && (
-                  <p className="text-[11px] text-green-200/70 font-mono truncate hidden sm:block">
-                    {activePreviewResource.file_name} • {formatFileSize(activePreviewResource.file_size)}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-              {activePreviewResource && (
-                <button
-                  type="button"
-                  onClick={() => handleDownloadClick(activePreviewResource)}
-                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded text-xs font-semibold text-white bg-[#138601] hover:bg-[#0f6c01] shadow-xs transition-colors cursor-pointer"
-                >
-                  <FiDownload className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                  <span className="hidden xs:inline">Download</span>
-                </button>
-              )}
-              
-              <button
-                type="button"
-                onClick={() => {
-                  setActivePreviewResource(null);
-                  setPreviewUrl(null);
-                  setPreviewNotFound(false);
-                  if (routeResourceId || location.pathname.includes('/preview')) {
-                    navigate('/resources');
-                  }
-                }}
-                className="p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                aria-label="Close preview"
-                title="Close"
-              >
-                <FiX className="w-6 h-6" />
-              </button>
-            </div>
-          </div>
-
-          {/* Fullscreen Viewer Area — Fills 100% of remaining screen height */}
-          <div className="flex-1 w-full h-full overflow-hidden bg-neutral-950 flex flex-col relative">
-            {isLoadingPreview ? (
-              <div className="flex-1 flex flex-col items-center justify-center space-y-3">
-                <div className="w-10 h-10 border-3 border-[#138601] border-t-transparent rounded-full animate-spin"></div>
-                <p className="text-xs text-gray-300 font-medium">Generating secure resource preview...</p>
-              </div>
-            ) : previewNotFound ? (
-              <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-3">
-                <FiAlertCircle className="w-16 h-16 text-amber-500" />
-                <h4 className="text-base font-bold text-white">Resource Not Found</h4>
-                <p className="text-xs text-gray-300 max-w-md">
-                  The requested resource could not be found or may have been updated.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => navigate('/resources')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] shadow-md transition-colors cursor-pointer"
-                >
-                  <span>Return to Resources Catalog</span>
-                </button>
-              </div>
-            ) : activePreviewResource ? (
-              <>
-                {/* PDF Viewer — Fills 100% Fullscreen */}
-                {(activePreviewResource.file_extension === 'pdf' || activePreviewResource.mime_type === 'application/pdf') && (
-                  <iframe
-                    src={previewUrl ? `${previewUrl}#toolbar=1` : ''}
-                    title={activePreviewResource.title}
-                    className="w-full h-full flex-1 border-0"
-                  />
-                )}
-
-                {/* HTML5 Video Player — Fullscreen */}
-                {(activePreviewResource.resource_type === 'video' || activePreviewResource.file_extension === 'mp4') && (
-                  <div className="w-full h-full flex items-center justify-center p-2 sm:p-4 bg-black">
-                    <video
-                      src={previewUrl}
-                      controls
-                      controlsList="nodownload"
-                      preload="metadata"
-                      className="w-full h-full max-h-full object-contain"
-                    >
-                      Your browser does not support HTML5 video streaming.
-                    </video>
-                  </div>
-                )}
-
-                {/* Image Viewer — Fullscreen */}
-                {(activePreviewResource.resource_type === 'image' || ['jpg', 'jpeg', 'png', 'webp'].includes(activePreviewResource.file_extension)) && (
-                  <div className="w-full h-full flex items-center justify-center p-2 sm:p-4 bg-black">
-                    <img
-                      src={previewUrl}
-                      alt={activePreviewResource.title}
-                      className="max-h-full max-w-full object-contain"
-                    />
-                  </div>
-                )}
-
-                {/* Fallback info when preview not supported directly */}
-                {!['pdf', 'mp4', 'jpg', 'jpeg', 'png', 'webp'].includes(activePreviewResource.file_extension) && (
-                  <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-3">
-                    <FiFileText className="w-16 h-16 text-[#4bd043]" />
-                    <h4 className="text-base font-bold text-white">Document Preview Not Supported Directly</h4>
-                    <p className="text-xs text-gray-300 max-w-md">
-                      This file ({activePreviewResource.file_name}) cannot be rendered directly inside the web browser previewer. Click download below to view it on your device.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => handleDownloadClick(activePreviewResource)}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] shadow-md transition-colors cursor-pointer"
-                    >
-                      <FiDownload className="w-4 h-4" />
-                      <span>Download {activePreviewResource.file_extension?.toUpperCase() || 'File'}</span>
-                    </button>
-                  </div>
-                )}
-              </>
-            ) : null}
-          </div>
-        </div>
-      )}
+      <ResourcePreviewModal
+        activePreviewResource={activePreviewResource}
+        isPreviewRoute={isPreviewRoute}
+        isLoadingPreview={isLoadingPreview}
+        previewNotFound={previewNotFound}
+        previewUrl={previewUrl}
+        formatFileSize={formatFileSize}
+        handleDownloadClick={handleDownloadClick}
+        onClose={() => {
+          setActivePreviewResource(null);
+          setPreviewUrl(null);
+          setPreviewNotFound(false);
+          if (routeResourceId || location.pathname.includes('/preview')) {
+            navigate('/resources');
+          }
+        }}
+        onReturnToCatalog={() => navigate('/resources')}
+      />
 
 
 

@@ -27,7 +27,6 @@ import {
   fetchCourses, 
   fetchAcademicSettingsFromDatabase,
   fetchStudentSavedResults,
-  _saveStudentCourseResult,
   batchSaveStudentCourseResults,
   deleteStudentCourseResult,
   getMatchingCoursesForRecord,

@@ -172,9 +172,10 @@ test('api/index.js enforces id_card_settings row-level scoping, webhook text/pla
 
 test('RLS lockdown excludes sensitive store_* blobs from public id_card_settings reads', () => {
   const rlsSrc = fs.readFileSync(path.join(process.cwd(), 'packages/supabase/migrations/20261219_lockdown_rls_policies.sql'), 'utf8');
-  assert.match(rlsSrc, /store_verified_roster/);
-  assert.match(rlsSrc, /store_electra_accreditations_db/);
-  assert.match(rlsSrc, /store_electra_votes_db/);
+  assert.match(rlsSrc, /USING\s*\(id\s+IN\s*\(/i);
+  assert.equal(rlsSrc.includes("''store_verified_roster''"), false);
+  assert.equal(rlsSrc.includes("''store_electra_accreditations_db''"), false);
+  assert.equal(rlsSrc.includes("''store_electra_votes_db''"), false);
 });
 
 test('electra-admin has ErrorBoundary, upskill-hub redirects /admin, and bachs.js uses crypto.randomUUID()', () => {

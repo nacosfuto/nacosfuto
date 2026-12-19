@@ -29,11 +29,7 @@ import PortalLayout from '../components/PortalLayout';
 import { nacosQueryClient, QUERY_KEYS } from '@nacos/state';
 import { 
   supabase, 
-  _getLocalPaymentsDatabase, 
-  _fetchResultsForStudent, 
   fetchCourses, 
-  _getDepartmentalDuesFee,
-  _getIdCardSettings,
   initAcademicSessionSync,
   initRealtimeMirrorSync,
   getCachedStudentClearance,
@@ -48,7 +44,6 @@ import {
   calculateAcademicProgression, 
   getActiveAcademicSession, 
   getActiveAcademicSemester,
-  _getStudentApplicableLevelSessions,
   getEligibleAcademicRecords,
   onAcademicSessionChange 
 } from '@nacos/config/academic';

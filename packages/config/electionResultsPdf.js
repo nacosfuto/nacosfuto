@@ -1,6 +1,3 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
-
 /**
  * Preload an image URL/asset as a PNG Data URL for embedding into jsPDF.
  */
@@ -38,6 +35,10 @@ const loadImageAsDataUrl = (src) => {
  * @param {string} [params.logoUrl] - Imported logo asset URL (e.g. full-logo-light.png)
  */
 export async function generateElectionResultsPdf({ election = {}, resultsData = {}, logoUrl = null }) {
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable')
+  ]);
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',

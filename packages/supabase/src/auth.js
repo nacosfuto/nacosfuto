@@ -280,9 +280,9 @@ export async function signInStudent(identifier, password) {
           const enriched = enrichStudentProfile(payload.user);
           if (typeof localStorage !== 'undefined') {
             localStorage.setItem('nacos_user', JSON.stringify(enriched));
-            if (payload.sessionToken) {
-              localStorage.setItem('nacos_student_session_token', payload.sessionToken);
-            }
+            // SEC-08: Rely on the HttpOnly; SameSite=Strict session cookie set by the server;
+            // remove any legacy token copy from localStorage.
+            localStorage.removeItem('nacos_student_session_token');
           }
           return { data: { user: enriched, sessionToken: payload.sessionToken || null }, error: null };
         }

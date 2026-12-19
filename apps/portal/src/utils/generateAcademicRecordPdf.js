@@ -1,5 +1,3 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import {
   calculateSemesterGPA,
   calculateCumulativeCGPA,
@@ -43,6 +41,10 @@ const formatSex = (raw) => {
  * @param {string} [params.options.title] Custom document title
  */
 export async function generateAcademicRecordPdf({ user = {}, semesters = [], options = {} }) {
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable')
+  ]);
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -83,7 +85,14 @@ export async function generateAcademicRecordPdf({ user = {}, semesters = [], opt
   const department = (user.department || user.dept || 'Computer Science').toUpperCase();
   const faculty = (user.faculty || user.school || 'SCHOOL OF INFORMATION & COMM TECH').toUpperCase();
 
-  const docRef = `NF-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const randomSuffix =
+    typeof globalThis.crypto?.getRandomValues === 'function'
+      ? Array.from(globalThis.crypto.getRandomValues(new Uint8Array(3)))
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join('')
+          .toUpperCase()
+      : Date.now().toString(36).slice(-4).toUpperCase();
+  const docRef = `NF-${Date.now().toString(36).toUpperCase()}-${randomSuffix}`;
   const issueDate = new Date().toLocaleDateString('en-GB', {
     day: '2-digit',
     month: '2-digit',

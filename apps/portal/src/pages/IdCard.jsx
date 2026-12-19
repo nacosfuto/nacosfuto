@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
+import { renderGatewayTabNotice } from '../utils/gatewayTab';
 import PortalLayout from '../components/PortalLayout';
 import {
   CreditCard,
@@ -40,24 +41,18 @@ import {
   getIdCardSettings,
   getStudentIdApplication,
   createIdCardApplication,
-  _verifyAndLinkPayment,
-  _recordStudentPayment,
-  _checkStudentPaymentStatus,
-  _savePassportToApplication,
   linkPassportUrlToApplication,
   submitIdApplication,
   drawIdCardOnCanvas,
   downloadIdCardAsImage,
   downloadIdCardAsPdf,
   saveGeneratedIdCardAsset,
-  _verifyStudentIdCardAccess
 } from '@nacos/supabase/idCard';
 import { 
   supabase, 
   getLocalPaymentsDatabase,
   getCachedStudentClearance,
   extractCachedIdCardData,
-  _invalidateStudentDataCache,
   getStudentClearanceSummary,
   initRealtimeMirrorSync
 } from '@nacos/supabase';
@@ -721,7 +716,9 @@ const IdCard = ({ viewMode = false }) => {
     }
 
     try {
-      const res = await fetch(`/api/payments/id-card/status?${queryParams.toString()}`);
+      const res = await fetch(`/api/payments/id-card/status?${queryParams.toString()}`, {
+        credentials: 'include'
+      });
       if (res.ok) {
         const data = await res.json();
 
@@ -1166,18 +1163,7 @@ const IdCard = ({ viewMode = false }) => {
       const data = await resp.json();
 
       if (data.alreadyPaid) {
-        if (existingGatewayTab && !existingGatewayTab.closed) {
-          try {
-            existingGatewayTab.document.body.innerHTML = `
-              <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif;background:#f8fafc;padding:24px;text-align:center;">
-                <img src="https://res.cloudinary.com/a2mmcttn/image/upload/v1791451674/DICT_Synergy_Logo.png" alt="NACOS" style="width:80px;height:80px;object-fit:contain;margin-bottom:16px;" />
-                <h2 style="font-size:18px;font-weight:700;color:#0e8040;margin-bottom:8px;">Payment Already Confirmed</h2>
-                <p style="font-size:13px;color:#64748b;max-width:400px;margin-bottom:20px;line-height:1.5;">This obligation is already cleared. You can view and print your receipt in the portal.</p>
-                <button onclick="window.close()" style="background:#0e8040;color:white;border:none;padding:10px 24px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;">Close Window</button>
-              </div>
-            `;
-          } catch { existingGatewayTab.close(); }
-        }
+        renderGatewayTabNotice(existingGatewayTab, { title: 'Payment Already Confirmed', message: 'This obligation is already cleared. You can view and print your receipt in the portal.', titleColor: '#0e8040', buttonText: 'Close Window' });
         setIsPaying(false);
         setIsVerifyingPayment(false);
         showNotification('Payment already completed and confirmed!');
@@ -1186,18 +1172,7 @@ const IdCard = ({ viewMode = false }) => {
       }
 
       if (data.error) {
-        if (existingGatewayTab && !existingGatewayTab.closed) {
-          try {
-            existingGatewayTab.document.body.innerHTML = `
-              <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif;background:#f8fafc;padding:24px;text-align:center;">
-                <img src="https://res.cloudinary.com/a2mmcttn/image/upload/v1791451674/DICT_Synergy_Logo.png" alt="NACOS" style="width:80px;height:80px;object-fit:contain;margin-bottom:16px;" />
-                <h2 style="font-size:18px;font-weight:700;color:#dc2626;margin-bottom:8px;">Payment Gateway Notice</h2>
-                <p style="font-size:13px;color:#64748b;max-width:400px;margin-bottom:20px;line-height:1.5;">${String(data.error).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))}</p>
-                <button onclick="window.close()" style="background:#0e8040;color:white;border:none;padding:10px 24px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;">Return to Portal</button>
-              </div>
-            `;
-          } catch { existingGatewayTab.close(); }
-        }
+        renderGatewayTabNotice(existingGatewayTab, { title: 'Payment Gateway Notice', message: String(data.error), titleColor: '#dc2626', buttonText: 'Return to Portal' });
         setIsPaying(false);
         setIsVerifyingPayment(false);
         showNotification(data.error, 'error');
@@ -1268,35 +1243,13 @@ const IdCard = ({ viewMode = false }) => {
         showNotification('Payment gateway opened in a new window. Complete payment there to proceed.');
         return;
       } else {
-        if (existingGatewayTab && !existingGatewayTab.closed) {
-          try {
-            existingGatewayTab.document.body.innerHTML = `
-              <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif;background:#f8fafc;padding:24px;text-align:center;">
-                <img src="https://res.cloudinary.com/a2mmcttn/image/upload/v1791451674/DICT_Synergy_Logo.png" alt="NACOS" style="width:80px;height:80px;object-fit:contain;margin-bottom:16px;" />
-                <h2 style="font-size:18px;font-weight:700;color:#dc2626;margin-bottom:8px;">Checkout Session Unavailable</h2>
-                <p style="font-size:13px;color:#64748b;max-width:400px;margin-bottom:20px;line-height:1.5;">Could not initialize checkout session with the payment gateway. Please try again.</p>
-                <button onclick="window.close()" style="background:#0e8040;color:white;border:none;padding:10px 24px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;">Return to Portal</button>
-              </div>
-            `;
-          } catch { existingGatewayTab.close(); }
-        }
+        renderGatewayTabNotice(existingGatewayTab, { title: 'Checkout Session Unavailable', message: 'Could not initialize checkout session with the payment gateway. Please try again.', titleColor: '#dc2626', buttonText: 'Return to Portal' });
         setIsPaying(false);
         setIsVerifyingPayment(false);
         showNotification('Could not obtain checkout session. Please try again.', 'error');
       }
     } catch (e) {
-      if (existingGatewayTab && !existingGatewayTab.closed) {
-        try {
-          existingGatewayTab.document.body.innerHTML = `
-            <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif;background:#f8fafc;padding:24px;text-align:center;">
-              <img src="https://res.cloudinary.com/a2mmcttn/image/upload/v1791451674/DICT_Synergy_Logo.png" alt="NACOS" style="width:80px;height:80px;object-fit:contain;margin-bottom:16px;" />
-              <h2 style="font-size:18px;font-weight:700;color:#dc2626;margin-bottom:8px;">Payment Service Notice</h2>
-              <p style="font-size:13px;color:#64748b;max-width:400px;margin-bottom:20px;line-height:1.5;">${String(e?.message || 'Payment gateway connection is currently unavailable.').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))}</p>
-              <button onclick="window.close()" style="background:#0e8040;color:white;border:none;padding:10px 24px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;">Return to Portal</button>
-            </div>
-          `;
-        } catch { existingGatewayTab.close(); }
-      }
+      renderGatewayTabNotice(existingGatewayTab, { title: 'Payment Service Notice', message: String(e?.message || 'Payment gateway connection is currently unavailable.'), titleColor: '#dc2626', buttonText: 'Return to Portal' });
       setIsPaying(false);
       setIsVerifyingPayment(false);
       showNotification('Payment service unreachable. Please try again.', 'error');

@@ -92,9 +92,11 @@ BEGIN
       END LOOP;
 
       IF tbl = 'id_card_settings' THEN
-        -- Exclude sensitive PII / electoral / roster / enrollment / admin-notification blobs from anonymous public reads
+        -- SEC-04: Explicit allowlist of public CMS/catalog keys (never a denylist).
+        -- All other keys (roster, electra, upskill enrollments/applications, notifications, etc.)
+        -- are strictly restricted to service_role.
         EXECUTE format(
-          'CREATE POLICY %I ON public.%I FOR SELECT TO anon, authenticated USING (id NOT IN (''store_verified_roster'', ''store_electra_accreditations_db'', ''store_electra_votes_db'', ''store_admin_notifications'', ''store_upskill_creator_applications'', ''store_upskill_enrollments'') AND id NOT LIKE ''store_electra_%%_db'');',
+          'CREATE POLICY %I ON public.%I FOR SELECT TO anon, authenticated USING (id IN (''default'', ''global'', ''store_homepage_content'', ''store_homepage_cms'', ''store_hero_slides'', ''store_events'', ''store_yellow_pages'', ''store_campus_clubs'', ''store_administration'', ''store_course_folders'', ''store_nacos_executives'', ''store_executives'', ''store_executives_settings'', ''store_gallery'', ''store_news'', ''store_notices'', ''store_spiritual_life'', ''store_alumni''));',
           tbl || '_public_read', tbl
         );
       ELSE

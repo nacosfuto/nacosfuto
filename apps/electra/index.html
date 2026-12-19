@@ -97,17 +97,8 @@
     }
     </script>
 
-    <!-- Prevent Theme Flash -->
-    <script>
-      (function() {
-        const theme = localStorage.getItem('electra_theme') || 'light';
-        if (theme === 'dark') {
-          document.documentElement.classList.add('dark');
-        } else {
-          document.documentElement.classList.remove('dark');
-        }
-      })();
-    </script>
+    <!-- Prevent Theme Flash (externalized for strict script-src 'self' CSP) -->
+    <script src="./theme-init.js"></script>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />

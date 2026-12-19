@@ -89,9 +89,18 @@ const Footer = () => {
           </div>
         </div>
 
-        {/* Copyright */}
-        <div className="border-t border-white/10 mt-12 pt-6 text-center text-xs text-white/80">
+        {/* Copyright & Legal Links */}
+        <div className="border-t border-white/10 mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/80">
           <p>&copy; {new Date().getFullYear()} NACOS FUTO Chapter & Department of Computer Science. All rights reserved.</p>
+          <div className="flex items-center gap-4">
+            <ScrollToTopLink to="/privacy-policy" className="text-white/80 hover:text-[#4bd043] transition-colors">
+              Privacy Policy
+            </ScrollToTopLink>
+            <span className="text-white/30" aria-hidden="true">|</span>
+            <ScrollToTopLink to="/terms-of-service" className="text-white/80 hover:text-[#4bd043] transition-colors">
+              Terms of Service
+            </ScrollToTopLink>
+          </div>
         </div>
       </div>
     </footer>

@@ -5,8 +5,6 @@ import {
   Plus, 
   Trash2, 
   Users, 
-  Code, 
-  Send, 
   Loader,
   GraduationCap,
   User,
@@ -21,118 +19,9 @@ import { supabase } from '@nacos/supabase';
 import HackathonNavbar from '../components/HackathonNavbar';
 import Footer from '../components/Footer';
 import { getActiveHackathon } from '../data/hackathons';
-
-function verifyStudentNameMatch(inputFirst, inputLast, official) {
-  if (!official) return false;
-
-  const cleanInputFirst = String(inputFirst || '').trim().toLowerCase();
-  const cleanInputLast = String(inputLast || '').trim().toLowerCase();
-
-  // Both first name and last name must be provided
-  if (!cleanInputFirst || !cleanInputLast) {
-    return false;
-  }
-
-  // Prevent entering the exact same name for both fields unless official is a single name
-  if (cleanInputFirst === cleanInputLast && (official.full_name || '').trim().split(/\s+/).length > 1) {
-    return false;
-  }
-
-  const toTokens = (str) => {
-    if (!str || typeof str !== 'string') return [];
-    return str
-      .toLowerCase()
-      .replace(/[-_.,/#!$%^&*;:{}=`~()]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .split(' ')
-      .filter(t => t.length > 0);
-  };
-
-  const inputFirstTokens = toTokens(cleanInputFirst);
-  const inputLastTokens = toTokens(cleanInputLast);
-
-  if (inputFirstTokens.length === 0 || inputLastTokens.length === 0) {
-    return false;
-  }
-
-  // Official names from database
-  const officialFirstTokens = toTokens(official.first_name);
-  const officialLastTokens = [
-    ...toTokens(official.last_name),
-    ...toTokens(official.surname)
-  ];
-  const officialMiddleTokens = toTokens(official.middle_name);
-  const officialAllWords = Array.from(new Set([
-    ...toTokens(official.full_name),
-    ...officialFirstTokens,
-    ...officialLastTokens,
-    ...officialMiddleTokens
-  ]));
-
-  if (officialAllWords.length === 0) {
-    return false;
-  }
-
-  // STRICT SPELLING ENFORCEMENT:
-  // Every entered word must exactly match an official word in the database.
-  // Partial matches, missing letters, and extra letters are strictly rejected.
-  const allInputTokens = [...inputFirstTokens, ...inputLastTokens];
-  const allTokensValid = allInputTokens.every(token => officialAllWords.includes(token));
-  if (!allTokensValid) {
-    return false;
-  }
-
-  // First name and last name cannot share the same word
-  const hasOverlap = inputFirstTokens.some(ft => inputLastTokens.includes(ft));
-  if (hasOverlap && officialAllWords.length > 1) {
-    return false;
-  }
-
-  // Fallbacks if columns are not split
-  const effFirstTokens = officialFirstTokens.length > 0
-    ? officialFirstTokens
-    : (officialAllWords.length > 1 ? [officialAllWords[1]] : officialAllWords);
-
-  const effLastTokens = officialLastTokens.length > 0
-    ? officialLastTokens
-    : (officialAllWords.length > 0 ? [officialAllWords[0]] : []);
-
-  // Check 1: Normal Order (Input First matches Database First/Middle, Input Last matches Database Last)
-  const firstMatchesFirst = inputFirstTokens.every(it => effFirstTokens.includes(it) || officialMiddleTokens.includes(it) || officialAllWords.includes(it)) &&
-                            inputFirstTokens.some(it => effFirstTokens.includes(it) || officialMiddleTokens.includes(it));
-  const lastMatchesLast = inputLastTokens.every(it => effLastTokens.includes(it) || officialAllWords.includes(it)) &&
-                          inputLastTokens.some(it => effLastTokens.includes(it));
-
-  if (firstMatchesFirst && lastMatchesLast) {
-    return true;
-  }
-
-  // Check 2: Swapped Order (Input First matches Database Last, Input Last matches Database First/Middle)
-  const firstMatchesLast = inputFirstTokens.every(it => effLastTokens.includes(it) || officialAllWords.includes(it)) &&
-                           inputFirstTokens.some(it => effLastTokens.includes(it));
-  const lastMatchesFirst = inputLastTokens.every(it => effFirstTokens.includes(it) || officialMiddleTokens.includes(it) || officialAllWords.includes(it)) &&
-                           inputLastTokens.some(it => effFirstTokens.includes(it) || officialMiddleTokens.includes(it));
-
-  if (firstMatchesLast && lastMatchesFirst) {
-    return true;
-  }
-
-  // Check 3: Full Name matching across distinct words
-  const firstMatchesAnyOfficial = inputFirstTokens.every(it => officialAllWords.includes(it));
-  const lastMatchesAnyOfficial = inputLastTokens.every(it => officialAllWords.includes(it));
-
-  if (firstMatchesAnyOfficial && lastMatchesAnyOfficial && officialAllWords.length >= 2) {
-    const matchedFirstIndices = inputFirstTokens.map(it => officialAllWords.indexOf(it)).filter(idx => idx !== -1);
-    const matchedLastIndices = inputLastTokens.map(it => officialAllWords.indexOf(it)).filter(idx => idx !== -1);
-    const hasDisjointMatch = matchedFirstIndices.some(fi => !matchedLastIndices.includes(fi));
-    if (hasDisjointMatch) {
-      return true;
-    }
-  }
-
-  return false;
-}
+import { verifyStudentNameMatch } from '../components/Hackathon/verifyStudentNameMatch';
+import HackathonStepIndicator from '../components/Hackathon/HackathonStepIndicator';
+import HackathonPitchStep from '../components/Hackathon/HackathonPitchStep';
 
 const checkClientNameMatch = verifyStudentNameMatch;
 
@@ -663,30 +552,7 @@ const HackathonApply = () => {
           </p>
         </div>
 
-        {/* Multi-Step Indicator */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-8">
-          <div className={`p-3 rounded border-2 font-mono text-center text-xs font-bold transition-all ${
-            step >= 1 
-              ? 'bg-amber-400 text-gray-950 border-gray-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]' 
-              : 'bg-white dark:bg-[#072402] border-gray-300 dark:border-[#138601]/40 text-gray-400'
-          }`}>
-            1. Builder / Lead
-          </div>
-          <div className={`p-3 rounded border-2 font-mono text-center text-xs font-bold transition-all ${
-            step >= 2 
-              ? 'bg-amber-400 text-gray-950 border-gray-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]' 
-              : 'bg-white dark:bg-[#072402] border-gray-300 dark:border-[#138601]/40 text-gray-400'
-          }`}>
-            2. Member Roster
-          </div>
-          <div className={`p-3 rounded border-2 font-mono text-center text-xs font-bold transition-all ${
-            step >= 3 
-              ? 'bg-amber-400 text-gray-950 border-gray-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]' 
-              : 'bg-white dark:bg-[#072402] border-gray-300 dark:border-[#138601]/40 text-gray-400'
-          }`}>
-            3. Product Pitch
-          </div>
-        </div>
+        <HackathonStepIndicator step={step} />
 
         {/* Main Card Box */}
         <div className="p-6 sm:p-10 rounded-lg bg-white dark:bg-[#072402] border-2 border-gray-900 dark:border-[#138601] shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-[6px_6px_0px_0px_#138601]">
@@ -1228,111 +1094,12 @@ const HackathonApply = () => {
 
               {/* STEP 3: PRODUCT PITCH */}
               {step === 3 && (
-                <div className="space-y-6">
-                  <div className="border-b-2 border-dashed border-gray-200 dark:border-[#138601]/40 pb-4">
-                    <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                      <Code className="w-5 h-5 text-amber-500" />
-                      Product Concept &amp; AI Integration
-                    </h3>
-                    <p className="text-xs text-gray-500 dark:text-green-300 font-mono mt-0.5">
-                      Any product idea is accepted! Describe your product and how it leverages AI.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-mono font-bold uppercase text-gray-700 dark:text-green-200 mb-1">
-                      Working Product Title *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. EduPilot: AI-Powered Academic Coursework & Clearance Companion"
-                      value={formData.projectTitle}
-                      onChange={(e) => setFormData({ ...formData, projectTitle: e.target.value })}
-                      className="w-full px-4 py-2.5 text-sm rounded border-2 border-gray-900 dark:border-[#138601]/60 bg-gray-50 dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-mono font-bold uppercase text-gray-700 dark:text-green-200 mb-1">
-                      Problem Statement (What friction or pain point does your product solve?) *
-                    </label>
-                    <textarea
-                      required
-                      rows={3}
-                      placeholder="Describe the real-world friction, delay, or problem users or students experience..."
-                      value={formData.problemStatement}
-                      onChange={(e) => setFormData({ ...formData, problemStatement: e.target.value })}
-                      className="w-full px-4 py-2.5 text-sm rounded border-2 border-gray-900 dark:border-[#138601]/60 bg-gray-50 dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
-                    ></textarea>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-mono font-bold uppercase text-gray-700 dark:text-green-200 mb-1">
-                      Proposed Solution &amp; How AI is Utilized *
-                    </label>
-                    <textarea
-                      required
-                      rows={3}
-                      placeholder="Explain your product features and how AI models, APIs, or smart automation are integrated..."
-                      value={formData.proposedSolution}
-                      onChange={(e) => setFormData({ ...formData, proposedSolution: e.target.value })}
-                      className="w-full px-4 py-2.5 text-sm rounded border-2 border-gray-900 dark:border-[#138601]/60 bg-gray-50 dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
-                    ></textarea>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-mono font-bold uppercase text-gray-700 dark:text-green-200 mb-1">
-                        Anticipated Tech Stack *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. React, Node.js / Python, AI API / LLM, TailwindCSS"
-                        value={formData.techStack}
-                        onChange={(e) => setFormData({ ...formData, techStack: e.target.value })}
-                        className="w-full px-4 py-2.5 text-sm rounded border-2 border-gray-900 dark:border-[#138601]/60 bg-gray-50 dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-mono font-bold uppercase text-gray-700 dark:text-green-200 mb-1">
-                        GitHub Repository URL (Optional at registration)
-                      </label>
-                      <input
-                        type="url"
-                        placeholder="https://github.com/username/project-repo"
-                        value={formData.githubRepo}
-                        onChange={(e) => setFormData({ ...formData, githubRepo: e.target.value })}
-                        className="w-full px-4 py-2.5 text-sm rounded border-2 border-gray-900 dark:border-[#138601]/60 bg-gray-50 dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="pt-6 flex justify-between items-center">
-                    <button
-                      type="button"
-                      onClick={() => setStep(formData.participationType === 'solo' ? 1 : 2)}
-                      className="px-5 py-2.5 font-mono text-xs font-semibold text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white bg-gray-100 dark:bg-[#041801] rounded border border-gray-300 dark:border-gray-700 transition-colors cursor-pointer"
-                    >
-                      Back
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="inline-flex items-center gap-2 px-8 py-3.5 font-mono text-sm font-bold uppercase tracking-wider text-gray-950 bg-amber-400 hover:bg-amber-500 rounded border-2 border-gray-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all disabled:opacity-50 cursor-pointer"
-                    >
-                      {isSubmitting ? (
-                        <Loader className="w-5 h-5 animate-spin text-gray-950" />
-                      ) : (
-                        <>
-                          <Send className="w-4 h-4 text-gray-950" />
-                          <span>Submit Registration</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
+                <HackathonPitchStep
+                  formData={formData}
+                  setFormData={setFormData}
+                  setStep={setStep}
+                  isSubmitting={isSubmitting}
+                />
               )}
 
             </form>

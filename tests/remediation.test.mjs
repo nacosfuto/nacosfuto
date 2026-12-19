@@ -76,6 +76,7 @@ test('api/index.js exposes /api/health, streams downloads, and scopes id_card_se
 
 test('RLS lockdown and concurrency migrations enforce security and locking invariants', () => {
   const rlsSql = readRepoFile('packages/supabase/migrations/20261219_lockdown_rls_policies.sql');
+  assert.match(rlsSql, /USING\s*\(id\s+IN\s*\(/i, 'Expected explicit allowlist for public id_card_settings read');
   for (const sensitiveKey of [
     'store_verified_roster',
     'store_electra_accreditations_db',
@@ -84,7 +85,7 @@ test('RLS lockdown and concurrency migrations enforce security and locking invar
     'store_upskill_creator_applications',
     'store_upskill_enrollments'
   ]) {
-    assert.ok(rlsSql.includes(sensitiveKey), `Expected ${sensitiveKey} excluded from public id_card_settings read`);
+    assert.ok(!rlsSql.includes(`''${sensitiveKey}''`), `Expected ${sensitiveKey} excluded from public id_card_settings allowlist`);
   }
 
   const occSql = readRepoFile('packages/supabase/migrations/20261220_id_card_settings_versioning_and_rate_limits.sql');

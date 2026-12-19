@@ -39,7 +39,10 @@ export async function initiatePaymentCheckout({
 
     const resp = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json'
+      },
       body: JSON.stringify({
         paymentType,
         title,
@@ -92,7 +95,9 @@ export async function verifyPaymentStatus({ reference, paymentType, registration
     if (registrationNumber) params.set('registrationNumber', registrationNumber);
     if (studentId) params.set('studentId', studentId);
 
-    const resp = await fetch(`/api/payments/status?${params.toString()}`);
+    const resp = await fetch(`/api/payments/status?${params.toString()}`, {
+      credentials: 'include'
+    });
     if (resp.ok) {
       const result = await resp.json();
       if (result && (result.isPaid || result.status === 'successful')) {

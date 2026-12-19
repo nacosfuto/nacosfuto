@@ -37,6 +37,13 @@ import {
 } from '../packages/supabase/src/server/emailDispatcher.js';
 import { reportServerError } from '../packages/supabase/src/server/errorReporter.js';
 import {
+  isAllowedOrigin,
+  sanitizeStorageKey,
+  isSafeInlineMimeType,
+  isSafeColumnList
+} from '../packages/supabase/src/server/apiSecurityHelpers.js';
+import { getB2AuthTokens as getSharedB2AuthTokens } from '../packages/supabase/src/server/b2StorageDispatcher.js';
+import {
   handleStudentLogin,
   verifyAuthToken,
   handleSignupStep1,
@@ -83,43 +90,9 @@ import {
 } from '../packages/supabase/src/server/paymentNotificationEngine.js';
 
 
-// --- Backblaze B2 Helper State ---
-let cachedB2Auth = null;
-
+// --- Backblaze B2 Helper (reuses shared b2StorageDispatcher for dev/prod parity) ---
 async function getB2AuthTokens(forceRefresh = false) {
-  if (!forceRefresh && cachedB2Auth && cachedB2Auth.expiresAt > Date.now() + 300000) {
-    return cachedB2Auth;
-  }
-
-  const keyId = process.env.B2_KEY_ID || '';
-  const appKey = process.env.B2_APPLICATION_KEY || '';
-  const bucketId = process.env.B2_BUCKET_ID || '';
-  const bucketName = process.env.B2_BUCKET_NAME || 'nacos-resources';
-
-  if (!keyId || !appKey || !bucketId) {
-    throw new Error('Backblaze B2 credentials are not configured on the server.');
-  }
-
-  const creds = Buffer.from(`${keyId}:${appKey}`).toString('base64');
-  const res = await fetch('https://api.backblazeb2.com/b2api/v3/b2_authorize_account', {
-    headers: { Authorization: `Basic ${creds}` }
-  });
-
-  if (!res.ok) {
-    throw new Error(`Failed to authorize with B2: ${res.status}`);
-  }
-
-  const data = await res.json();
-  cachedB2Auth = {
-    apiUrl: data.apiInfo?.storageApi?.apiUrl || 'https://api005.backblazeb2.com',
-    downloadUrl: data.apiInfo?.storageApi?.downloadUrl || 'https://f005.backblazeb2.com',
-    bucketName: data.apiInfo?.storageApi?.bucketName || bucketName,
-    bucketId: bucketId,
-    authorizationToken: data.authorizationToken,
-    expiresAt: Date.now() + 23 * 60 * 60 * 1000
-  };
-
-  return cachedB2Auth;
+  return getSharedB2AuthTokens(process.env, forceRefresh);
 }
 
 // --- Body Parser Helper (with 2MB payload cap) ---
@@ -164,32 +137,7 @@ async function parseRequestBody(req, maxBytes = MAX_REQUEST_BODY_BYTES) {
   });
 }
 
-// --- Security Helpers (CORS Allow-List, Path Safety, Admin Auth) ---
-function isAllowedOrigin(origin) {
-  if (!origin) return false;
-  try {
-    const { hostname, protocol } = new URL(origin);
-    if (protocol !== 'https:' && protocol !== 'http:') return false;
-    if (hostname === 'localhost' || hostname === '127.0.0.1') return true;
-    if (hostname === 'nacosfuto.com.ng' || hostname.endsWith('.nacosfuto.com.ng')) return true;
-    if (hostname === 'nacosfuto.org.ng' || hostname.endsWith('.nacosfuto.org.ng')) return true;
-    const vercelHost = (process.env.VERCEL_URL || '').replace(/^https?:\/\//, '').split('/')[0];
-    if (vercelHost && hostname === vercelHost) return true;
-    const extraOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
-    if (extraOrigins.includes(origin) || extraOrigins.includes(hostname)) return true;
-    return false;
-  } catch (_) {
-    return false;
-  }
-}
-
-function sanitizeStorageKey(rawKey) {
-  const clean = String(rawKey || '').replace(/^\/+/, '').trim();
-  if (!clean || clean.includes('..') || clean.includes('\\') || clean.includes('\0')) {
-    return null;
-  }
-  return clean;
-}
+// --- Security Helpers (extracted to packages/supabase/src/server/apiSecurityHelpers.js) ---
 
 function extractAdminToken(req, _fullUrl, body = null) {
   const authHeader = req.headers?.authorization || '';
@@ -236,22 +184,103 @@ function clearAdminSessionCookie(res) {
   );
 }
 
-function isSafeInlineMimeType(contentType) {
-  const lower = String(contentType || '').toLowerCase().split(';')[0].trim();
-  return (
-    lower === 'application/pdf' ||
-    lower === 'image/png' ||
-    lower === 'image/jpeg' ||
-    lower === 'image/webp' ||
-    lower === 'image/gif' ||
-    lower === 'text/plain'
-  );
-}
-
 function requireAdminSession(req, fullUrl, body = null) {
   const token = extractAdminToken(req, fullUrl, body);
   if (!token) return null;
   return verifyAdminToken(token);
+}
+
+function setStudentSessionCookie(res, token) {
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  const secureFlag = isProd ? '; Secure' : '';
+  res.setHeader(
+    'Set-Cookie',
+    `nacos_student_token=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400${secureFlag}`
+  );
+}
+
+function clearStudentSessionCookie(res) {
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  const secureFlag = isProd ? '; Secure' : '';
+  res.setHeader(
+    'Set-Cookie',
+    `nacos_student_token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secureFlag}`
+  );
+}
+
+function extractStudentSession(req, body = null) {
+  const authHeader = req.headers?.authorization || '';
+  const bearer = authHeader.replace(/^Bearer\s+/i, '').trim();
+  const cookieHeader = req.headers?.cookie || '';
+  const cookieMatch = cookieHeader.match(/(?:^|;\s*)nacos_student_token=([^;]+)/);
+  const cookieToken = cookieMatch?.[1] ? decodeURIComponent(cookieMatch[1]) : '';
+  const candidates = [
+    bearer,
+    cookieToken,
+    req.headers?.['x-student-session'] || '',
+    body?.sessionToken || '',
+    body?.studentSessionToken || ''
+  ].filter(Boolean);
+  for (const tok of candidates) {
+    const verified = verifyAuthToken(tok);
+    if (verified && verified.type === 'STUDENT_SESSION' && (verified.sub || verified.regNo)) {
+      return verified;
+    }
+  }
+  return null;
+}
+
+function normalizeRegKey(val) {
+  return String(val || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+}
+
+function isStudentOwner(session, { registrationNumber, studentId } = {}) {
+  if (!session) return false;
+  const sessId = String(session.sub || '').trim();
+  const sessReg = normalizeRegKey(session.regNo);
+  const reqId = String(studentId || '').trim();
+  const reqReg = normalizeRegKey(registrationNumber);
+  if (reqId && sessId && reqId === sessId) return true;
+  if (reqReg && sessReg && reqReg === sessReg) return true;
+  return false;
+}
+
+const PUBLIC_DOWNLOAD_PREFIXES = [
+  'electra/',
+  'manifestos/',
+  'resources/',
+  'past-questions/',
+  'handouts/',
+  'materials/',
+  'course-materials/',
+  'courses/',
+  'public/'
+];
+
+function isPublicStorageKey(cleanKey) {
+  const lower = String(cleanKey || '').toLowerCase();
+  return PUBLIC_DOWNLOAD_PREFIXES.some(prefix => lower.startsWith(prefix));
+}
+
+function sanitizePaymentStatusResponse(result) {
+  if (!result || typeof result !== 'object') return result;
+  const { payment, ...safeTop } = result;
+  if (!payment || typeof payment !== 'object') return safeTop;
+  return {
+    ...safeTop,
+    payment: {
+      id: payment.id,
+      reference: payment.reference,
+      payment_type: payment.payment_type,
+      amount: payment.amount,
+      currency: payment.currency,
+      status: payment.status,
+      academic_session: payment.academic_session || payment.metadata?.academic_session || payment.metadata?.academicSession || null,
+      level: payment.level || payment.metadata?.level || null,
+      paid_at: payment.paid_at || null,
+      created_at: payment.created_at || null
+    }
+  };
 }
 
 export default async function handler(req, res) {
@@ -316,11 +345,27 @@ export default async function handler(req, res) {
 
     // Dues Checkout
     if (route === '/api/payments/dues/create-checkout' && method === 'POST') {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       const body = await parseRequestBody(req);
+      const adminSession = requireAdminSession(req, fullUrl, body);
+      const studentSession = adminSession ? null : extractStudentSession(req, body);
+      if (!adminSession && !studentSession) {
+        return res.status(401).json({ error: 'Unauthorized: Valid student or administrator session required to initiate checkout.' });
+      }
+      if (studentSession && body.student) {
+        const reqReg = body.student.registration_number || body.student.matric_number || body.student.matric;
+        const reqId = body.student.id;
+        if ((reqReg || reqId) && !isStudentOwner(studentSession, { registrationNumber: reqReg, studentId: reqId })) {
+          return res.status(403).json({ error: 'Forbidden: Students may only initiate checkout for their own account.' });
+        }
+      }
       const rawOrigin = body.returnBaseUrl || req.headers.origin || '';
       const safeOrigin = isAllowedOrigin(rawOrigin) ? rawOrigin : `https://${req.headers.host || 'nacosfuto.com.ng'}`;
+      const authoritativeStudent = studentSession
+        ? { ...(body.student || {}), id: studentSession.sub || body.student?.id, registration_number: studentSession.regNo || body.student?.registration_number }
+        : body.student;
       const result = await createDuesCheckout({
-        student: body.student,
+        student: authoritativeStudent,
         returnBaseUrl: safeOrigin,
         academicSession: body.academicSession,
         level: body.level
@@ -330,11 +375,27 @@ export default async function handler(req, res) {
 
     // ID Card Checkout
     if (route === '/api/payments/id-card/create-checkout' && method === 'POST') {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       const body = await parseRequestBody(req);
+      const adminSession = requireAdminSession(req, fullUrl, body);
+      const studentSession = adminSession ? null : extractStudentSession(req, body);
+      if (!adminSession && !studentSession) {
+        return res.status(401).json({ error: 'Unauthorized: Valid student or administrator session required to initiate checkout.' });
+      }
+      if (studentSession && body.student) {
+        const reqReg = body.student.registration_number || body.student.matric_number || body.student.matric;
+        const reqId = body.student.id;
+        if ((reqReg || reqId) && !isStudentOwner(studentSession, { registrationNumber: reqReg, studentId: reqId })) {
+          return res.status(403).json({ error: 'Forbidden: Students may only initiate checkout for their own account.' });
+        }
+      }
       const rawOrigin = body.returnBaseUrl || req.headers.origin || '';
       const safeOrigin = isAllowedOrigin(rawOrigin) ? rawOrigin : `https://${req.headers.host || 'nacosfuto.com.ng'}`;
+      const authoritativeStudent = studentSession
+        ? { ...(body.student || {}), id: studentSession.sub || body.student?.id, registration_number: studentSession.regNo || body.student?.registration_number }
+        : body.student;
       const result = await createIdCardCheckout({
-        student: body.student,
+        student: authoritativeStudent,
         returnBaseUrl: safeOrigin,
         academicSession: body.academicSession,
         level: body.level
@@ -344,13 +405,29 @@ export default async function handler(req, res) {
 
     // Universal Checkout
     if (route === '/api/payments/create-checkout' && method === 'POST') {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       const body = await parseRequestBody(req);
+      const adminSession = requireAdminSession(req, fullUrl, body);
+      const studentSession = adminSession ? null : extractStudentSession(req, body);
+      if (!adminSession && !studentSession) {
+        return res.status(401).json({ error: 'Unauthorized: Valid student or administrator session required to initiate checkout.' });
+      }
+      if (studentSession && body.student) {
+        const reqReg = body.student.registration_number || body.student.matric_number || body.student.matric;
+        const reqId = body.student.id;
+        if ((reqReg || reqId) && !isStudentOwner(studentSession, { registrationNumber: reqReg, studentId: reqId })) {
+          return res.status(403).json({ error: 'Forbidden: Students may only initiate checkout for their own account.' });
+        }
+      }
       const rawOrigin = body.returnBaseUrl || req.headers.origin || '';
       const safeOrigin = isAllowedOrigin(rawOrigin) ? rawOrigin : `https://${req.headers.host || 'nacosfuto.com.ng'}`;
+      const authoritativeStudent = studentSession
+        ? { ...(body.student || {}), id: studentSession.sub || body.student?.id, registration_number: studentSession.regNo || body.student?.registration_number }
+        : body.student;
       const result = await createPaymentCheckout({
         paymentType: body.paymentType,
         title: body.title,
-        student: body.student,
+        student: authoritativeStudent,
         customer: body.customer,
         metadata: body.metadata,
         returnBaseUrl: safeOrigin,
@@ -360,13 +437,21 @@ export default async function handler(req, res) {
       return res.status(result.statusCode || (result.error ? 400 : 200)).json(result);
     }
 
-    // Payment Status Checks (Dues, ID Card, Universal)
+    // Payment Status Checks (Dues, ID Card, Universal) — Authenticated & Ownership-Scoped (SEC-01)
     if (
       (route === '/api/payments/status' ||
        route === '/api/payments/dues/status' ||
        route === '/api/payments/id-card/status') &&
       method === 'GET'
     ) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      const adminSession = requireAdminSession(req, fullUrl);
+      const isPortalAdmin = adminSession && hasAdminScope(adminSession, ['student_portal', 'portal', 'portal_admin']);
+      const studentSession = isPortalAdmin ? null : extractStudentSession(req);
+      if (!isPortalAdmin && !studentSession) {
+        return res.status(401).json({ error: 'Unauthorized: Valid student or administrator session required to view payment status.' });
+      }
+
       const reference = fullUrl.searchParams.get('reference');
       const checkoutId = fullUrl.searchParams.get('checkoutId') || fullUrl.searchParams.get('checkout_id');
       let paymentType = fullUrl.searchParams.get('paymentType');
@@ -376,29 +461,69 @@ export default async function handler(req, res) {
       const studentId = fullUrl.searchParams.get('studentId');
       const level = fullUrl.searchParams.get('level');
 
-      const result = await getPaymentStatus({ reference, checkoutId, paymentType, registrationNumber, studentId, level });
-      return res.status(result.statusCode || 200).json(result);
+      // Block student querying another student's identifier up front
+      if (studentSession && (registrationNumber || studentId)) {
+        if (!isStudentOwner(studentSession, { registrationNumber, studentId })) {
+          return res.status(403).json({ error: 'Forbidden: Students may only view their own payment status.' });
+        }
+      }
+
+      const result = await getPaymentStatus({
+        reference,
+        checkoutId,
+        paymentType,
+        registrationNumber: studentSession ? (registrationNumber || studentSession.regNo) : registrationNumber,
+        studentId: studentSession ? (studentId || studentSession.sub) : studentId,
+        level
+      });
+
+      // Verify ownership of the looked-up payment record when queried by reference/checkoutId
+      if (studentSession && result?.payment) {
+        const ownerMatch = isStudentOwner(studentSession, {
+          registrationNumber: result.payment.registration_number || result.payment.matric_number,
+          studentId: result.payment.student_id
+        });
+        if (!ownerMatch) {
+          return res.status(403).json({ error: 'Forbidden: You do not have permission to access this payment record.' });
+        }
+      }
+
+      return res.status(result.statusCode || 200).json(isPortalAdmin ? result : sanitizePaymentStatusResponse(result));
     }
 
-    // ID Card Access Verification Endpoint (Enforces Active Level and Payment Checks)
+    // ID Card Access Verification Endpoint (Authenticated, Enforces Active Level and Payment Checks) (SEC-04)
     if (
       (route === '/api/id-card/verify-access' ||
        route === '/api/payments/id-card/verify-access' ||
        route === '/api/id-card/eligibility') &&
       (method === 'GET' || method === 'POST')
     ) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       let body = {};
       if (method === 'POST') {
         try { body = await parseRequestBody(req); } catch (_) {}
       }
+      const adminSession = requireAdminSession(req, fullUrl, body);
+      const isPortalAdmin = adminSession && hasAdminScope(adminSession, ['student_portal', 'portal', 'portal_admin']);
+      const studentSession = isPortalAdmin ? null : extractStudentSession(req, body);
+      if (!isPortalAdmin && !studentSession) {
+        return res.status(401).json({ allowed: false, isPaid: false, error: 'Unauthorized: Valid student or administrator session required.' });
+      }
+
       const regNo = fullUrl.searchParams.get('registrationNumber') || fullUrl.searchParams.get('matricNumber') || body.registrationNumber || body.matricNumber || body.regNo;
       const studentId = fullUrl.searchParams.get('studentId') || body.studentId;
       const requestedLevel = fullUrl.searchParams.get('level') || body.level;
       const requestedSession = fullUrl.searchParams.get('academicSession') || fullUrl.searchParams.get('session') || body.academicSession || body.session;
 
+      if (studentSession && (regNo || studentId)) {
+        if (!isStudentOwner(studentSession, { registrationNumber: regNo, studentId })) {
+          return res.status(403).json({ allowed: false, isPaid: false, error: 'Forbidden: Students may only verify their own ID card eligibility.' });
+        }
+      }
+
       const result = await verifyIdCardAccess({
-        registrationNumber: regNo,
-        studentId,
+        registrationNumber: studentSession ? (regNo || studentSession.regNo) : regNo,
+        studentId: studentSession ? (studentId || studentSession.sub) : studentId,
         requestedLevel,
         requestedSession
       });
@@ -468,18 +593,17 @@ export default async function handler(req, res) {
       }
     }
 
-    // Bachs Authoritative Webhooks & Reachability Verification
-    const isBachsWebhookRoute = (
-      route === '/api/payments/webhook' ||
-      route === '/api/webhooks/bachs' ||
-      route === '/api/webhook' ||
-      route === '/api/webhooks' ||
-      route === '/api/payments/bachs-webhook' ||
-      route === '/api/bachs/webhook' ||
-      route === '/api/bachs-webhook' ||
-      route.endsWith('/webhook') ||
-      route.endsWith('/webhooks')
-    );
+    // Bachs Authoritative Webhooks & Reachability Verification (explicit allowlist only)
+    const BACHS_WEBHOOK_ROUTES = new Set([
+      '/api/payments/webhook',
+      '/api/webhooks/bachs',
+      '/api/webhook',
+      '/api/webhooks',
+      '/api/payments/bachs-webhook',
+      '/api/bachs/webhook',
+      '/api/bachs-webhook'
+    ]);
+    const isBachsWebhookRoute = BACHS_WEBHOOK_ROUTES.has(route);
 
     if (isBachsWebhookRoute) {
       // 1. Challenge query parameter echo (for automated webhook registration)
@@ -512,11 +636,28 @@ export default async function handler(req, res) {
         } else if (req.body && typeof req.body === 'object') {
           rawBody = JSON.stringify(req.body);
         } else {
-          rawBody = await new Promise((resolve) => {
+          rawBody = await new Promise((resolve, reject) => {
             let b = '';
-            req.on('data', c => { b += c; });
-            req.on('end', () => resolve(b));
+            let bytes = 0;
+            let aborted = false;
+            req.on('data', c => {
+              if (aborted) return;
+              bytes += Buffer.isBuffer(c) ? c.length : Buffer.byteLength(String(c), 'utf8');
+              if (bytes > MAX_REQUEST_BODY_BYTES) {
+                aborted = true;
+                const err = new Error('Webhook payload exceeds maximum allowed size.');
+                err.statusCode = 413;
+                reject(err);
+                return;
+              }
+              b += c;
+            });
+            req.on('end', () => { if (!aborted) resolve(b); });
+            req.on('error', () => { if (!aborted) resolve(''); });
           });
+        }
+        if (Buffer.byteLength(rawBody, 'utf8') > MAX_REQUEST_BODY_BYTES) {
+          return res.status(413).json({ error: 'Webhook payload exceeds maximum allowed size.' });
         }
 
         let payload = {};
@@ -642,6 +783,17 @@ export default async function handler(req, res) {
       const fileName = fullUrl.searchParams.get('name') || fullUrl.searchParams.get('fileName') || 'document.pdf';
       const cleanKey = sanitizeStorageKey(storageKey);
       if (!cleanKey) return res.status(400).json({ error: 'Invalid or missing storage key' });
+      // SEC-03: Require admin/student session for non-public B2 storage prefixes
+      if (!isPublicStorageKey(cleanKey)) {
+        const adminSession = requireAdminSession(req, fullUrl);
+        const studentSession = adminSession ? null : extractStudentSession(req);
+        if (!adminSession && !studentSession) {
+          return res.status(401).json({ error: 'Unauthorized: Authentication required to access this file.' });
+        }
+        if (!adminSession && /^(admin|backups|exports|private|audit|votes|electra-private)\//i.test(cleanKey)) {
+          return res.status(403).json({ error: 'Forbidden: Administrator privileges required to access this file.' });
+        }
+      }
       let auth = await getB2AuthTokens();
       const b2FileUrl = `${auth.downloadUrl}/file/${auth.bucketName}/${cleanKey}`;
       let b2Res = await fetch(b2FileUrl, { headers: { Authorization: auth.authorizationToken } });
@@ -698,6 +850,17 @@ export default async function handler(req, res) {
       const storageKey = fullUrl.searchParams.get('key') || fullUrl.searchParams.get('storageKey');
       const cleanKey = sanitizeStorageKey(storageKey);
       if (!cleanKey) return res.status(400).json({ error: 'Invalid or missing storage key' });
+      // SEC-03: Require admin/student session for non-public B2 storage prefixes
+      if (!isPublicStorageKey(cleanKey)) {
+        const adminSession = requireAdminSession(req, fullUrl);
+        const studentSession = adminSession ? null : extractStudentSession(req);
+        if (!adminSession && !studentSession) {
+          return res.status(401).json({ error: 'Unauthorized: Authentication required to preview this file.' });
+        }
+        if (!adminSession && /^(admin|backups|exports|private|audit|votes|electra-private)\//i.test(cleanKey)) {
+          return res.status(403).json({ error: 'Forbidden: Administrator privileges required to preview this file.' });
+        }
+      }
       let auth = await getB2AuthTokens();
       const b2FileUrl = `${auth.downloadUrl}/file/${auth.bucketName}/${cleanKey}`;
       let b2Res = await fetch(b2FileUrl, { headers: { Authorization: auth.authorizationToken } });
@@ -1106,6 +1269,93 @@ export default async function handler(req, res) {
     }
 
     // =========================================================================
+    // 5D. NDPA 2023 DATA SUBJECT REQUEST (/api/privacy/data-request) (SEC-12)
+    // =========================================================================
+    if (route === '/api/privacy/data-request' && method === 'POST') {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      try {
+        const body = await parseRequestBody(req);
+        const studentSession = extractStudentSession(req, body);
+        if (!studentSession) {
+          return res.status(401).json({ success: false, error: 'Unauthorized: Valid student session required to submit a data-protection request.' });
+        }
+        const allowedTypes = new Set(['access', 'correction', 'deletion', 'export']);
+        const requestType = String(body.requestType || '').trim().toLowerCase();
+        if (!allowedTypes.has(requestType)) {
+          return res.status(400).json({ success: false, error: 'Valid requestType is required (access, correction, deletion, or export).' });
+        }
+        const details = String(body.details || '').trim().slice(0, 2000);
+        const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
+        const rateCheck = await checkDistributedRateLimit({
+          email: `ndpa:${studentSession.regNo || studentSession.sub}`,
+          ip: clientIp,
+          supabaseClient: supabase,
+          windowSeconds: 3600,
+          maxRequests: 3
+        });
+        if (!rateCheck.allowed) {
+          return res.status(429).json({ success: false, error: 'Too many data requests. Please wait before submitting another request.' });
+        }
+        const recipient = process.env.PRIVACY_CONTACT_EMAIL || process.env.CONTACT_NOTIFICATION_EMAIL || 'hello@nacosfuto.com.ng';
+        let persistedId = null;
+        if (supabase) {
+          const { data: savedReq, error: persistErr } = await supabase
+            .from('privacy_data_requests')
+            .insert({
+              student_id: studentSession.sub || null,
+              registration_number: studentSession.regNo || null,
+              request_type: requestType,
+              details: details || null,
+              status: 'pending'
+            })
+            .select('id')
+            .maybeSingle();
+          if (persistErr) {
+            console.error('[NDPA Data Request Persist Error]:', persistErr.message);
+          } else {
+            persistedId = savedReq?.id || null;
+          }
+        }
+
+        const emailResult = await dispatchEmail({
+          to: recipient,
+          subject: `NDPA 2023 Data Request (${requestType.toUpperCase()}) — ${studentSession.regNo || studentSession.sub}`,
+          type: 'contact_enquiry',
+          name: `Student (${studentSession.regNo || studentSession.sub})`,
+          email: recipient,
+          phone: '',
+          message: `Request ID: ${persistedId || 'not-persisted'}\nRequest Type: ${requestType}\nStudent ID: ${studentSession.sub || 'N/A'}\nRegistration Number: ${studentSession.regNo || 'N/A'}\n\nDetails:\n${details || 'No additional details provided.'}`
+        });
+
+        const emailSent = Boolean(emailResult?.success);
+        if (!emailSent && !persistedId) {
+          return res.status(502).json({
+            success: false,
+            error: 'Unable to log or deliver your NDPA 2023 data-protection request right now. Please try again later.'
+          });
+        }
+
+        if (persistedId && supabase) {
+          await supabase
+            .from('privacy_data_requests')
+            .update({ email_dispatched: emailSent, updated_at: new Date().toISOString() })
+            .eq('id', persistedId);
+        }
+
+        return res.status(200).json({
+          success: true,
+          requestId: persistedId,
+          emailDispatched: emailSent,
+          message: 'Your NDPA 2023 data-protection request has been logged for review by the departmental data contact.'
+        });
+      } catch (privacyErr) {
+        console.error('[NDPA Data Request Error]:', privacyErr);
+        const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+        return res.status(500).json({ success: false, error: isProd ? 'Unable to submit data request right now.' : privacyErr.message });
+      }
+    }
+
+    // =========================================================================
     // 6. STUDENT AUTH & IDENTITY VERIFICATION SYSTEM (/api/auth/student/*)
     // =========================================================================
     if (route.startsWith('/api/auth/student/')) {
@@ -1115,11 +1365,22 @@ export default async function handler(req, res) {
       // Authoritative Server-Side Student Login (works behind locked-down RLS)
       if (route === '/api/auth/student/login' && method === 'POST') {
         const body = await parseRequestBody(req);
+        const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || null;
         const result = await handleStudentLogin({
           identifier: body.identifier || body.registrationNumber || body.regNo || body.email,
-          password: body.password
+          password: body.password,
+          ipAddress: clientIp
         });
+        if (result.success && result.sessionToken) {
+          setStudentSessionCookie(res, result.sessionToken);
+        }
         return res.status(result.statusCode || (result.success ? 200 : 401)).json(result);
+      }
+
+      // Student Logout (Clears HttpOnly Session Cookie)
+      if (route === '/api/auth/student/logout' && method === 'POST') {
+        clearStudentSessionCookie(res);
+        return res.status(200).json({ success: true });
       }
 
       // Signup Step 1: Check registration number against official records
@@ -1209,8 +1470,9 @@ export default async function handler(req, res) {
       // Step 1: Accreditation & Identity Verification (Reg Number + First Name + Last Name)
       if (route === '/api/electra/accredit' && method === 'POST') {
         const body = await parseRequestBody(req);
-        const result = await handleElectoralAccreditation(body);
-        return res.status(result.success ? 200 : (result.alreadyVoted ? 409 : 400)).json(result);
+        const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || null;
+        const result = await handleElectoralAccreditation({ ...body, ipAddress: clientIp });
+        return res.status(result.success ? 200 : (result.rateLimited ? 429 : (result.alreadyVoted ? 409 : 400))).json(result);
       }
 
       // Step 2: Temporary Email Verification Code Dispatch
@@ -1280,7 +1542,13 @@ export default async function handler(req, res) {
         }
         const timestamp = Math.round(Date.now() / 1000);
         const paramsToSign = {};
-        if (data.folder) paramsToSign.folder = data.folder;
+        if (data.folder) {
+          const cleanFolder = String(data.folder).replace(/^\/+|\/+$/g, '').trim();
+          if (!cleanFolder || cleanFolder.includes('..') || cleanFolder.includes('\\') || !/^[a-zA-Z0-9/_-]+$/.test(cleanFolder)) {
+            return res.status(400).json({ error: 'Invalid Cloudinary upload folder.' });
+          }
+          paramsToSign.folder = cleanFolder;
+        }
         if (data.public_id) paramsToSign.public_id = data.public_id;
         if (data.tags) paramsToSign.tags = Array.isArray(data.tags) ? data.tags.join(',') : data.tags;
         paramsToSign.timestamp = timestamp;
@@ -1324,7 +1592,12 @@ export default async function handler(req, res) {
         return res.status(500).json({ error: 'Cloudinary server credentials are not configured.' });
       }
       const timestamp = Math.round(Date.now() / 1000);
-      const resourceType = data.resource_type || data.resourceType || 'image';
+      const ALLOWED_RESOURCE_TYPES = new Set(['image', 'video', 'raw']);
+      const rawResourceType = String(data.resource_type || data.resourceType || 'image').toLowerCase().trim();
+      if (!ALLOWED_RESOURCE_TYPES.has(rawResourceType)) {
+        return res.status(400).json({ error: 'Invalid resource_type. Must be image, video, or raw.' });
+      }
+      const resourceType = rawResourceType;
       const sigBase = `public_id=${publicId}&timestamp=${timestamp}${apiSecret}`;
       const signature = crypto.createHash('sha1').update(sigBase).digest('hex');
       const formBody = new URLSearchParams({ public_id: publicId, api_key: apiKey, timestamp: String(timestamp), signature });
@@ -1347,6 +1620,22 @@ export default async function handler(req, res) {
       }
       if (!hasAdminScope(adminSession, ['upskill_admin', 'upskill', 'student_portal', 'portal', 'portal_admin'])) {
         return res.status(403).json({ success: false, error: 'Forbidden: Upskill or Portal Admin privileges required.' });
+      }
+      // SEC-06: Distributed rate limiting on Gemini AI curriculum generation (20 req/hour per admin)
+      const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
+      const aiRateCheck = await checkDistributedRateLimit({
+        email: `ai-curriculum:${adminSession.sub || adminSession.email || 'admin'}`,
+        ip: clientIp,
+        supabaseClient: supabase,
+        windowSeconds: 3600,
+        maxRequests: 20
+      });
+      if (!aiRateCheck.allowed) {
+        return res.status(429).json({
+          success: false,
+          error: aiRateCheck.error || 'Too many AI curriculum generation requests. Please wait before retrying.',
+          retryAfterSeconds: aiRateCheck.retryAfterSeconds
+        });
       }
       const apiKey = process.env.GEMINI_API_KEY || '';
       if (!apiKey) {
@@ -1434,11 +1723,12 @@ export default async function handler(req, res) {
       // 9a. Database-Backed Admin Login
       if (route === '/api/admin/auth/login' && method === 'POST') {
         const body = await parseRequestBody(req);
-        const result = await handleAdminLogin(body);
+        const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || null;
+        const result = await handleAdminLogin({ ...body, ipAddress: clientIp });
         if (result.success && result.token) {
           setAdminSessionCookie(res, result.token);
         }
-        return res.status(result.success ? 200 : 401).json(result);
+        return res.status(result.success ? 200 : (result.statusCode || 401)).json(result);
       }
 
       // 9a-2. Admin Logout (Clears HttpOnly Session Cookie)
@@ -1750,6 +2040,32 @@ export default async function handler(req, res) {
         return res.status(403).json({ success: false, error: 'Forbidden: Protected credential or privilege fields cannot be written via /api/admin/db.' });
       }
 
+      // Wire optimistic concurrency control RPC for id_card_settings JSON stores when expectedVersion is supplied
+      if (table === 'id_card_settings' && (action === 'upsert' || action === 'update') && payload && !Array.isArray(payload)) {
+        const expectedVersion = body.expectedVersion ?? payload.expected_version ?? null;
+        const storeId = payload.id || (Array.isArray(filters) ? filters.find(f => f?.column === 'id')?.value : null);
+        if (expectedVersion !== null && storeId && typeof payload.academic_session === 'string' && typeof supabase.rpc === 'function') {
+          const { data: rpcRes, error: rpcErr } = await supabase.rpc('upsert_store_with_version', {
+            p_id: String(storeId),
+            p_academic_session: payload.academic_session,
+            p_expected_version: Number(expectedVersion)
+          });
+          if (!rpcErr && rpcRes) {
+            if (rpcRes.conflict) {
+              return res.status(409).json({
+                success: false,
+                conflict: true,
+                currentVersion: rpcRes.current_version,
+                error: rpcRes.error || 'Concurrent modification detected. Reload the latest data and retry.'
+              });
+            }
+            if (rpcRes.ok) {
+              return res.status(200).json({ success: true, data: [{ id: storeId, version: rpcRes.version, updated_at: rpcRes.updated_at }], version: rpcRes.version });
+            }
+          }
+        }
+      }
+
       // Enforce zero wildcard select('*') and bounded egress
       const safeLimit = Math.min(Math.max(Number(limit) || 500, 1), 1000);
       const safeOffset = Math.max(Number(offset) || 0, 0);
@@ -1757,7 +2073,7 @@ export default async function handler(req, res) {
 
       let query;
       if (action === 'select') {
-        if (!columns || typeof columns !== 'string' || columns.includes('*') || columns.includes('(') || columns.includes(')') || /password_hash/i.test(columns)) {
+        if (!isSafeColumnList(columns)) {
           return res.status(400).json({ success: false, error: 'Explicit safe column list is required (wildcard *, embedding, and password_hash are forbidden).' });
         }
         query = supabase.from(table).select(columns, selectOpts);
@@ -1769,7 +2085,10 @@ export default async function handler(req, res) {
           return res.status(400).json({ success: false, error: 'Insert payload required.' });
         }
         query = supabase.from(table).insert(payload, options && typeof options === 'object' ? options : undefined);
-        if (columns && typeof columns === 'string' && !columns.includes('*')) {
+        if (columns !== undefined && columns !== null) {
+          if (!isSafeColumnList(columns)) {
+            return res.status(400).json({ success: false, error: 'Explicit safe column list is required (wildcard *, embedding, and password_hash are forbidden).' });
+          }
           query = query.select(columns);
         }
       } else if (action === 'update') {
@@ -1787,7 +2106,10 @@ export default async function handler(req, res) {
           return res.status(400).json({ success: false, error: 'Upsert payload required.' });
         }
         query = supabase.from(table).upsert(payload, options && typeof options === 'object' ? options : undefined);
-        if (columns && typeof columns === 'string' && !columns.includes('*')) {
+        if (columns !== undefined && columns !== null) {
+          if (!isSafeColumnList(columns)) {
+            return res.status(400).json({ success: false, error: 'Explicit safe column list is required (wildcard *, embedding, and password_hash are forbidden).' });
+          }
           query = query.select(columns);
         }
       } else if (action === 'delete') {
@@ -1821,7 +2143,7 @@ export default async function handler(req, res) {
           const args = Array.isArray(step.args) ? step.args : [];
           if (step.op === 'select') {
             const cols = args[0];
-            if (typeof cols === 'string' && (cols.includes('*') || cols.includes('(') || cols.includes(')') || /password_hash/i.test(cols))) {
+            if (cols !== undefined && !isSafeColumnList(cols)) {
               return res.status(400).json({ success: false, error: 'Wildcard *, embedding, and password_hash are forbidden in select().' });
             }
             query = query.select(...args);
@@ -1904,26 +2226,44 @@ export default async function handler(req, res) {
         return res.status(403).json({ success: false, error: `Action '${action}' not permitted on '${table}' for student sessions.` });
       }
 
-      // Block writing protected identity/privilege/credential fields
+      // SEC-02: Block writing protected identity/privilege/credential/official-publication fields.
+      // Students are explicitly permitted to enter and update their own self-service result fields
+      // (`grade`, `score`, `test`, `exam`, `gp`, `gpa`, `cgpa`, `remark`, etc.), strictly scoped to their own session.
       const FORBIDDEN_STUDENT_WRITE_FIELDS = new Set([
         'password_hash', 'password_salt', 'salt', 'role', 'is_super_admin',
-        'is_active', 'status', 'verified', 'is_verified', 'paid', 'amount'
+        'is_active', 'verified', 'is_verified', 'paid', 'amount',
+        'is_published', 'is_official', 'published_at'
       ]);
+      const FORBIDDEN_PROFILE_STATUS = new Set(['status']);
       const sanitizeStudentPayload = (obj) => {
         if (!obj || typeof obj !== 'object') return false;
         const rows = Array.isArray(obj) ? obj : [obj];
         for (const r of rows) {
           if (!r || typeof r !== 'object') continue;
           for (const k of Object.keys(r)) {
-            if (FORBIDDEN_STUDENT_WRITE_FIELDS.has(k.toLowerCase())) return false;
+            const lower = k.toLowerCase();
+            if (FORBIDDEN_STUDENT_WRITE_FIELDS.has(lower)) return false;
+            if (table === 'profiles' && FORBIDDEN_PROFILE_STATUS.has(lower)) return false;
           }
           if (table === 'profiles') {
-            if (r.registration_number && String(r.registration_number).trim().toUpperCase() !== studentRegNo) return false;
+            if (r.registration_number && normalizeRegKey(r.registration_number) !== normalizeRegKey(studentRegNo)) return false;
+            if (r.matric_number && normalizeRegKey(r.matric_number) !== normalizeRegKey(studentRegNo)) return false;
             if (r.id && String(r.id).trim() !== studentId) return false;
           }
           if (table === 'student_results' || table === 'results') {
             if (r.student_id && studentId && String(r.student_id).trim() !== studentId) return false;
-            if (r.registration_number && studentRegNo && String(r.registration_number).trim().toUpperCase() !== studentRegNo) return false;
+            if (r.registration_number && studentRegNo && normalizeRegKey(r.registration_number) !== normalizeRegKey(studentRegNo)) return false;
+            if (r.matric_number && studentRegNo && normalizeRegKey(r.matric_number) !== normalizeRegKey(studentRegNo)) return false;
+            // Force ownership binding and non-official flag unconditionally on inserts/upserts
+            if (action === 'insert' || action === 'upsert') {
+              if (studentId) r.student_id = studentId;
+              if (studentRegNo) {
+                r.registration_number = studentRegNo;
+                r.matric_number = studentRegNo;
+              }
+              r.is_official = false;
+              r.is_published = false;
+            }
           }
         }
         return true;
@@ -1935,7 +2275,7 @@ export default async function handler(req, res) {
       const safeOptions = options && typeof options === 'object' ? options : undefined;
       let query;
       if (action === 'select') {
-        if (!columns || typeof columns !== 'string' || columns.includes('*') || columns.includes('(') || columns.includes(')') || /password_hash/i.test(columns)) {
+        if (!isSafeColumnList(columns)) {
           return res.status(400).json({ success: false, error: 'Explicit safe column list is required.' });
         }
         query = supabase.from(table).select(columns, safeOptions);
@@ -1957,7 +2297,7 @@ export default async function handler(req, res) {
           const args = Array.isArray(step.args) ? step.args : [];
           if (step.op === 'select') {
             const cols = args[0];
-            if (typeof cols === 'string' && (cols.includes('*') || cols.includes('(') || cols.includes(')') || /password_hash/i.test(cols))) {
+            if (cols !== undefined && !isSafeColumnList(cols)) {
               return res.status(400).json({ success: false, error: 'Wildcard *, embedding, and password_hash are forbidden in select().' });
             }
             query = query.select(...args);
@@ -1994,6 +2334,13 @@ export default async function handler(req, res) {
         if (studentRegNo) ownershipClauses.push(`registration_number.ilike.${studentRegNo}`);
         if (ownershipClauses.length > 0) {
           query = query.or(ownershipClauses.join(','));
+        }
+        // SEC-02: Students may never modify or delete official/published academic result rows
+        if (
+          (table === 'student_results' || table === 'results') &&
+          (action === 'update' || action === 'delete')
+        ) {
+          query = query.eq('is_official', false).eq('is_published', false);
         }
       }
 

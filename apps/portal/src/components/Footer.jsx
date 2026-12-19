@@ -116,9 +116,18 @@ const Footer = () => {
 
         </div>
 
-        {/* Copyright */}
-        <div className="border-t border-white/10 mt-12 pt-6 text-center text-xs text-white/80">
+        {/* Copyright & Legal Links (NDPA 2023) */}
+        <div className="border-t border-white/10 mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/80">
           <p>&copy; {new Date().getFullYear()} NACOS FUTO Chapter & Department of Computer Science. All rights reserved.</p>
+          <div className="flex items-center gap-4">
+            <a href={toWeb('/privacy-policy')} className="text-white/80 hover:text-[#4bd043] transition-colors">
+              Privacy Policy
+            </a>
+            <span className="text-white/30" aria-hidden="true">|</span>
+            <a href={toWeb('/terms-of-service')} className="text-white/80 hover:text-[#4bd043] transition-colors">
+              Terms of Service
+            </a>
+          </div>
         </div>
       </div>
     </footer>

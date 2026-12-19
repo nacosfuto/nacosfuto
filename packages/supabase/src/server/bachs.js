@@ -1477,7 +1477,7 @@ export async function getPaymentStatus({ reference, checkoutId, paymentType, reg
                   }
                 };
 
-                const { data: inserted } = await supabase.from('payments').insert(newRow).select().maybeSingle();
+                const { data: inserted } = await supabase.from('payments').insert(newRow).select(PAYMENT_RECORD_FIELDS).maybeSingle();
                 data = inserted || newRow;
               }
 
@@ -1528,8 +1528,9 @@ export async function getPaymentStatus({ reference, checkoutId, paymentType, reg
  * 4. Denies access if attempting to view a past level or if active level is unpaid.
  */
 export async function verifyIdCardAccess({ registrationNumber, studentId, requestedLevel, requestedSession }) {
-  const cleanReg = String(registrationNumber || '').trim().toUpperCase();
-  const cleanStudentId = String(studentId || '').trim();
+  // SEC-05: Strip PostgREST filter delimiters (commas, parens, wildcards) to prevent .or() injection
+  const cleanReg = String(registrationNumber || '').replace(/[^a-zA-Z0-9/._-]/g, '').trim().toUpperCase();
+  const cleanStudentId = String(studentId || '').replace(/[^a-zA-Z0-9_-]/g, '').trim();
 
   if (!cleanReg && !cleanStudentId) {
     return {
@@ -1603,7 +1604,7 @@ export async function verifyIdCardAccess({ registrationNumber, studentId, reques
       // 5a. Check id_card_applications table strictly for current active level
       let appQuery = supabase
         .from('id_card_applications')
-        .select('id, student_id, registration_number, matric_number, level, status, payment_status, payment_reference, created_at, updated_at');
+        .select('id, student_id, registration_number, matric_number, level, academic_session, status, payment_status, payment_reference, created_at, updated_at');
 
       if (idMatchTerms.length > 0) {
         const orClauses = idMatchTerms.flatMap(term => [

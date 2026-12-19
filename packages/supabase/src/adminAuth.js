@@ -1,7 +1,4 @@
 import { supabase } from './client.js';
-import { hashPassword, hashPasswordPBKDF2, verifyPassword } from './auth.js';
-import { maskEmail } from './otpService.js';
-import { sendPasswordResetEmail } from './emailService.js';
 
 const ADMIN_SESSION_STORAGE_KEY = 'nacos_website_admin_session';
 const PORTAL_ADMIN_SESSION_KEY = 'nacos_portal_admin_session';
@@ -311,11 +308,12 @@ export async function verifyLiveAdminSession(targetPlatform = 'website') {
 
   const storageKey = targetPlatform === 'website' ? ADMIN_SESSION_STORAGE_KEY : PORTAL_ADMIN_SESSION_KEY;
 
-  // 1. Try serverless verification endpoint
+  // 1. Verify exclusively via server endpoint (admin_scopes is service_role only under locked-down RLS)
   try {
     const token = session.token;
     const res = await fetch('/api/admin/auth/verify-session', {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {})
@@ -341,50 +339,16 @@ export async function verifyLiveAdminSession(targetPlatform = 'website') {
       }
       return { valid: true, admin: data.admin || session };
     }
+
+    if (res.status === 401 || res.status === 403) {
+      clearAdminStorage();
+      return { valid: false, error: 'Session expired or revoked by administrator.' };
+    }
   } catch (_) {
-    // If running in development without API server, check Supabase directly
+    // Transient network error: preserve existing client session instead of kicking out valid admins
   }
 
-  // 2. Direct Supabase database status and permissions check
-  if (supabase && (session.id || session.email)) {
-    try {
-      const { data: dbAdmin, error } = await supabase
-        .from('admin_scopes')
-        .select('id, email, full_name, role, scope, permissions, assigned_level, is_active')
-        .or(`id.eq.${session.id},email.eq.${session.email}`)
-        .maybeSingle();
-
-      if (error || !dbAdmin || dbAdmin.is_active === false) {
-        clearAdminStorage();
-        return { valid: false, error: 'Account suspended or removed from database.' };
-      }
-
-      const updated = {
-        ...session,
-        id: dbAdmin.id,
-        user_id: dbAdmin.id,
-        email: dbAdmin.email,
-        full_name: dbAdmin.full_name,
-        name: dbAdmin.full_name,
-        role: dbAdmin.role,
-        scope: dbAdmin.scope,
-        assigned_level: dbAdmin.assigned_level || 'all',
-        permissions: dbAdmin.permissions || [],
-        is_super_admin: isSuperAdminScope(dbAdmin)
-      };
-
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(updated));
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('nacos_admin_session_updated', { detail: updated }));
-        }
-      } catch (_) {}
-
-      return { valid: true, admin: updated };
-    } catch (_) {}
-  }
-
-  return { valid: true, admin: session };
+  return { valid: true, admin: session, degraded: true };
 }
 
 // =============================================================================
@@ -402,10 +366,11 @@ export async function loginWebsiteAdmin(email, password) {
 
   const cleanEmail = email.trim().toLowerCase();
 
-  // 1. Try Serverless Production Endpoint
+  // Server-only authentication endpoint (admin_scopes is service_role only under locked-down RLS)
   try {
     const res = await fetch('/api/admin/auth/login', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: cleanEmail, password, targetPlatform: 'website' })
     });
@@ -421,91 +386,9 @@ export async function loginWebsiteAdmin(email, password) {
       return { success: true, admin: data.session, session: data.session };
     }
 
-    if (!res.ok && data.error) {
-      return { error: data.error };
-    }
-  } catch (apiErr) {
-    // Fall back to direct Supabase query if running locally without serverless router
-  }
-
-  // 2. Direct Supabase Database Authentication (Zero Mock Data)
-  if (!supabase) {
-    return { error: 'Database service is currently unreachable. Please verify network configuration.' };
-  }
-
-  try {
-    const { data: dbAdmin, error: dbErr } = await supabase
-      .from('admin_scopes')
-      .select('id, user_id, email, password_hash, full_name, role, scope, permissions, assigned_level, is_active, created_at, updated_at, last_login_at')
-      .ilike('email', cleanEmail)
-      .maybeSingle();
-
-    if (dbErr || !dbAdmin) {
-      return { error: 'Invalid administrative credentials. Access restricted to authorized NACOS administrators.' };
-    }
-
-    if (dbAdmin.is_active === false) {
-      return { error: 'Account Disabled: Your administrative access has been revoked or deactivated. Contact the Super Admin.' };
-    }
-
-    const isAllowedScope = 
-      dbAdmin.scope === 'main_website' || 
-      dbAdmin.scope === 'website' || 
-      dbAdmin.scope === 'cms' || 
-      dbAdmin.scope === 'all' || 
-      dbAdmin.scope === 'super_admin' ||
-      dbAdmin.role === 'super_admin' ||
-      dbAdmin.role === 'superadmin' ||
-      dbAdmin.role === 'website_admin' ||
-      dbAdmin.role === 'cms_admin' ||
-      dbAdmin.role === 'admin';
-
-    if (!isAllowedScope) {
-      return { 
-        error: `Access Denied: Your account holds the '${dbAdmin.scope}' scope and is not authorized to access the Main Website Administration area.` 
-      };
-    }
-
-    if (!dbAdmin.password_hash) {
-      return { error: 'Administrative password has not been established. Please use "Forgot Password" to set up your password.' };
-    }
-
-    const isValidPassword = await verifyPassword(password, dbAdmin.password_hash);
-    if (!isValidPassword) {
-      return { error: 'Invalid password. Please check your credentials.' };
-    }
-
-    // Update last_login_at in database
-    const nowIso = new Date().toISOString();
-    const expiresAt = Date.now() + ONE_HOUR_MS;
-    await supabase.from('admin_scopes').update({ last_login_at: nowIso, updated_at: nowIso }).eq('id', dbAdmin.id);
-
-    const adminSession = {
-      id: dbAdmin.id,
-      user_id: dbAdmin.user_id || dbAdmin.id,
-      email: dbAdmin.email,
-      full_name: dbAdmin.full_name,
-      name: dbAdmin.full_name,
-      scope: dbAdmin.scope,
-      role: dbAdmin.role,
-      assigned_level: dbAdmin.assigned_level || 'all',
-      permissions: dbAdmin.permissions || ['main_website.view'],
-      is_super_admin: isSuperAdminScope(dbAdmin),
-      token: dbAdmin.id,
-      logged_in_at: nowIso,
-      expires_at: expiresAt
-    };
-
-    localStorage.setItem(ADMIN_SESSION_STORAGE_KEY, JSON.stringify(adminSession));
-    await recordAdminAction('login', 'admin_session', adminSession.id, {
-      email: adminSession.email,
-      role: adminSession.role,
-      scope: adminSession.scope
-    });
-
-    return { success: true, admin: adminSession, session: adminSession };
+    return { error: data.error || 'Invalid administrative credentials. Access restricted to authorized NACOS administrators.' };
   } catch (err) {
-    return { error: err.message || 'Authentication error occurred.' };
+    return { error: err?.message || 'Authentication service is currently unreachable.' };
   }
 }
 
@@ -520,15 +403,16 @@ export async function loginPortalAdmin(email, password) {
 
   const cleanEmail = email.trim().toLowerCase();
 
-  // 1. Try Serverless Production Endpoint
+  // Server-only authentication endpoint (admin_scopes is service_role only under locked-down RLS)
   try {
     const fetchOptions = {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: cleanEmail, password, targetPlatform: 'portal' })
     };
     if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-      fetchOptions.signal = AbortSignal.timeout(3500);
+      fetchOptions.signal = AbortSignal.timeout(8000);
     }
     const res = await fetch('/api/admin/auth/login', fetchOptions);
 
@@ -539,90 +423,9 @@ export async function loginPortalAdmin(email, password) {
       return { success: true, session: data.session, admin: data.session };
     }
 
-    // Only return error immediately if the server explicitly rejected credentials (401/403)
-    if (!res.ok && (res.status === 401 || res.status === 403) && data.error) {
-      return { error: data.error };
-    }
-  } catch (apiErr) {
-    // Fall back to direct Supabase query
-  }
-
-  // 2. Direct Supabase Database Authentication
-  if (!supabase) {
-    return { error: 'Database service is currently unreachable.' };
-  }
-
-  try {
-    const { data: dbAdmin, error: dbErr } = await supabase
-      .from('admin_scopes')
-      .select('id, user_id, email, password_hash, full_name, role, scope, permissions, assigned_level, is_active, created_at, updated_at, last_login_at')
-      .ilike('email', cleanEmail)
-      .maybeSingle();
-
-    if (dbErr || !dbAdmin) {
-      return { error: 'Invalid administrative credentials. Access restricted to authorized NACOS administrators.' };
-    }
-
-    if (dbAdmin.is_active === false) {
-      return { error: 'Account Disabled: Your portal administrative access has been revoked.' };
-    }
-
-    const isAllowedScope = 
-      dbAdmin.scope === 'student_portal' || 
-      dbAdmin.scope === 'portal' || 
-      dbAdmin.scope === 'all' || 
-      dbAdmin.scope === 'super_admin' ||
-      dbAdmin.scope === 'electoral_admin' ||
-      dbAdmin.scope === 'electra_admin' ||
-      dbAdmin.role === 'super_admin' ||
-      dbAdmin.role === 'portal_admin' ||
-      dbAdmin.role === 'course_adviser' ||
-      dbAdmin.role === 'hod' ||
-      dbAdmin.role === 'dean' ||
-      dbAdmin.role === 'admin' ||
-      dbAdmin.role === 'electoral_admin';
-
-    if (!isAllowedScope) {
-      return { 
-        error: `Access Denied: Your account holds the '${dbAdmin.scope}' scope and is not authorized to access this administration console.` 
-      };
-    }
-
-    if (!dbAdmin.password_hash) {
-      return { error: 'Administrative password has not been established. Please use "Forgot Password" to set up your password.' };
-    }
-
-    const isValidPassword = await verifyPassword(password, dbAdmin.password_hash);
-    if (!isValidPassword) {
-      return { error: 'Invalid password. Please check your credentials.' };
-    }
-
-    const nowIso = new Date().toISOString();
-    const expiresAt = Date.now() + ONE_HOUR_MS;
-    await supabase.from('admin_scopes').update({ last_login_at: nowIso, updated_at: nowIso }).eq('id', dbAdmin.id);
-
-    const portalAdminSession = {
-      id: dbAdmin.id,
-      user_id: dbAdmin.user_id || dbAdmin.id,
-      email: dbAdmin.email,
-      full_name: dbAdmin.full_name,
-      name: dbAdmin.full_name,
-      scope: dbAdmin.scope,
-      role: dbAdmin.role,
-      assigned_level: dbAdmin.assigned_level || 'all',
-      permissions: dbAdmin.permissions || ['student_portal.view', 'student_portal.students'],
-      is_super_admin: isSuperAdminScope(dbAdmin),
-      token: dbAdmin.id,
-      logged_in_at: nowIso,
-      expires_at: expiresAt
-    };
-
-    localStorage.setItem(PORTAL_ADMIN_SESSION_KEY, JSON.stringify(portalAdminSession));
-    localStorage.setItem('nacos_portal_admin_last_activity', Date.now().toString());
-
-    return { success: true, session: portalAdminSession, admin: portalAdminSession };
+    return { error: data.error || 'Invalid administrative credentials. Access restricted to authorized NACOS administrators.' };
   } catch (err) {
-    return { error: err.message || 'Authentication error occurred.' };
+    return { error: err?.message || 'Authentication service is currently unreachable.' };
   }
 }
 
@@ -704,41 +507,26 @@ export async function superAdminGetAdmins() {
   const token = current?.token || current?.id;
   const requesterEmail = current?.email;
 
-  // 1. Try server endpoint
+  // Server-only endpoint (admin_scopes is service_role only under locked-down RLS)
   try {
     const url = new URL('/api/admin/users', typeof window !== 'undefined' ? window.location.origin : 'http://localhost');
-    if (token) url.searchParams.set('token', token);
     if (requesterEmail) url.searchParams.set('requesterEmail', requesterEmail);
 
     const res = await fetch(url.toString(), {
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {})
       }
     });
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data.admins)) {
-        return { success: true, admins: data.admins };
-      }
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && Array.isArray(data.admins)) {
+      return { success: true, admins: data.admins };
     }
-  } catch (_) {}
-
-  // 2. Direct Supabase Query
-  if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from('admin_scopes')
-        .select('id, user_id, email, full_name, role, scope, permissions, assigned_level, is_active, created_at, updated_at, last_login_at')
-        .order('created_at', { ascending: false });
-
-      if (!error && Array.isArray(data)) {
-        return { success: true, admins: data.map(a => ({ ...a, name: a.full_name })) };
-      }
-    } catch (_) {}
+    return { success: false, admins: [], error: data.error || `Failed to load administrators (${res.status}).` };
+  } catch (err) {
+    return { success: false, admins: [], error: err?.message || 'Unable to reach admin service.' };
   }
-
-  return { success: true, admins: [] };
 }
 
 /**
@@ -793,76 +581,10 @@ export async function superAdminCreateAdmin({ email, fullName, role = 'website_a
     if (res.ok && data.success) {
       return { success: true, admin: data.admin, message: data.message };
     }
-    // Only return error immediately if it's NOT an authorization mismatch that can be verified against Supabase
-    if (!res.ok && data.error && !data.error.includes('Unauthorized')) {
-      return { error: data.error };
-    }
-  } catch (_) {}
-
-  // 2. Direct Database Fallback (Zero Mock Data)
-  if (!supabase) return { error: 'Database service offline.' };
-
-  // Double check ground-truth caller authorization in live Supabase table
-  if (requesterEmail) {
-    const { data: liveSuperAdmin, error: authCheckErr } = await supabase
-      .from('admin_scopes')
-      .select('id, email, scope, role, permissions, is_active')
-      .ilike('email', requesterEmail.trim())
-      .maybeSingle();
-
-    if (authCheckErr || !liveSuperAdmin || liveSuperAdmin.is_active === false || !isSuperAdminScope(liveSuperAdmin)) {
-      return { error: 'Unauthorized: Super Administrator privileges required in database.' };
-    }
+    return { error: data.error || `Failed to create administrator (${res.status}).` };
+  } catch (err) {
+    return { error: err?.message || 'Admin service is currently unreachable.' };
   }
-
-  const adminId = `admin-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
-  const nowIso = new Date().toISOString();
-  const initialHash = await hashPassword(plainPassword);
-
-  const newAdmin = {
-    id: adminId,
-    user_id: null,
-    email: cleanEmail,
-    full_name: cleanName,
-    scope: scope || (role === 'super_admin' ? 'super_admin' : 'main_website'),
-    role: role || 'website_admin',
-    assigned_level: cleanLevel,
-    permissions: Array.isArray(permissions) && permissions.length > 0 ? permissions : ['main_website.view'],
-    is_active: true,
-    password_hash: initialHash,
-    created_at: nowIso,
-    updated_at: nowIso
-  };
-
-  const { error: insErr } = await supabase.from('admin_scopes').insert([newAdmin]);
-  if (insErr) {
-    return { error: insErr.message };
-  }
-
-  // Trigger assignment email
-  try {
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://nacosfuto.com.ng';
-    await fetch('/api/email/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        type: 'admin_assignment',
-        to: cleanEmail,
-        admin: {
-          fullName: cleanName,
-          email: cleanEmail,
-          scope: newAdmin.scope,
-          role: newAdmin.role,
-          assignedLevel: cleanLevel,
-          initialPassword: plainPassword,
-          portalAdminUrl: origin,
-          assignedAt: nowIso
-        }
-      })
-    });
-  } catch (_) {}
-
-  return { success: true, admin: newAdmin, message: `Administrator ${cleanName} created successfully with initial password.` };
 }
 
 export const superAdminInviteAdmin = superAdminCreateAdmin;
@@ -875,10 +597,11 @@ export async function superAdminToggleAdmin(adminIdOrEmail, isActive) {
   const token = current?.token || current?.id;
   const requesterEmail = current?.email;
 
-  // 1. Try serverless endpoint
+  // Server-only endpoint (admin_scopes is service_role only under locked-down RLS)
   try {
     const res = await fetch('/api/admin/users/status', {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {})
@@ -890,26 +613,10 @@ export async function superAdminToggleAdmin(adminIdOrEmail, isActive) {
     if (res.ok && data.success) {
       return { success: true };
     }
-    if (!res.ok && data.error && !data.error.includes('Unauthorized')) {
-      return { error: data.error };
-    }
-  } catch (_) {}
-
-  // 2. Direct Supabase Update
-  if (supabase) {
-    if (!isSuperAdminScope(current)) {
-      return { error: 'Unauthorized: Super Administrator privileges required.' };
-    }
-    const { error } = await supabase
-      .from('admin_scopes')
-      .update({ is_active: Boolean(isActive), updated_at: new Date().toISOString() })
-      .or(`id.eq.${adminIdOrEmail},email.eq.${adminIdOrEmail}`);
-
-    if (error) return { error: error.message };
-    return { success: true };
+    return { error: data.error || `Failed to update administrator status (${res.status}).` };
+  } catch (err) {
+    return { error: err?.message || 'Admin service is currently unreachable.' };
   }
-
-  return { error: 'Database service offline.' };
 }
 
 /**
@@ -925,10 +632,11 @@ export async function superAdminDeleteAdmin(adminId) {
     return { error: 'Security Safeguard: You cannot delete your own account while logged in.' };
   }
 
-  // 1. Try serverless endpoint
+  // Server-only endpoint (admin_scopes is service_role only under locked-down RLS)
   try {
     const res = await fetch('/api/admin/users/delete', {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {})
@@ -940,26 +648,10 @@ export async function superAdminDeleteAdmin(adminId) {
     if (res.ok && data.success) {
       return { success: true, message: data.message };
     }
-    if (!res.ok && data.error && !data.error.includes('Unauthorized')) {
-      return { error: data.error };
-    }
-  } catch (_) {}
-
-  // 2. Direct Supabase Deletion
-  if (supabase) {
-    if (!isSuperAdminScope(current)) {
-      return { error: 'Unauthorized: Super Administrator privileges required.' };
-    }
-    const { error } = await supabase
-      .from('admin_scopes')
-      .delete()
-      .eq('id', adminId);
-
-    if (error) return { error: error.message };
-    return { success: true };
+    return { error: data.error || `Failed to delete administrator (${res.status}).` };
+  } catch (err) {
+    return { error: err?.message || 'Admin service is currently unreachable.' };
   }
-
-  return { error: 'Database service offline.' };
 }
 
 /**
@@ -1006,105 +698,27 @@ export async function requestAdminPasswordReset(adminEmail) {
 
   const cleanEmail = adminEmail.trim().toLowerCase();
 
-  // 1. Try serverless endpoint first
+  // Server-only endpoint (admin_scopes is service_role only under locked-down RLS)
   try {
     const res = await fetch('/api/admin/auth/forgot-password', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: cleanEmail })
     });
 
     const data = await res.json().catch(() => ({}));
-    if (data.success) {
+    if (res.ok && data.success) {
       return { success: true, maskedEmail: data.maskedEmail, expiresAt: data.expiresAt };
     }
-    if (data.error) {
-      return { success: false, error: data.error, retryAfterSeconds: data.retryAfterSeconds };
-    }
-  } catch (_) {}
-
-  // 2. Direct Supabase Fallback
-  if (!supabase) {
-    return { success: false, error: 'Database offline.' };
+    return {
+      success: false,
+      error: data.error || `Unable to request password reset (${res.status}).`,
+      retryAfterSeconds: data.retryAfterSeconds
+    };
+  } catch (err) {
+    return { success: false, error: err?.message || 'Authentication service is currently unreachable.' };
   }
-
-  const { data: adminRecord } = await supabase
-    .from('admin_scopes')
-    .select('id, email, full_name, role, scope, is_active')
-    .ilike('email', cleanEmail)
-    .maybeSingle();
-
-  if (!adminRecord) {
-    return { success: false, error: 'No administrator account was found with that email address. Contact the Super Admin.' };
-  }
-
-  if (adminRecord.is_active === false) {
-    return { success: false, error: 'This administrator account is currently suspended. Contact the Super Admin.' };
-  }
-
-  const maskedEmail = maskEmail(cleanEmail);
-  const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-  const adminReg = getAdminOtpRegNumber(adminRecord.id);
-  const legacyReg = `ADMIN-${adminRecord.id}`.slice(0, 30);
-
-  // Invalidate older expired challenges (> 15 minutes) for this administrator
-  // Retaining recent unverified challenges within the 15-minute window prevents race conditions from email delivery delays
-  try {
-    const expiredCutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-    await supabase
-      .from('otp_verifications')
-      .update({ is_used: true })
-      .or(`destination_full.ilike.${cleanEmail},registration_number.ilike.${adminReg},registration_number.ilike.${legacyReg},registration_number.ilike.${cleanEmail}`)
-      .lt('created_at', expiredCutoff);
-  } catch (_) {}
-
-  // Compute and persist OTP hash so it can be verified in database
-  let otpHash = otpCode;
-  if (typeof crypto !== 'undefined' && crypto.subtle) {
-    try {
-      const enc = new TextEncoder();
-      const buf = await crypto.subtle.digest('SHA-256', enc.encode(otpCode + 'nacos_otp_salt_2026'));
-      otpHash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('').toLowerCase();
-    } catch (_) {}
-  }
-
-  await supabase.from('otp_verifications').insert([{
-    registration_number: adminReg,
-    channel: 'email',
-    destination: maskedEmail,
-    destination_full: cleanEmail,
-    otp_hash: otpHash,
-    expires_at: expiresAt,
-    attempts: 0,
-    max_attempts: 15,
-    is_used: false,
-    created_at: new Date().toISOString()
-  }]);
-
-  // Dispatch dedicated administrative authorization code email
-  try {
-    await fetch('/api/email/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        type: 'admin_password_reset',
-        to: cleanEmail,
-        code: otpCode,
-        adminName: adminRecord.full_name || 'Administrator',
-        roleTitle: adminRecord.role || 'Admin Officer',
-        scope: adminRecord.scope || 'student_portal',
-        expiryMinutes: 15
-      })
-    });
-  } catch (_) {}
-
-  return {
-    success: true,
-    email: cleanEmail,
-    maskedEmail,
-    expiresAt
-  };
 }
 
 export async function confirmAdminPasswordReset(adminEmail, otpCode, newPassword) {
@@ -1123,12 +737,11 @@ export async function confirmAdminPasswordReset(adminEmail, otpCode, newPassword
     return { success: false, error: 'Please enter a valid 6-digit verification code.' };
   }
 
-  let serverlessError = null;
-
-  // 1. Try serverless endpoint first
+  // Server-only endpoint (admin_scopes & otp_verifications are service_role only under locked-down RLS)
   try {
     const res = await fetch('/api/admin/auth/reset-password', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: cleanEmail, otp: cleanOtp, newPassword })
     });
@@ -1137,142 +750,10 @@ export async function confirmAdminPasswordReset(adminEmail, otpCode, newPassword
     if (res.ok && data.success) {
       return { success: true, message: data.message || 'Password reset successfully.' };
     }
-    if (data && data.error) {
-      // Return authoritative error from serverless handler directly without falling through to duplicate fallback
-      return { success: false, error: data.error };
-    }
-    if (!res.ok && res.status !== 404 && res.status !== 502 && res.status !== 503) {
-      return { success: false, error: data.error || `Server responded with status ${res.status}` };
-    }
+    return { success: false, error: data?.error || `Server responded with status ${res.status}` };
   } catch (err) {
-    serverlessError = err.message;
+    return { success: false, error: err?.message || 'Authentication service is currently unreachable.' };
   }
-
-  // 2. Direct Supabase Fallback (Execute ONLY if serverless endpoint is offline or unreachable)
-  if (!supabase) return { success: false, error: serverlessError || 'Database offline.' };
-
-  const { data: adminRecord } = await supabase
-    .from('admin_scopes')
-    .select('id, email, full_name, role, is_active')
-    .ilike('email', cleanEmail)
-    .maybeSingle();
-
-  if (!adminRecord) {
-    return { success: false, error: 'No administrator account found with that email address.' };
-  }
-
-  if (adminRecord.is_active === false) {
-    return { success: false, error: 'This administrator account is currently suspended. Contact the Super Admin.' };
-  }
-
-  // Calculate browser client candidate hashes
-  let candidateSalted = cleanOtp;
-  let candidateUnsalted = cleanOtp;
-  if (typeof crypto !== 'undefined' && crypto.subtle) {
-    try {
-      const enc = new TextEncoder();
-      const bufSalted = await crypto.subtle.digest('SHA-256', enc.encode(cleanOtp + 'nacos_otp_salt_2026'));
-      candidateSalted = Array.from(new Uint8Array(bufSalted)).map(b => b.toString(16).padStart(2, '0')).join('').toLowerCase();
-      const bufUnsalted = await crypto.subtle.digest('SHA-256', enc.encode(cleanOtp));
-      candidateUnsalted = Array.from(new Uint8Array(bufUnsalted)).map(b => b.toString(16).padStart(2, '0')).join('').toLowerCase();
-    } catch (_) {}
-  }
-
-  const adminReg = getAdminOtpRegNumber(adminRecord.id);
-  const legacyReg = `ADMIN-${adminRecord.id}`.slice(0, 30);
-
-  const { data: challenges, error: fetchErr } = await supabase
-    .from('otp_verifications')
-    .select('id, registration_number, destination_full, otp_hash, is_used, verified_at, expires_at, created_at, attempts, max_attempts')
-    .or(`destination_full.ilike.${cleanEmail},registration_number.ilike.${adminReg},registration_number.ilike.${legacyReg},registration_number.ilike.${cleanEmail}`)
-    .order('created_at', { ascending: false })
-    .limit(50);
-
-  if (fetchErr) {
-    console.error('[Admin Reset Fallback Query Error]:', fetchErr);
-  }
-
-  const challengeList = challenges || [];
-  const nowMs = Date.now();
-  const nowIso = new Date().toISOString();
-
-  // Helper matcher comparing hashes trimmed and case-insensitively
-  const isMatch = (c) => {
-    const storedHash = (c.otp_hash || '').trim().toLowerCase();
-    return storedHash === candidateSalted || storedHash === cleanOtp || storedHash === candidateUnsalted;
-  };
-
-  const isRecentChallenge = (c) => {
-    if (!c) return false;
-    const expiryMs = c.expires_at ? new Date(c.expires_at).getTime() : 0;
-    const createdMs = c.created_at ? new Date(c.created_at).getTime() : 0;
-    if (expiryMs > 0 && nowMs > expiryMs + 15 * 60 * 1000) return false;
-    if (createdMs > 0 && nowMs - createdMs > 60 * 60 * 1000) return false;
-    return true;
-  };
-
-  const matched = challengeList.find(isMatch);
-
-  if (!matched) {
-    const activeChallenge = challengeList.find(c => !c.verified_at && !c.is_used && isRecentChallenge(c));
-    if (activeChallenge) {
-      const newAttempts = (activeChallenge.attempts || 0) + 1;
-      const maxAtt = activeChallenge.max_attempts || 15;
-      await supabase
-        .from('otp_verifications')
-        .update({
-          attempts: newAttempts,
-          is_used: newAttempts >= maxAtt
-        })
-        .eq('id', activeChallenge.id);
-
-      const remaining = Math.max(0, maxAtt - newAttempts);
-      if (remaining > 0) {
-        return { success: false, error: `Invalid verification code. ${remaining} attempt(s) remaining.` };
-      } else {
-        return { success: false, error: 'Too many incorrect attempts on this code. Please request a new verification code.' };
-      }
-    }
-    return { success: false, error: 'Invalid or expired verification code. Please check your email or request a new code.' };
-  }
-
-  if (matched.verified_at) {
-    return { success: false, error: 'This verification code has already been used to reset your password. Please request a new code.' };
-  }
-
-  if ((matched.attempts || 0) >= (matched.max_attempts || 15)) {
-    return { success: false, error: 'Too many incorrect attempts on this code. Please request a new verification code.' };
-  }
-
-  const expiryTime = matched.expires_at ? new Date(matched.expires_at).getTime() : 0;
-  if (expiryTime > 0 && Date.now() > expiryTime + 10 * 60 * 1000) {
-    return { success: false, error: 'This verification code has expired. Please request a new code.' };
-  }
-
-  await supabase
-    .from('otp_verifications')
-    .update({ is_used: true, verified_at: nowIso })
-    .eq('id', matched.id);
-
-  try {
-    await supabase
-      .from('otp_verifications')
-      .update({ is_used: true })
-      .or(`destination_full.ilike.${cleanEmail},registration_number.ilike.${adminReg},registration_number.ilike.${legacyReg},registration_number.ilike.${cleanEmail}`)
-      .is('verified_at', null);
-  } catch (_) {}
-
-  const newHash = await hashPasswordPBKDF2(newPassword);
-  const { error: updateErr } = await supabase
-    .from('admin_scopes')
-    .update({ password_hash: newHash, updated_at: nowIso })
-    .eq('id', adminRecord.id);
-
-  if (updateErr) {
-    return { success: false, error: `Failed to update password: ${updateErr.message}` };
-  }
-
-  return { success: true, message: 'Your administrator password has been updated successfully. You can now log in.' };
 }
 
 /**
@@ -1285,10 +766,11 @@ export async function requestAdminAccessOtp(adminEmail, targetPlatform = 'websit
 
   const cleanEmail = adminEmail.trim().toLowerCase();
 
-  // 1. Try serverless endpoint first
+  // Server-only endpoint (admin_scopes & otp_verifications are service_role only under locked-down RLS)
   try {
     const res = await fetch('/api/admin/auth/request-otp', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: cleanEmail, targetPlatform })
     });
@@ -1297,72 +779,14 @@ export async function requestAdminAccessOtp(adminEmail, targetPlatform = 'websit
     if (res.ok && data.success) {
       return { success: true, maskedEmail: data.maskedEmail, expiresAt: data.expiresAt };
     }
-    if (data.error) {
-      return { success: false, error: data.error, retryAfterSeconds: data.retryAfterSeconds };
-    }
-  } catch (_) {}
-
-  // 2. Direct Supabase Fallback
-  if (!supabase) return { success: false, error: 'Database service offline.' };
-
-  const { data: adminRecord } = await supabase
-    .from('admin_scopes')
-    .select('id, email, full_name, role, scope, is_active')
-    .ilike('email', cleanEmail)
-    .maybeSingle();
-
-  if (!adminRecord) {
-    return { success: false, error: 'No administrator account found with that email address. Contact the Super Administrator.' };
+    return {
+      success: false,
+      error: data.error || `Unable to send access code (${res.status}).`,
+      retryAfterSeconds: data.retryAfterSeconds
+    };
+  } catch (err) {
+    return { success: false, error: err?.message || 'Authentication service is currently unreachable.' };
   }
-
-  if (adminRecord.is_active === false) {
-    return { success: false, error: 'Account Suspended: Your administrative privileges have been revoked.' };
-  }
-
-  const masked = maskEmail(cleanEmail);
-  const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-  const adminReg = getAdminOtpRegNumber(adminRecord.id);
-
-  let otpHash = otpCode;
-  if (typeof crypto !== 'undefined' && crypto.subtle) {
-    try {
-      const enc = new TextEncoder();
-      const buf = await crypto.subtle.digest('SHA-256', enc.encode(otpCode + 'nacos_otp_salt_2026'));
-      otpHash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('').toLowerCase();
-    } catch (_) {}
-  }
-
-  await supabase.from('otp_verifications').insert([{
-    registration_number: adminReg,
-    channel: 'email',
-    destination: masked,
-    destination_full: cleanEmail,
-    otp_hash: otpHash,
-    expires_at: expiresAt,
-    attempts: 0,
-    max_attempts: 15,
-    is_used: false,
-    created_at: new Date().toISOString()
-  }]);
-
-  try {
-    await fetch('/api/email/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        type: 'admin_otp',
-        to: cleanEmail,
-        code: otpCode,
-        adminName: adminRecord.full_name || 'Administrator',
-        roleTitle: adminRecord.role || 'Admin Officer',
-        scope: adminRecord.scope || 'main_website',
-        expiryMinutes: 15
-      })
-    });
-  } catch (_) {}
-
-  return { success: true, maskedEmail: masked, expiresAt };
 }
 
 /**
@@ -1380,10 +804,11 @@ export async function verifyAdminAccessOtp(adminEmail, otpCode, targetPlatform =
     return { success: false, error: 'Please enter a valid 6-digit verification code.' };
   }
 
-  // 1. Try serverless endpoint first
+  // Server-only endpoint (admin_scopes & otp_verifications are service_role only under locked-down RLS)
   try {
     const res = await fetch('/api/admin/auth/verify-otp', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: cleanEmail, otp: cleanOtp, targetPlatform })
     });
@@ -1399,119 +824,10 @@ export async function verifyAdminAccessOtp(adminEmail, otpCode, targetPlatform =
       });
       return { success: true, session: data.session, admin: data.session };
     }
-    if (data && data.error) {
-      return { success: false, error: data.error };
-    }
-  } catch (_) {}
-
-  // 2. Direct Supabase Fallback
-  if (!supabase) return { success: false, error: 'Database service offline.' };
-
-  const { data: adminRecord } = await supabase
-    .from('admin_scopes')
-    .select('id, email, full_name, role, scope, permissions, assigned_level, is_active')
-    .ilike('email', cleanEmail)
-    .maybeSingle();
-
-  if (!adminRecord) {
-    return { success: false, error: 'No administrator account found with that email address.' };
+    return { success: false, error: data?.error || `Invalid or expired verification code (${res.status}).` };
+  } catch (err) {
+    return { success: false, error: err?.message || 'Authentication service is currently unreachable.' };
   }
-
-  if (adminRecord.is_active === false) {
-    return { success: false, error: 'Account Suspended: Your administrative privileges have been revoked.' };
-  }
-
-  let candidateSalted = cleanOtp;
-  let candidateUnsalted = cleanOtp;
-  if (typeof crypto !== 'undefined' && crypto.subtle) {
-    try {
-      const enc = new TextEncoder();
-      const bufSalted = await crypto.subtle.digest('SHA-256', enc.encode(cleanOtp + 'nacos_otp_salt_2026'));
-      candidateSalted = Array.from(new Uint8Array(bufSalted)).map(b => b.toString(16).padStart(2, '0')).join('').toLowerCase();
-      const bufUnsalted = await crypto.subtle.digest('SHA-256', enc.encode(cleanOtp));
-      candidateUnsalted = Array.from(new Uint8Array(bufUnsalted)).map(b => b.toString(16).padStart(2, '0')).join('').toLowerCase();
-    } catch (_) {}
-  }
-
-  const adminReg = getAdminOtpRegNumber(adminRecord.id);
-  const legacyReg = `ADMIN-${adminRecord.id}`.slice(0, 30);
-
-  const { data: challenges } = await supabase
-    .from('otp_verifications')
-    .select('id, registration_number, destination_full, otp_hash, is_used, verified_at, expires_at, created_at, attempts, max_attempts')
-    .or(`destination_full.ilike.${cleanEmail},registration_number.ilike.${adminReg},registration_number.ilike.${legacyReg},registration_number.ilike.${cleanEmail}`)
-    .order('created_at', { ascending: false })
-    .limit(50);
-
-  const challengeList = challenges || [];
-  const isMatch = (c) => {
-    const stored = (c.otp_hash || '').trim().toLowerCase();
-    return stored === candidateSalted || stored === cleanOtp || stored === candidateUnsalted;
-  };
-
-  const isRecentChallenge = (c) => {
-    if (!c) return false;
-    const expiryMs = c.expires_at ? new Date(c.expires_at).getTime() : 0;
-    const createdMs = c.created_at ? new Date(c.created_at).getTime() : 0;
-    const nowMs = Date.now();
-    if (expiryMs > 0 && nowMs > expiryMs + 15 * 60 * 1000) return false;
-    if (createdMs > 0 && nowMs - createdMs > 60 * 60 * 1000) return false;
-    return true;
-  };
-
-  const matched = challengeList.find(isMatch);
-  if (!matched) {
-    const activeChallenge = challengeList.find(c => !c.verified_at && !c.is_used && isRecentChallenge(c));
-    if (activeChallenge) {
-      const newAttempts = (activeChallenge.attempts || 0) + 1;
-      const maxAtt = activeChallenge.max_attempts || 15;
-      await supabase.from('otp_verifications').update({ attempts: newAttempts, is_used: newAttempts >= maxAtt }).eq('id', activeChallenge.id);
-      const remaining = Math.max(0, maxAtt - newAttempts);
-      return { success: false, error: remaining > 0 ? `Invalid verification code. ${remaining} attempt(s) remaining.` : 'Too many incorrect attempts on this code. Please request a new verification code.' };
-    }
-    return { success: false, error: 'Invalid or expired verification code. Please check your email or request a new code.' };
-  }
-
-  if (matched.verified_at) {
-    return { success: false, error: 'This verification code has already been used. Please request a new code.' };
-  }
-  if ((matched.attempts || 0) >= (matched.max_attempts || 15)) {
-    return { success: false, error: 'Too many incorrect attempts on this code. Please request a new verification code.' };
-  }
-  const expiryTime = matched.expires_at ? new Date(matched.expires_at).getTime() : 0;
-  if (expiryTime > 0 && Date.now() > expiryTime + 10 * 60 * 1000) {
-    return { success: false, error: 'This verification code has expired. Please request a new code.' };
-  }
-
-  const nowIso = new Date().toISOString();
-  await supabase.from('otp_verifications').update({ is_used: true, verified_at: nowIso }).eq('id', matched.id);
-  await supabase.from('admin_scopes').update({ last_login_at: nowIso, updated_at: nowIso }).eq('id', adminRecord.id);
-
-  const sessionData = {
-    token: adminRecord.id,
-    user_id: adminRecord.id,
-    id: adminRecord.id,
-    email: adminRecord.email,
-    full_name: adminRecord.full_name,
-    name: adminRecord.full_name,
-    scope: adminRecord.scope,
-    role: adminRecord.role,
-    assigned_level: adminRecord.assigned_level || 'all',
-    permissions: adminRecord.permissions || [],
-    is_super_admin: isSuperAdminScope(adminRecord),
-    logged_in_at: nowIso,
-    expires_at: Date.now() + ONE_HOUR_MS
-  };
-
-  const storageKey = targetPlatform === 'website' ? ADMIN_SESSION_STORAGE_KEY : PORTAL_ADMIN_SESSION_KEY;
-  localStorage.setItem(storageKey, JSON.stringify(sessionData));
-  await recordAdminAction('otp_login', 'admin_session', adminRecord.id, {
-    email: adminRecord.email,
-    scope: adminRecord.scope,
-    role: adminRecord.role
-  });
-
-  return { success: true, session: sessionData, admin: sessionData };
 }
 
 /**
@@ -1549,10 +865,11 @@ export async function superAdminUpdateAdminPermissions(arg1, arg2 = {}) {
   const current = getWebsiteAdminSession() || getPortalAdminSession();
   const token = current?.token || current?.id;
 
-  // 1. Try serverless endpoint first
+  // Server-only endpoint (admin_scopes is service_role only under locked-down RLS)
   try {
     const res = await fetch('/api/admin/users/permissions', {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {})
@@ -1572,26 +889,8 @@ export async function superAdminUpdateAdminPermissions(arg1, arg2 = {}) {
     if (res.ok && data.success) {
       return { success: true, message: data.message || 'Permissions updated successfully.' };
     }
-    if (data.error) {
-      return { success: false, error: data.error };
-    }
-  } catch (_) {}
-
-  // 2. Direct Supabase Fallback
-  if (!supabase) return { success: false, error: 'Database service offline.' };
-
-  const updateData = {
-    permissions: Array.isArray(permissions) ? permissions : [],
-    updated_at: new Date().toISOString()
-  };
-  if (role) updateData.role = role;
-  if (scope) updateData.scope = scope;
-  if (assignedLevel) updateData.assigned_level = assignedLevel;
-
-  const { error } = await supabase.from('admin_scopes').update(updateData).eq('id', adminId);
-  if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: data.error || `Failed to update administrator permissions (${res.status}).` };
+  } catch (err) {
+    return { success: false, error: err?.message || 'Unable to reach admin service.' };
   }
-
-  return { success: true, message: 'Administrator permissions updated successfully.' };
 }
