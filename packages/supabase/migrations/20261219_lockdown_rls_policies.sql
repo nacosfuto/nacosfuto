@@ -96,7 +96,7 @@ BEGIN
         -- All other keys (roster, electra, upskill enrollments/applications, notifications, etc.)
         -- are strictly restricted to service_role.
         EXECUTE format(
-          'CREATE POLICY %I ON public.%I FOR SELECT TO anon, authenticated USING (id IN (''default'', ''global'', ''store_homepage_content'', ''store_homepage_cms'', ''store_hero_slides'', ''store_events'', ''store_yellow_pages'', ''store_campus_clubs'', ''store_administration'', ''store_course_folders'', ''store_nacos_executives'', ''store_executives'', ''store_executives_settings'', ''store_gallery'', ''store_news'', ''store_notices'', ''store_spiritual_life'', ''store_alumni''));',
+          'CREATE POLICY %I ON public.%I FOR SELECT TO anon, authenticated USING (id IN (''default'', ''global'', ''store_academic_session_config'', ''store_homepage_content'', ''store_homepage_cms'', ''store_hero_slides'', ''store_events'', ''store_yellow_pages'', ''store_campus_clubs'', ''store_administration'', ''store_course_folders'', ''store_nacos_executives'', ''store_executives'', ''store_executives_settings'', ''store_gallery'', ''store_news'', ''store_notices'', ''store_portal_notices'', ''store_spiritual_life'', ''store_alumni'', ''store_election_settings'', ''store_electra_all_elections'', ''store_electra_contestants'', ''store_electra_election'', ''store_electra_news'', ''store_electra_posts'', ''store_upskill_courses'', ''store_upskill_topics'', ''store_upskill_workshops'', ''store_upskill_approved_creators'', ''store_upskill_verified_creators''));',
           tbl || '_public_read', tbl
         );
       ELSE

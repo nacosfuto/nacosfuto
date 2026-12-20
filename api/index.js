@@ -1725,8 +1725,8 @@ export default async function handler(req, res) {
         const body = await parseRequestBody(req);
         const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || null;
         const result = await handleAdminLogin({ ...body, ipAddress: clientIp });
-        if (result.success && result.token) {
-          setAdminSessionCookie(res, result.token);
+        if (result.success && (result.token || result.session?.token)) {
+          setAdminSessionCookie(res, result.token || result.session.token);
         }
         return res.status(result.success ? 200 : (result.statusCode || 401)).json(result);
       }
@@ -1772,8 +1772,8 @@ export default async function handler(req, res) {
       if (route === '/api/admin/auth/verify-otp' && method === 'POST') {
         const body = await parseRequestBody(req);
         const result = await handleAdminVerifyAccessOtp(body);
-        if (result.success && result.token) {
-          setAdminSessionCookie(res, result.token);
+        if (result.success && (result.token || result.session?.token)) {
+          setAdminSessionCookie(res, result.token || result.session.token);
         }
         return res.status(result.success ? 200 : 400).json(result);
       }
@@ -2198,10 +2198,7 @@ export default async function handler(req, res) {
     if (route === '/api/student/db' && method === 'POST') {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       const body = await parseRequestBody(req);
-      const authHeader = req.headers?.authorization || '';
-      const bearer = authHeader.replace(/^Bearer\s+/i, '').trim();
-      const studentToken = bearer || req.headers?.['x-student-session'] || '';
-      const session = verifyAuthToken(studentToken);
+      const session = extractStudentSession(req, body);
       if (!session || session.type !== 'STUDENT_SESSION' || (!session.sub && !session.regNo)) {
         return res.status(401).json({ success: false, error: 'Unauthorized: Valid student session required.' });
       }

@@ -46,6 +46,7 @@ test('SEC-02: /api/student/db protects official and published student results fr
     api.indexOf("if (route === '/api/student/db'"),
     api.indexOf("if (route.startsWith('/api/admin/payment-notifications'))")
   );
+  assert.match(studentDbBlock, /extractStudentSession\(req,\s*body\)/);
   assert.match(studentDbBlock, /r\.is_official\s*=\s*false;/);
   assert.match(studentDbBlock, /r\.is_published\s*=\s*false;/);
   assert.match(studentDbBlock, /\.eq\('is_official',\s*false\)\.eq\('is_published',\s*false\)/);
