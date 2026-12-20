@@ -118,6 +118,15 @@ test('TASK-08: apps/electra lazily loads secondary routes via React.lazy and Sus
   assert.doesNotMatch(electraApp, /console\.log\(/);
 });
 
+test('adminDbClient proxy routes active admin and student sessions via HttpOnly cookie proxies', () => {
+  const src = read('packages/supabase/src/adminDbClient.js');
+  assert.match(src, /function hasActiveAdminSessionInBrowser\(\)/);
+  assert.match(src, /function hasActiveStudentSessionInBrowser\(\)/);
+  assert.match(src, /if \(hasAdminSession\)/);
+  assert.match(src, /if \(hasStudentSession && STUDENT_PROXIED_TABLES\.has\(table\)\)/);
+  assert.match(src, /credentials:\s*'include'/);
+});
+
 test('Cross-app contract: all 8 apps are harmonized on React 19, Router 7, Tailwind 4, Vite 6 with ErrorBoundary', () => {
   const apps = [
     'website',

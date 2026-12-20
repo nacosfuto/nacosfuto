@@ -50,15 +50,50 @@ const STUDENT_PROXIED_TABLES = new Set([
   'dues_payments'
 ]);
 
-function getActiveAdminTokenFromBrowser() {
-  // SEC-08: Admin sessions are authenticated via HttpOnly; SameSite=Strict cookies
-  // sent automatically with credentials: 'include'. Never read bearer tokens from localStorage.
-  return '';
+const ADMIN_SESSION_KEYS = [
+  'nacos_website_admin_session',
+  'nacos_portal_admin_session',
+  'nacos_electra_admin_session',
+  'nacos_upskill_admin_session'
+];
+
+const STUDENT_SESSION_KEYS = [
+  'nacos_user',
+  'nacos_student_session_token'
+];
+
+function hasActiveAdminSessionInBrowser() {
+  // Sessions authenticate via HttpOnly; SameSite=Strict cookie sent with credentials: 'include'.
+  // Presence of a non-expired metadata entry in localStorage signals that queries should route via /api/admin/db.
+  if (typeof window === 'undefined' || !window.localStorage) return false;
+  for (const key of ADMIN_SESSION_KEYS) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw);
+      if (parsed && (!parsed.expires_at || Date.now() < parsed.expires_at)) {
+        return true;
+      }
+    } catch { /* ignore invalid session JSON */ }
+  }
+  return false;
 }
 
-function getActiveStudentTokenFromBrowser() {
-  // SEC-08: Student sessions are authenticated via HttpOnly; SameSite=Strict cookies
-  // sent automatically with credentials: 'include'. Never read bearer tokens from localStorage.
+function hasActiveStudentSessionInBrowser() {
+  // Sessions authenticate via HttpOnly; SameSite=Strict cookie sent with credentials: 'include'.
+  if (typeof window === 'undefined' || !window.localStorage) return false;
+  for (const key of STUDENT_SESSION_KEYS) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (raw && raw !== 'null' && raw !== '{}') {
+        return true;
+      }
+    } catch { /* ignore storage errors */ }
+  }
+  return false;
+}
+
+function getActiveAdminTokenFromBrowser() {
   return '';
 }
 
@@ -181,9 +216,9 @@ export function createSupabaseAdminWriteProxy(rawClient) {
       if (prop === 'from') {
         return (table) => {
           const baseQuery = target.from(table);
-          const adminToken = getActiveAdminTokenFromBrowser();
+          const hasAdminSession = hasActiveAdminSessionInBrowser();
 
-          if (adminToken) {
+          if (hasAdminSession) {
             return new Proxy(baseQuery, {
               get(qTarget, qProp) {
                 if (qProp === 'insert' || qProp === 'update' || qProp === 'upsert' || qProp === 'delete') {
@@ -191,7 +226,7 @@ export function createSupabaseAdminWriteProxy(rawClient) {
                     if (qProp === 'delete') {
                       return createProxiedQueryBuilder({
                         endpoint: '/api/admin/db',
-                        token: adminToken,
+                        token: '',
                         table,
                         action: 'delete',
                         options: payloadOrOptions
@@ -199,7 +234,7 @@ export function createSupabaseAdminWriteProxy(rawClient) {
                     }
                     return createProxiedQueryBuilder({
                       endpoint: '/api/admin/db',
-                      token: adminToken,
+                      token: '',
                       table,
                       action: qProp,
                       payload: payloadOrOptions,
@@ -212,7 +247,7 @@ export function createSupabaseAdminWriteProxy(rawClient) {
                     if (typeof columns === 'string' && !columns.includes('*') && !columns.includes('(') && !/password_hash/i.test(columns)) {
                       return createProxiedQueryBuilder({
                         endpoint: '/api/admin/db',
-                        token: adminToken,
+                        token: '',
                         table,
                         action: 'select',
                         columns,
@@ -228,8 +263,8 @@ export function createSupabaseAdminWriteProxy(rawClient) {
             });
           }
 
-          const studentToken = getActiveStudentTokenFromBrowser();
-          if (studentToken && STUDENT_PROXIED_TABLES.has(table)) {
+          const hasStudentSession = hasActiveStudentSessionInBrowser();
+          if (hasStudentSession && STUDENT_PROXIED_TABLES.has(table)) {
             return new Proxy(baseQuery, {
               get(qTarget, qProp) {
                 if (qProp === 'select') {
@@ -237,7 +272,7 @@ export function createSupabaseAdminWriteProxy(rawClient) {
                     if (typeof columns === 'string' && !columns.includes('*') && !columns.includes('(') && !/password_hash/i.test(columns)) {
                       return createProxiedQueryBuilder({
                         endpoint: '/api/student/db',
-                        token: studentToken,
+                        token: '',
                         table,
                         action: 'select',
                         columns,
@@ -255,7 +290,7 @@ export function createSupabaseAdminWriteProxy(rawClient) {
                     if (qProp === 'delete') {
                       return createProxiedQueryBuilder({
                         endpoint: '/api/student/db',
-                        token: studentToken,
+                        token: '',
                         table,
                         action: 'delete',
                         options: payloadOrOptions
@@ -263,7 +298,7 @@ export function createSupabaseAdminWriteProxy(rawClient) {
                     }
                     return createProxiedQueryBuilder({
                       endpoint: '/api/student/db',
-                      token: studentToken,
+                      token: '',
                       table,
                       action: qProp,
                       payload: payloadOrOptions,
