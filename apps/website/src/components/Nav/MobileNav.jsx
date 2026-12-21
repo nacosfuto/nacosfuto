@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { FiChevronDown, FiChevronRight, FiX } from "react-icons/fi";
 import { accordionVariants, MOTION_EASINGS } from "@nacos/animations";
 import { useLocation } from "react-router-dom";

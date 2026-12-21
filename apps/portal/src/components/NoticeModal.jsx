@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { X, Users, AlertCircle } from 'lucide-react';
 import { modalBackdropVariants, modalDialogVariants } from '@nacos/animations';
 import { markNoticeDismissed } from '@nacos/supabase';
