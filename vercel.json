@@ -56,7 +56,19 @@
       ]
     },
     {
-      "source": "/upskill-hub/(admin|my-learning|my-courses|my-workshops|profile|create-course|forgot-password)(.*)",
+      "source": "/upskill-hub/(admin|my-learning|my-courses|my-workshops|profile|create-course|forgot-password|instructor)(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
+      "source": "/upskill-hub/courses/([^/]+)/learn(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
+      "source": "/electra/(vote|ballot)(.*)",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
       ]
@@ -88,9 +100,15 @@
     { "source": "/portal/admin/:path*", "destination": "/admin/:path*", "permanent": true },
     { "source": "/portal/portal-admin/:path*", "destination": "/portal-admin/:path*", "permanent": true },
     { "source": "/portal/electra/:path*", "destination": "/electra/:path*", "permanent": true },
-    { "source": "/portal/electra-admin/:path*", "destination": "/electra-admin/:path*", "permanent": true }
+    { "source": "/portal/electra-admin/:path*", "destination": "/electra-admin/:path*", "permanent": true },
+    { "source": "/privacy", "destination": "/privacy-policy", "permanent": true },
+    { "source": "/terms", "destination": "/terms-of-service", "permanent": true }
   ],
   "rewrites": [
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api?_apiPath=seo/sitemap"
+    },
     {
       "source": "/api/(.*)",
       "destination": "/api?_apiPath=$1"
@@ -188,7 +206,7 @@
       "destination": "/seo-pages/upskill/resources.html"
     },
     {
-      "source": "/upskill-hub/(admin|my-learning|my-courses|my-workshops|profile|create-course|forgot-password)(.*)",
+      "source": "/upskill-hub/(admin|my-learning|my-courses|my-workshops|profile|create-course|forgot-password|instructor)(.*)",
       "destination": "/seo-pages/upskill/private.html"
     },
     {
@@ -358,6 +376,18 @@
     {
       "source": "/report-emergency",
       "destination": "/seo-pages/website/report-emergency.html"
+    },
+    {
+      "source": "/careers",
+      "destination": "/seo-pages/website/careers.html"
+    },
+    {
+      "source": "/privacy-policy",
+      "destination": "/seo-pages/website/privacy-policy.html"
+    },
+    {
+      "source": "/terms-of-service",
+      "destination": "/seo-pages/website/terms-of-service.html"
     },
     {
       "source": "/(admin-hub|admin-portal|admin-gateway)",

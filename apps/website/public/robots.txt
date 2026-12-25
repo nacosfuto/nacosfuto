@@ -59,13 +59,20 @@ Disallow: /portal/payment/
 Disallow: /portal/notices
 Disallow: /portal/bulletin
 Disallow: /portal/events
+Disallow: /portal/forgot-password
 Disallow: /portal/verify/
 Disallow: /verify/
 Disallow: /upskill-hub/admin
 Disallow: /upskill-hub/my-learning
+Disallow: /upskill-hub/my-courses
 Disallow: /upskill-hub/my-workshops
 Disallow: /upskill-hub/profile
 Disallow: /upskill-hub/create-course
+Disallow: /upskill-hub/forgot-password
+Disallow: /upskill-hub/instructor
+Disallow: /upskill-hub/instructor/
+Disallow: /electra/vote
+Disallow: /electra/ballot
 Disallow: /api/
 
 Sitemap: https://nacosfuto.com.ng/sitemap.xml

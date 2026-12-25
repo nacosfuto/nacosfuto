@@ -22,7 +22,7 @@ const Footer = () => {
           {/* Department Info */}
           <div>
             <div className="flex items-center mb-6">
-              <img src={logoDark} alt="FUTO Computer Science Logo" className="h-10 md:h-12 w-auto object-contain" />
+              <img src={logoDark} alt="NACOS FUTO Logo" className="h-10 md:h-12 w-auto object-contain" />
             </div>
             <p className="mb-6 text-white/90 text-sm leading-relaxed">
               Empowering the next generation of computer scientists through excellence in teaching, innovative research, and tech leadership.

@@ -21,7 +21,7 @@ export default function GuidelinesPage() {
     {
       step: 1,
       title: 'Visit the Electra Voting Portal',
-      detail: 'Open the official Electra voting portal on your smartphone, tablet, or computer browser at https://www.nacosfuto.com.ng/electra',
+      detail: 'Open the official Electra voting portal on your smartphone, tablet, or computer browser at https://nacosfuto.com.ng/electra',
       icon: <Smartphone className="w-5 h-5 text-[#138601]" />
     },
     {

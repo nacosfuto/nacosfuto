@@ -15,17 +15,21 @@ export const SITE_ORIGIN = 'https://nacosfuto.com.ng';
 export const ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`;
 export const MAIN_WEBSITE_ID = `${SITE_ORIGIN}/#website`;
 
+export const CANONICAL_SITE_NAME = 'NACOS FUTO';
+
 export const ORGANIZATION_IDENTITY = {
   '@id': ORGANIZATION_ID,
   name: 'NACOS FUTO',
-  legalName: 'Nigeria Association of Computing Students, FUTO Chapter',
+  legalName: 'National Association of Computing Students, Federal University of Technology, Owerri',
   alternateName: [
+    'National Association of Computing Students (NACOS FUTO)',
+    'National Association of Computing Students, Federal University of Technology, Owerri',
     'Nigeria Association of Computing Students, FUTO Chapter',
-    'Nigeria Association of Computing Students FUTO Chapter',
     'NACOS FUTO Chapter',
-    'Department of Computer Science, Federal University of Technology Owerri',
-    'FUTO Computer Science'
+    'Department of Computer Science, Federal University of Technology, Owerri'
   ],
+  description:
+    'NACOS FUTO (National Association of Computing Students, Federal University of Technology, Owerri) is the official student association uniting computing and technology students at FUTO for academic excellence, software engineering development, leadership, and community innovation.',
   url: `${SITE_ORIGIN}/`,
   logo: `${SITE_ORIGIN}/favicon.png`,
   email: 'hello@nacosfuto.com.ng',
@@ -48,55 +52,59 @@ export const ORGANIZATION_IDENTITY = {
 export const PLATFORM_IDENTITIES = {
   website: {
     key: 'website',
-    siteName: 'NACOS FUTO',
+    siteName: CANONICAL_SITE_NAME,
+    platformName: 'NACOS FUTO',
     shortName: 'NACOS FUTO',
     basePath: '',
     url: `${SITE_ORIGIN}/`,
     description:
-      'Official website of the Nigeria Association of Computing Students, FUTO Chapter (NACOS FUTO) and the Department of Computer Science, Federal University of Technology Owerri.',
+      'Official digital home of NACOS FUTO — the National Association of Computing Students, Federal University of Technology, Owerri. Empowering computing and technology students through academic resources, technical skill development, leadership, and community initiatives.',
     defaultImage:
       'https://res.cloudinary.com/a2mmcttn/image/upload/b_rgb:041801,c_pad,w_1200,h_630/v1788569314/nacos/general/full-logo-dark.png',
-    defaultImageAlt: 'NACOS FUTO - Nigeria Association of Computing Students, FUTO Chapter',
+    defaultImageAlt: 'NACOS FUTO - National Association of Computing Students, FUTO',
     twitterHandle: '@nacosfuto',
     locale: 'en_NG'
   },
   electra: {
     key: 'electra',
-    siteName: 'NACOS FUTO Electoral',
+    siteName: CANONICAL_SITE_NAME,
+    platformName: 'Electra',
     shortName: 'Electra',
     basePath: '/electra',
     url: `${SITE_ORIGIN}/electra`,
     description:
-      'NACOS FUTO Electoral (Electra) is the official online election and e-voting platform for the Nigeria Association of Computing Students, FUTO Chapter. Accredit, review candidate manifestos, cast verified ballots, and follow live results.',
+      'Electra is the official electoral platform of NACOS FUTO supporting the Independent Student Electoral Commission (ISEC) for voter accreditation, candidate manifestos, transparent e-voting, and live election results.',
     defaultImage: `${SITE_ORIGIN}/electra/electra-logo.png`,
-    defaultImageAlt: 'NACOS FUTO Electoral (Electra) Official Election Platform',
+    defaultImageAlt: 'Electra | NACOS FUTO Elections Platform',
     twitterHandle: '@nacosfuto',
     locale: 'en_NG'
   },
   upskill: {
     key: 'upskill',
-    siteName: 'NACOS FUTO Upskill',
+    siteName: CANONICAL_SITE_NAME,
+    platformName: 'Upskill Hub',
     shortName: 'Upskill Hub',
     basePath: '/upskill-hub',
     url: `${SITE_ORIGIN}/upskill-hub`,
     description:
-      'NACOS FUTO Upskill (Upskill Hub) is the open learning and technical skills development platform of NACOS FUTO offering free courses, workshops, and developer resources.',
+      'Upskill Hub by NACOS FUTO is an open learning and resource platform helping computing students at FUTO access free tech courses, hands-on workshops, and software engineering curricula.',
     defaultImage: `${SITE_ORIGIN}/upskill-hub/full-logo.png`,
-    defaultImageAlt: 'NACOS FUTO Upskill - Learning, Training & Skills Development Platform',
+    defaultImageAlt: 'Upskill Hub | NACOS FUTO Learning Platform',
     twitterHandle: '@nacosfuto',
     locale: 'en_NG'
   },
   portal: {
     key: 'portal',
-    siteName: 'NACOS FUTO Student Portal',
-    shortName: 'NACOS FUTO Portal',
+    siteName: CANONICAL_SITE_NAME,
+    platformName: 'NACOS FUTO Student Portal',
+    shortName: 'Student Portal',
     basePath: '/portal',
     url: `${SITE_ORIGIN}/portal`,
     description:
-      'Official NACOS FUTO Student Portal for FUTO Computer Science students. Access course registration, departmental dues clearance, digital student ID cards, and semester results.',
+      'Official NACOS FUTO Student Portal for computing students at Federal University of Technology, Owerri. Access course registration, departmental dues clearance, digital student ID cards, and semester results.',
     defaultImage:
       'https://res.cloudinary.com/a2mmcttn/image/upload/b_rgb:041801,c_pad,w_1200,h_630/v1788569314/nacos/general/full-logo-dark.png',
-    defaultImageAlt: 'NACOS FUTO Student Portal - Academic, Dues & Clearance Hub',
+    defaultImageAlt: 'Student Portal | NACOS FUTO',
     twitterHandle: '@nacosfuto',
     locale: 'en_NG'
   }
@@ -130,11 +138,11 @@ export function buildCanonicalUrl(path = '/') {
 
 export const WEBSITE_ROUTES = {
   '/': {
-    title: 'NACOS FUTO | Nigeria Association of Computing Students, FUTO Chapter',
+    title: 'NACOS FUTO | National Association of Computing Students',
     description:
-      'Official website of the Nigeria Association of Computing Students, FUTO Chapter (NACOS FUTO) and Department of Computer Science, Federal University of Technology Owerri. Explore academics, resources, events, news, student portal, and upskill programs.',
+      'Official digital home of NACOS FUTO — the National Association of Computing Students, Federal University of Technology, Owerri. Explore computing programs, student development, academic resources, events, news, Student Portal, Upskill Hub, and Electra.',
     keywords:
-      'NACOS FUTO, Nigeria Association of Computing Students FUTO Chapter, FUTO Computer Science, Department of Computer Science FUTO, NACOS FUTO Student Portal, NACOS FUTO Upskill, NACOS FUTO Electoral',
+      'NACOS FUTO, National Association of Computing Students FUTO, Federal University of Technology Owerri, FUTO Computer Science, NACOS FUTO Student Portal, Upskill Hub NACOS FUTO, Electra NACOS FUTO',
     changefreq: 'daily',
     priority: '1.0',
     breadcrumbs: [{ name: 'NACOS FUTO', path: '/' }]
@@ -464,6 +472,39 @@ export const WEBSITE_ROUTES = {
       { name: 'The Agentic Build', path: '/hackathons/the-agentic-build' },
       { name: 'Apply', path: '/hackathons/the-agentic-build/apply' }
     ]
+  },
+  '/careers': {
+    title: 'Careers & Departmental Opportunities | NACOS FUTO',
+    description:
+      'Explore departmental roles, academic openings, and university-wide career opportunities connected with FUTO Computer Science and NACOS FUTO.',
+    changefreq: 'monthly',
+    priority: '0.5',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Careers', path: '/careers' }
+    ]
+  },
+  '/privacy-policy': {
+    title: 'Privacy Policy (NDPA 2023) | NACOS FUTO',
+    description:
+      'Privacy Policy for the NACOS FUTO website, Student Portal, Upskill Hub, and Electra platform explaining how personal data is collected, used, and protected under the Nigeria Data Protection Act (NDPA) 2023.',
+    changefreq: 'yearly',
+    priority: '0.4',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Privacy Policy', path: '/privacy-policy' }
+    ]
+  },
+  '/terms-of-service': {
+    title: 'Terms of Service | NACOS FUTO',
+    description:
+      'Terms of Service governing access to the NACOS FUTO website, Student Portal, Upskill Hub, Electra e-voting platform, departmental dues, and academic resources.',
+    changefreq: 'yearly',
+    priority: '0.4',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Terms of Service', path: '/terms-of-service' }
+    ]
   }
 };
 
@@ -472,6 +513,8 @@ export const WEBSITE_ALIAS_CANONICALS = {
   '/clubs': '/campus-clubs',
   '/medical-services': '/health-services',
   '/calendar': '/about/calendar',
+  '/privacy': '/privacy-policy',
+  '/terms': '/terms-of-service',
   '/hackathons': '/hackathons/the-agentic-build',
   '/hackathons/agentic-build': '/hackathons/the-agentic-build',
   '/hackathons/agentic-build/apply': '/hackathons/the-agentic-build/apply',
@@ -492,16 +535,16 @@ export const WEBSITE_PLACEHOLDER_PATHS = new Set([
 
 export const ELECTRA_ROUTES = {
   '/electra': {
-    title: 'NACOS FUTO Electoral (Electra) | Official Election Platform',
+    title: 'Electra | NACOS FUTO Elections',
     description:
-      'Official electoral platform for NACOS FUTO (Electra). Complete voter accreditation, inspect certified candidates and manifestos, cast encrypted ballots, and view live election results.',
+      'Electra is the official electoral platform of NACOS FUTO supporting the Independent Student Electoral Commission (ISEC). Complete voter accreditation, inspect certified candidates and manifestos, cast encrypted ballots, and view live election results.',
     keywords:
-      'NACOS FUTO Electoral, Electra NACOS FUTO, NACOS FUTO Election, NACOS ISEC, FUTO Computer Science Election, Online Student Voting',
+      'Electra NACOS FUTO, NACOS FUTO Elections, NACOS FUTO Electoral, NACOS ISEC, FUTO Computer Science Election, Online Student Voting',
     changefreq: 'daily',
     priority: '0.9',
     breadcrumbs: [
       { name: 'NACOS FUTO', path: '/' },
-      { name: 'NACOS FUTO Electoral', path: '/electra' }
+      { name: 'Electra', path: '/electra' }
     ]
   },
   '/electra/accreditation': {
@@ -604,16 +647,16 @@ export const Electra_ALIAS_CANONICALS = ELECTRA_ALIAS_CANONICALS;
 
 export const UPSKILL_ROUTES = {
   '/upskill-hub': {
-    title: 'NACOS FUTO Upskill | Open Learning & Skills Development Platform',
+    title: 'Upskill Hub | NACOS FUTO',
     description:
-      'Learn, build, and develop practical software engineering, AI, cloud, and product design skills with free community-driven courses and workshops on NACOS FUTO Upskill.',
+      'Learn, build, and develop practical software engineering, AI, cloud, and product design skills with free community-driven courses and workshops on Upskill Hub by NACOS FUTO.',
     keywords:
-      'NACOS FUTO Upskill, Upskill Hub NACOS FUTO, Free Tech Courses FUTO, Software Engineering Courses Nigeria, Coding Workshops FUTO',
+      'Upskill Hub NACOS FUTO, NACOS FUTO Upskill, Free Tech Courses FUTO, Software Engineering Courses Nigeria, Coding Workshops FUTO',
     changefreq: 'daily',
     priority: '0.9',
     breadcrumbs: [
       { name: 'NACOS FUTO', path: '/' },
-      { name: 'NACOS FUTO Upskill', path: '/upskill-hub' }
+      { name: 'Upskill Hub', path: '/upskill-hub' }
     ]
   },
   '/upskill-hub/courses': {
@@ -656,16 +699,16 @@ export const UPSKILL_ROUTES = {
 
 export const PORTAL_ROUTES = {
   '/portal': {
-    title: 'NACOS FUTO Student Portal | Academic, Dues & Clearance Hub',
+    title: 'Student Portal | NACOS FUTO',
     description:
-      'Official NACOS FUTO Student Portal for Department of Computer Science students. Sign in to register courses, pay departmental dues, generate digital student ID cards, and check results.',
+      'Official NACOS FUTO Student Portal for computing students at Federal University of Technology, Owerri. Sign in to register courses, pay departmental dues, generate digital student ID cards, and check semester results.',
     keywords:
-      'NACOS FUTO Student Portal, FUTO Computer Science Portal, NACOS Dues Payment, Digital Student ID Card FUTO, FUTO CSC Results',
+      'Student Portal NACOS FUTO, NACOS FUTO Student Portal, FUTO Computer Science Portal, NACOS Dues Payment, Digital Student ID Card FUTO',
     changefreq: 'daily',
     priority: '0.9',
     breadcrumbs: [
       { name: 'NACOS FUTO', path: '/' },
-      { name: 'NACOS FUTO Student Portal', path: '/portal' }
+      { name: 'Student Portal', path: '/portal' }
     ]
   },
   '/portal/register': {
@@ -693,10 +736,13 @@ export function buildOrganizationSchema() {
     name: ORGANIZATION_IDENTITY.name,
     legalName: ORGANIZATION_IDENTITY.legalName,
     alternateName: ORGANIZATION_IDENTITY.alternateName,
+    description: ORGANIZATION_IDENTITY.description,
     url: ORGANIZATION_IDENTITY.url,
     logo: {
       '@type': 'ImageObject',
-      url: ORGANIZATION_IDENTITY.logo
+      url: ORGANIZATION_IDENTITY.logo,
+      width: 512,
+      height: 512
     },
     address: {
       '@type': 'PostalAddress',
@@ -720,9 +766,9 @@ export function buildMainWebsiteSchema() {
     url: `${SITE_ORIGIN}/`,
     name: 'NACOS FUTO',
     alternateName: [
-      'Nigeria Association of Computing Students FUTO Chapter',
-      'Nigeria Association of Computing Students, FUTO Chapter',
-      'Department of Computer Science, FUTO'
+      'National Association of Computing Students, Federal University of Technology, Owerri',
+      'National Association of Computing Students (NACOS FUTO)',
+      'Nigeria Association of Computing Students, FUTO Chapter'
     ],
     description: PLATFORM_IDENTITIES.website.description,
     publisher: {
@@ -775,11 +821,12 @@ export function buildWebPageSchema({ title, description, canonicalUrl, siteName 
 export function buildPlatformAppSchema(platformKey, applicationCategory) {
   const platform = PLATFORM_IDENTITIES[platformKey];
   if (!platform) return null;
+  const appName = platform.platformName || platform.siteName;
   return {
     '@type': 'WebApplication',
     '@id': `${platform.url}#application`,
-    name: platform.siteName,
-    alternateName: platform.shortName ? [platform.shortName] : undefined,
+    name: appName,
+    alternateName: platform.shortName && platform.shortName !== appName ? [platform.shortName] : undefined,
     url: platform.url,
     applicationCategory,
     operatingSystem: 'All',
@@ -853,7 +900,7 @@ export function buildCourseSchema(course, canonicalUrl) {
     description: course.description,
     provider: {
       '@type': 'EducationalOrganization',
-      name: PLATFORM_IDENTITIES.upskill.siteName,
+      name: PLATFORM_IDENTITIES.upskill.platformName,
       url: PLATFORM_IDENTITIES.upskill.url,
       parentOrganization: {
         '@id': ORGANIZATION_ID
@@ -961,7 +1008,6 @@ export function resolveWebsiteSeo(rawPath = '/', dynamic = {}) {
       imageAlt: article?.title || platform.defaultImageAlt,
       robots: dynamic.notFound ? ROBOTS_NOINDEX_FOLLOW : ROBOTS_INDEX,
       structuredData: wrapGraph([
-        buildOrganizationSchema(),
         buildWebPageSchema({ title, description, canonicalUrl, siteName: platform.siteName }),
         buildBreadcrumbSchema(breadcrumbs, canonicalUrl),
         article ? buildNewsArticleSchema(article, canonicalUrl) : null
@@ -999,6 +1045,46 @@ export function resolveWebsiteSeo(rawPath = '/', dynamic = {}) {
       image: platform.defaultImage,
       imageAlt: platform.defaultImageAlt,
       robots: dynamic.notFound ? ROBOTS_NOINDEX_FOLLOW : ROBOTS_INDEX,
+      structuredData: wrapGraph([
+        buildWebPageSchema({ title, description, canonicalUrl, siteName: platform.siteName }),
+        buildBreadcrumbSchema(breadcrumbs, canonicalUrl)
+      ])
+    };
+  }
+
+  // Dynamic Resource Level / Semester Folder Routes: /resources/:levelSlug(/:semesterSlug)
+  const resourceFolderMatch = path.match(/^\/resources\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?$/i);
+  if (resourceFolderMatch && resourceFolderMatch[1].toLowerCase() !== 'preview') {
+    const [, rawLevel, rawSemester] = resourceFolderMatch;
+    const formatSlugLabel = (slug) =>
+      decodeURIComponent(slug)
+        .replace(/-/g, ' ')
+        .replace(/\b\w/g, (char) => char.toUpperCase());
+    const levelLabel = formatSlugLabel(rawLevel);
+    const semesterLabel = rawSemester ? formatSlugLabel(rawSemester) : null;
+    const canonicalUrl = buildCanonicalUrl(path);
+    const title = semesterLabel
+      ? `${levelLabel} ${semesterLabel} Resources | NACOS FUTO`
+      : `${levelLabel} Academic Resources | NACOS FUTO`;
+    const description = semesterLabel
+      ? `Browse verified FUTO Computer Science ${levelLabel} ${semesterLabel} lecture notes, course handouts, and past examination questions on NACOS FUTO.`
+      : `Browse verified FUTO Computer Science ${levelLabel} lecture notes, course handouts, syllabi, and past examination questions on NACOS FUTO.`;
+    const breadcrumbs = [
+      { name: 'Home', path: '/' },
+      { name: 'Resources', path: '/resources' },
+      { name: levelLabel, path: `/resources/${rawLevel}` },
+      ...(semesterLabel ? [{ name: semesterLabel, path }] : [])
+    ];
+
+    return {
+      title,
+      description,
+      canonicalUrl,
+      ogType: 'website',
+      ogSiteName: platform.siteName,
+      image: platform.defaultImage,
+      imageAlt: platform.defaultImageAlt,
+      robots: ROBOTS_INDEX,
       structuredData: wrapGraph([
         buildWebPageSchema({ title, description, canonicalUrl, siteName: platform.siteName }),
         buildBreadcrumbSchema(breadcrumbs, canonicalUrl)
@@ -1125,7 +1211,7 @@ export function resolveElectraSeo(rawPath = '/electra', dynamic = {}) {
   let title = entry.title;
   let description = entry.description;
   if (dynamic.election?.title && canonicalPath === '/electra') {
-    title = `NACOS FUTO Electoral (Electra) | ${dynamic.election.title}`;
+    title = `Electra | ${dynamic.election.title} - NACOS FUTO`;
   } else if (dynamic.election?.title && canonicalPath === '/electra/results') {
     title = `Live Results - ${dynamic.election.title} | NACOS FUTO Electoral`;
   } else if (dynamic.election?.title && canonicalPath === '/electra/contestants') {
@@ -1133,7 +1219,6 @@ export function resolveElectraSeo(rawPath = '/electra', dynamic = {}) {
   }
 
   const nodes = [
-    canonicalPath === '/electra' ? buildOrganizationSchema() : null,
     canonicalPath === '/electra' ? buildPlatformAppSchema('electra', 'GovernmentApplication') : null,
     buildWebPageSchema({ title, description, canonicalUrl, siteName: platform.siteName }),
     buildBreadcrumbSchema(entry.breadcrumbs, canonicalUrl)
@@ -1172,6 +1257,7 @@ export function resolveUpskillSeo(rawPath = '/upskill-hub', dynamic = {}) {
     '/upskill-hub/profile',
     '/upskill-hub/create-course',
     '/upskill-hub/forgot-password',
+    '/upskill-hub/instructor',
     '/upskill-hub/admin'
   ];
 
@@ -1297,13 +1383,12 @@ export function resolveUpskillSeo(rawPath = '/upskill-hub', dynamic = {}) {
   const description = entry.description;
 
   const nodes = [
-    fullPath === '/upskill-hub' ? buildOrganizationSchema() : null,
     fullPath === '/upskill-hub'
       ? {
           '@type': 'EducationalOccupationalProgram',
           '@id': `${platform.url}#program`,
-          name: platform.siteName,
-          alternateName: [platform.shortName],
+          name: platform.platformName,
+          alternateName: ['NACOS FUTO Upskill', 'NACOS FUTO Upskill Hub'],
           url: platform.url,
           description: platform.description,
           educationalProgramMode: 'online',
@@ -1369,7 +1454,6 @@ export function resolvePortalSeo(rawPath = '/portal') {
       imageAlt: platform.defaultImageAlt,
       robots: ROBOTS_INDEX,
       structuredData: wrapGraph([
-        canonicalPath === '/portal' ? buildOrganizationSchema() : null,
         canonicalPath === '/portal'
           ? buildPlatformAppSchema('portal', 'EducationalApplication')
           : null,
@@ -1516,13 +1600,44 @@ export function applySeoMetadata(seo) {
 // Authoritative Sitemap & Robots Generators
 // ----------------------------------------------------------------------------
 
-export function getAllIndexableSitemapEntries(lastmod = '2026-12-04') {
+function escapeXml(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+export function formatSitemapDate(value) {
+  if (!value) return null;
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
+    return value.trim();
+  }
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toISOString().slice(0, 10);
+}
+
+export function getAllIndexableSitemapEntries(options = {}) {
+  const opts =
+    typeof options === 'string'
+      ? { defaultLastmod: options }
+      : (options && typeof options === 'object' ? options : {});
+  const lastmodByPath = opts.lastmodByPath || {};
+  const defaultLastmod = formatSitemapDate(opts.defaultLastmod);
+
   const entries = [];
   const pushMap = (routeMap) => {
     for (const [path, meta] of Object.entries(routeMap)) {
+      const normalized = normalizePath(path);
+      const resolvedLastmod =
+        formatSitemapDate(meta.lastmod) ||
+        formatSitemapDate(lastmodByPath[normalized]) ||
+        defaultLastmod;
       entries.push({
-        loc: buildCanonicalUrl(path),
-        lastmod,
+        loc: buildCanonicalUrl(normalized),
+        ...(resolvedLastmod ? { lastmod: resolvedLastmod } : {}),
         changefreq: meta.changefreq || 'weekly',
         priority: meta.priority || '0.7'
       });
@@ -1535,17 +1650,43 @@ export function getAllIndexableSitemapEntries(lastmod = '2026-12-04') {
   return entries;
 }
 
-export function generateSitemapXml(lastmod = '2026-12-04') {
-  const entries = getAllIndexableSitemapEntries(lastmod);
-  const urlNodes = entries
-    .map(
-      (entry) => `  <url>
-    <loc>${entry.loc}</loc>
-    <lastmod>${entry.lastmod}</lastmod>
-    <changefreq>${entry.changefreq}</changefreq>
-    <priority>${entry.priority}</priority>
-  </url>`
-    )
+export function generateSitemapXml(options = {}) {
+  const opts =
+    typeof options === 'string'
+      ? { defaultLastmod: options }
+      : (options && typeof options === 'object' ? options : {});
+  const staticEntries = getAllIndexableSitemapEntries(opts);
+  const extraEntries = Array.isArray(opts.extraEntries) ? opts.extraEntries : [];
+
+  const seen = new Set();
+  const merged = [];
+  for (const entry of [...staticEntries, ...extraEntries]) {
+    if (!entry?.loc || seen.has(entry.loc)) continue;
+    seen.add(entry.loc);
+    const formattedLastmod = formatSitemapDate(entry.lastmod);
+    merged.push({
+      loc: entry.loc,
+      ...(formattedLastmod ? { lastmod: formattedLastmod } : {}),
+      changefreq: entry.changefreq || 'weekly',
+      priority: entry.priority || '0.7'
+    });
+  }
+
+  const urlNodes = merged
+    .map((entry) => {
+      const lines = [`  <url>`, `    <loc>${escapeXml(entry.loc)}</loc>`];
+      if (entry.lastmod) {
+        lines.push(`    <lastmod>${escapeXml(entry.lastmod)}</lastmod>`);
+      }
+      if (entry.changefreq) {
+        lines.push(`    <changefreq>${escapeXml(entry.changefreq)}</changefreq>`);
+      }
+      if (entry.priority) {
+        lines.push(`    <priority>${escapeXml(entry.priority)}</priority>`);
+      }
+      lines.push(`  </url>`);
+      return lines.join('\n');
+    })
     .join('\n');
 
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -1617,13 +1758,20 @@ Disallow: /portal/payment/
 Disallow: /portal/notices
 Disallow: /portal/bulletin
 Disallow: /portal/events
+Disallow: /portal/forgot-password
 Disallow: /portal/verify/
 Disallow: /verify/
 Disallow: /upskill-hub/admin
 Disallow: /upskill-hub/my-learning
+Disallow: /upskill-hub/my-courses
 Disallow: /upskill-hub/my-workshops
 Disallow: /upskill-hub/profile
 Disallow: /upskill-hub/create-course
+Disallow: /upskill-hub/forgot-password
+Disallow: /upskill-hub/instructor
+Disallow: /upskill-hub/instructor/
+Disallow: /electra/vote
+Disallow: /electra/ballot
 Disallow: /api/
 
 Sitemap: ${SITE_ORIGIN}/sitemap.xml

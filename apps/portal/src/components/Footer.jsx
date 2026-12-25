@@ -28,23 +28,27 @@ const Footer = () => {
           {/* Department Info */}
           <div>
             <div className="flex items-center mb-6">
-              <img src={logoDark} alt="FUTO Computer Science Logo" className="h-10 md:h-12 w-auto object-contain" />
+              <img src={logoDark} alt="NACOS FUTO Logo" className="h-10 md:h-12 w-auto object-contain" />
             </div>
             <p className="mb-6 text-white/90 text-sm leading-relaxed">
               Empowering the next generation of computer scientists through excellence in teaching, innovative research, and tech leadership.
             </p>
             <div className="flex space-x-3">
               <a 
-                href="#" 
+                href="https://facebook.com/nacosfuto" 
+                target="_blank" 
+                rel="noopener noreferrer" 
                 className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-[#138601] hover:text-white transition-all"
-                aria-label="Facebook"
+                aria-label="NACOS FUTO Facebook"
               >
                 <FaFacebook size={16} />
               </a>
               <a 
-                href="#" 
+                href="https://twitter.com/nacosfuto" 
+                target="_blank" 
+                rel="noopener noreferrer" 
                 className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-[#138601] hover:text-white transition-all"
-                aria-label="Twitter"
+                aria-label="NACOS FUTO X (Twitter)"
               >
                 <FaTwitter size={16} />
               </a>

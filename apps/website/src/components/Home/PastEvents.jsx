@@ -25,7 +25,7 @@ const isInternalUrl = (url) => {
   if (!url) return false;
   if (url.startsWith('/')) return true;
   try {
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.nacosfuto.com.ng';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://nacosfuto.com.ng';
     const parsed = new URL(url, origin);
     const hostname = parsed.hostname.toLowerCase();
     return (
@@ -43,7 +43,7 @@ const isInternalUrl = (url) => {
 const getInternalPath = (url) => {
   if (url.startsWith('/')) return url;
   try {
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.nacosfuto.com.ng';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://nacosfuto.com.ng';
     const parsed = new URL(url, origin);
     return parsed.pathname + parsed.search + parsed.hash;
   } catch {

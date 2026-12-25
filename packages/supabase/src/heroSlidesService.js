@@ -65,7 +65,7 @@ export const CANONICAL_DEFAULT_HERO_SLIDES = [
     heading: 'Empowering the Next Generation of Computer Scientists',
     subtext: "Join FUTO's vibrant CS community. Innovate, learn, and lead the future of global computing technology.",
     cta_text: 'Student Portal',
-    cta_link: 'https://www.nacosfuto.com.ng/portal',
+    cta_link: '/portal',
     display_order: 0,
     is_published: true,
     image_position: 'center 35%'
