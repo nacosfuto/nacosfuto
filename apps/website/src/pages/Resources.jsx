@@ -665,10 +665,43 @@ const Resources = ({ isPreviewPage = false }) => {
           ) : (
             resources.map((resource) => {
               const ext = String(resource.file_extension || '').toLowerCase();
-              const type = String(resource.resource_type || resource.category?.name || '').toLowerCase();
+              const rawType = String(resource.resource_type || resource.category?.name || '').trim();
+              const type = rawType.toLowerCase();
               const isVideo = type.includes('video') || ext === 'mp4' || ext === 'mkv';
               const isBook = type.includes('book') || ext === 'epub';
+              const isPastQuestion = type.includes('past') || type.includes('question') || type === 'pq';
+              const isHandout = type.includes('handout') || type.includes('note') || type.includes('slide');
+              const isTutorial = type.includes('tutorial') || type.includes('guide');
               const isDoc = ext === 'doc' || ext === 'docx' || ext === 'ppt' || ext === 'pptx';
+
+              const resourceTypeLabel = isPastQuestion
+                ? 'Past Question'
+                : isHandout
+                  ? 'Handout'
+                  : isBook
+                    ? 'Book'
+                    : isVideo
+                      ? 'Video'
+                      : isTutorial
+                        ? 'Tutorial'
+                        : rawType
+                          ? rawType
+                              .replace(/[_-]+/g, ' ')
+                              .replace(/\b\w/g, (c) => c.toUpperCase())
+                              .replace(/s$/i, '')
+                          : null;
+
+              const resourceTypePillClass = isPastQuestion
+                ? 'bg-rose-500/12 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300 border-rose-400/30'
+                : isHandout
+                  ? 'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 border-emerald-400/30'
+                  : isBook
+                    ? 'bg-indigo-500/12 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 border-indigo-400/30'
+                    : isVideo
+                      ? 'bg-purple-500/12 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300 border-purple-400/30'
+                      : isTutorial
+                        ? 'bg-teal-500/12 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300 border-teal-400/30'
+                        : 'bg-slate-500/12 text-slate-700 dark:bg-slate-500/20 dark:text-slate-300 border-slate-400/30';
 
               const badgeColor = isVideo
                 ? 'bg-purple-500/15 text-purple-600 dark:text-purple-300 border-purple-400/30'
@@ -714,7 +747,13 @@ const Resources = ({ isPreviewPage = false }) => {
                       </span>
                     </div>
 
-                    <h3 className="mt-2.5 text-xs sm:text-sm font-semibold text-gray-900 dark:text-white leading-snug line-clamp-2 w-full group-hover:text-[#138601] dark:group-hover:text-[#4bd043] transition-colors">
+                    {resourceTypeLabel && (
+                      <span className={`mt-2 px-2 py-0.5 rounded-md text-[10px] font-bold border leading-none ${resourceTypePillClass}`}>
+                        {resourceTypeLabel}
+                      </span>
+                    )}
+
+                    <h3 className="mt-2 text-xs sm:text-sm font-semibold text-gray-900 dark:text-white leading-snug line-clamp-2 w-full group-hover:text-[#138601] dark:group-hover:text-[#4bd043] transition-colors">
                       {resource.title}
                     </h3>
 
