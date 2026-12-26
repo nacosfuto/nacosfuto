@@ -19,7 +19,11 @@ export default function ContestantAvatar({
   children = null
 }) {
   const cleanSrc = typeof src === 'string' ? src.trim() : '';
-  const hasUsableSrc = Boolean(cleanSrc && cleanSrc !== '/default-avatar.png');
+  const isLegacyPlaceholder =
+    !cleanSrc ||
+    cleanSrc === '/default-avatar.png' ||
+    cleanSrc.includes('ui-avatars.com');
+  const hasUsableSrc = !isLegacyPlaceholder;
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {

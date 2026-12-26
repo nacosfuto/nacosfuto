@@ -72,6 +72,18 @@ import ElectraAdminLogin from './components/ElectraAdminLogin';
 import ElectraVoterRollTab from './components/ElectraVoterRollTab';
 import ElectraAuditLogTab from './components/ElectraAuditLogTab';
 
+const getCandidateInitials = (name = '') => {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+};
+
+const hasRealPhotoUrl = (url = '') => {
+  const clean = String(url || '').trim();
+  return Boolean(clean && clean !== '/default-avatar.png' && !clean.includes('ui-avatars.com'));
+};
+
 const STANDARD_NACOS_OFFICES = [
   { id: 'post-president', title: 'President', code: 'PRES', order: 1 },
   { id: 'post-vice-president', title: 'Vice President', code: 'VP', order: 2 },
@@ -403,7 +415,7 @@ export default function App() {
       matricNumber: cnd.matricNumber || '',
       level: cnd.level || '400 Level',
       slogan: cnd.slogan || '',
-      photoUrl: cnd.photoUrl || '',
+      photoUrl: hasRealPhotoUrl(cnd.photoUrl) ? cnd.photoUrl : '',
       photoPublicId: cnd.photoPublicId || cnd.cloudinary_public_id || '',
       statementPdfUrl: cnd.statementPdfUrl || cnd.manifestoPdfUrl || '',
       manifestoPdfUrl: cnd.manifestoPdfUrl || cnd.statementPdfUrl || '',
@@ -527,7 +539,7 @@ export default function App() {
         matricNumber: candidateForm.matricNumber,
         level: candidateForm.level,
         slogan: candidateForm.slogan,
-        photoUrl: candidateForm.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(candidateForm.name)}&background=138601&color=fff&size=200`,
+        photoUrl: hasRealPhotoUrl(candidateForm.photoUrl) ? candidateForm.photoUrl.trim() : '',
         photoPublicId: candidateForm.photoPublicId,
         cloudinary_public_id: candidateForm.photoPublicId,
         statementPdfUrl: candidateForm.statementPdfUrl,
@@ -1287,11 +1299,17 @@ export default function App() {
                     </span>
                     {leadingCandidate ? (
                       <div className="flex items-center gap-3">
-                        <img 
-                          src={leadingCandidate.photoUrl} 
-                          alt={leadingCandidate.name} 
-                          className="w-10 h-10 rounded-full object-cover border border-[#138601]/30 shrink-0" 
-                        />
+                        {hasRealPhotoUrl(leadingCandidate.photoUrl) ? (
+                          <img 
+                            src={leadingCandidate.photoUrl} 
+                            alt={leadingCandidate.name} 
+                            className="w-10 h-10 rounded-full object-cover border border-[#138601]/30 shrink-0" 
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-full bg-emerald-500/15 text-[#138601] dark:text-[#4bd043] border border-[#138601]/30 shrink-0 flex items-center justify-center font-bold text-xs">
+                            {getCandidateInitials(leadingCandidate.name)}
+                          </div>
+                        )}
                         <div className="min-w-0">
                           <p className="text-xs font-bold truncate">{leadingCandidate.name}</p>
                           <p className="text-[11px] text-gray-500 dark:text-gray-400 font-mono">
@@ -1462,11 +1480,17 @@ export default function App() {
                   >
                     <div className="space-y-3 mb-4">
                       <div className="flex items-start gap-3.5">
-                        <img
-                          src={cnd.photoUrl}
-                          alt={cnd.name}
-                          className="w-14 h-14 rounded-full object-cover bg-gray-100 border-2 border-[#138601]/30 shrink-0"
-                        />
+                        {hasRealPhotoUrl(cnd.photoUrl) ? (
+                          <img
+                            src={cnd.photoUrl}
+                            alt={cnd.name}
+                            className="w-14 h-14 rounded-full object-cover bg-gray-100 border-2 border-[#138601]/30 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-14 h-14 rounded-full bg-emerald-500/15 text-[#138601] dark:text-[#4bd043] border-2 border-[#138601]/30 shrink-0 flex items-center justify-center font-bold text-base">
+                            {getCandidateInitials(cnd.name)}
+                          </div>
+                        )}
                         <div className="min-w-0">
                           <span className="text-[10px] font-bold uppercase text-[#138601] dark:text-[#4bd043] block truncate">
                             {cnd.runningPost}
@@ -2247,6 +2271,14 @@ export default function App() {
                       photoPublicId: finalPubId
                     }));
                     showToast('Candidate profile photo uploaded to Cloudinary!');
+                  }}
+                  onDeleteSuccess={() => {
+                    setCandidateForm(prev => ({
+                      ...prev,
+                      photoUrl: '',
+                      photoPublicId: ''
+                    }));
+                    showToast('Candidate profile photo removed. Click Save to apply.');
                   }}
                 />
 

@@ -41,12 +41,8 @@ export const MediaUpload = ({
   const fileInputRef = useRef(null);
 
   useEffect(() => {
-    if (currentImageUrl) {
-      setPreview(currentImageUrl);
-    }
-    if (currentPublicId) {
-      setActivePublicId(currentPublicId);
-    }
+    setPreview(currentImageUrl || '');
+    setActivePublicId(currentPublicId || '');
   }, [currentImageUrl, currentPublicId]);
 
   const aspectClasses = {
