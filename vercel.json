@@ -164,12 +164,12 @@
     {
       "source": "/",
       "has": [{ "type": "host", "value": "^portal\\..+" }],
-      "destination": "/portal/index.html"
+      "destination": "/portal/app.html"
     },
     {
       "source": "/((?!portal/|api/|seo-pages/|.*\\.).*)",
       "has": [{ "type": "host", "value": "^portal\\..+" }],
-      "destination": "/portal/index.html"
+      "destination": "/portal/app.html"
     },
     {
       "source": "/upskill-hub/(.*)",
@@ -204,12 +204,12 @@
     {
       "source": "/",
       "has": [{ "type": "host", "value": "^upskill\\..+" }],
-      "destination": "/upskill-hub/index.html"
+      "destination": "/upskill-hub/app.html"
     },
     {
       "source": "/((?!upskill-hub/|api/|seo-pages/|.*\\.).*)",
       "has": [{ "type": "host", "value": "^upskill\\..+" }],
-      "destination": "/upskill-hub/index.html"
+      "destination": "/upskill-hub/app.html"
     },
     {
       "source": "/electra/(.*)",
@@ -264,12 +264,12 @@
     {
       "source": "/",
       "has": [{ "type": "host", "value": "^electra\\..+" }],
-      "destination": "/electra/index.html"
+      "destination": "/electra/app.html"
     },
     {
       "source": "/((?!electra/|api/|seo-pages/|.*\\.).*)",
       "has": [{ "type": "host", "value": "^electra\\..+" }],
-      "destination": "/electra/index.html"
+      "destination": "/electra/app.html"
     },
     {
       "source": "/admin/(.*)",
@@ -284,12 +284,12 @@
     {
       "source": "/",
       "has": [{ "type": "host", "value": "^admin\\..+" }],
-      "destination": "/admin/index.html"
+      "destination": "/admin/app.html"
     },
     {
       "source": "/((?!admin/|api/|.*\\.).*)",
       "has": [{ "type": "host", "value": "^admin\\..+" }],
-      "destination": "/admin/index.html"
+      "destination": "/admin/app.html"
     },
     {
       "source": "/portal-admin/(.*)",
@@ -304,12 +304,12 @@
     {
       "source": "/",
       "has": [{ "type": "host", "value": "^portal-admin\\..+" }],
-      "destination": "/portal-admin/index.html"
+      "destination": "/portal-admin/app.html"
     },
     {
       "source": "/((?!portal-admin/|api/|.*\\.).*)",
       "has": [{ "type": "host", "value": "^portal-admin\\..+" }],
-      "destination": "/portal-admin/index.html"
+      "destination": "/portal-admin/app.html"
     },
     {
       "source": "/upskill-admin/(.*)",
@@ -324,12 +324,12 @@
     {
       "source": "/",
       "has": [{ "type": "host", "value": "^upskill-admin\\..+" }],
-      "destination": "/upskill-admin/index.html"
+      "destination": "/upskill-admin/app.html"
     },
     {
       "source": "/((?!upskill-admin/|api/|.*\\.).*)",
       "has": [{ "type": "host", "value": "^upskill-admin\\..+" }],
-      "destination": "/upskill-admin/index.html"
+      "destination": "/upskill-admin/app.html"
     },
     {
       "source": "/electra-admin/(.*)",
@@ -344,28 +344,12 @@
     {
       "source": "/",
       "has": [{ "type": "host", "value": "^electra-admin\\..+" }],
-      "destination": "/electra-admin/index.html"
+      "destination": "/electra-admin/app.html"
     },
     {
       "source": "/((?!electra-admin/|api/|.*\\.).*)",
       "has": [{ "type": "host", "value": "^electra-admin\\..+" }],
-      "destination": "/electra-admin/index.html"
-    },
-    {
-      "source": "/portal-admin",
-      "destination": "/portal-admin/index.html"
-    },
-    {
-      "source": "/portal-admin/((?!.*\\.).*)",
-      "destination": "/portal-admin/index.html"
-    },
-    {
-      "source": "/admin",
-      "destination": "/admin/index.html"
-    },
-    {
-      "source": "/admin/((?!.*\\.).*)",
-      "destination": "/admin/index.html"
+      "destination": "/electra-admin/app.html"
     },
     {
       "source": "/hackathons/the-agentic-build/apply",
@@ -382,130 +366,6 @@
     {
       "source": "/gateway-redirect.html",
       "destination": "/portal/gateway-redirect.html"
-    },
-    {
-      "source": "/portal/register",
-      "destination": "/seo-pages/portal/register.html"
-    },
-    {
-      "source": "/portal/(dashboard|results|dues|courses|resources|resource-hub|profile|id-card|id|receipt|payment|notices|bulletin|events|forgot-password|verify|admin-hub|admin-portal|admin-gateway|admin-access)(.*)",
-      "destination": "/seo-pages/portal/private.html"
-    },
-    {
-      "source": "/portal",
-      "destination": "/portal/index.html"
-    },
-    {
-      "source": "/portal/((?!.*\\.).*)",
-      "destination": "/portal/index.html"
-    },
-    {
-      "source": "/id-card",
-      "destination": "/seo-pages/portal/private.html"
-    },
-    {
-      "source": "/id-card/((?!.*\\.).*)",
-      "destination": "/seo-pages/portal/private.html"
-    },
-    {
-      "source": "/id/((?!.*\\.).*)",
-      "destination": "/seo-pages/portal/private.html"
-    },
-    {
-      "source": "/receipt",
-      "destination": "/seo-pages/portal/private.html"
-    },
-    {
-      "source": "/receipt/((?!.*\\.).*)",
-      "destination": "/seo-pages/portal/private.html"
-    },
-    {
-      "source": "/dues",
-      "destination": "/seo-pages/portal/private.html"
-    },
-    {
-      "source": "/dues/((?!.*\\.).*)",
-      "destination": "/seo-pages/portal/private.html"
-    },
-    {
-      "source": "/upskill-hub/courses",
-      "destination": "/seo-pages/upskill/courses.html"
-    },
-    {
-      "source": "/upskill-hub/workshops",
-      "destination": "/seo-pages/upskill/workshops.html"
-    },
-    {
-      "source": "/upskill-hub/resources",
-      "destination": "/seo-pages/upskill/resources.html"
-    },
-    {
-      "source": "/upskill-hub/(admin|my-learning|my-courses|my-workshops|profile|create-course|forgot-password|instructor)(.*)",
-      "destination": "/seo-pages/upskill/private.html"
-    },
-    {
-      "source": "/upskill-hub",
-      "destination": "/upskill-hub/index.html"
-    },
-    {
-      "source": "/upskill-hub/((?!.*\\.).*)",
-      "destination": "/upskill-hub/index.html"
-    },
-    {
-      "source": "/upskill-admin",
-      "destination": "/upskill-admin/index.html"
-    },
-    {
-      "source": "/upskill-admin/((?!.*\\.).*)",
-      "destination": "/upskill-admin/index.html"
-    },
-    {
-      "source": "/electra-admin",
-      "destination": "/electra-admin/index.html"
-    },
-    {
-      "source": "/electra-admin/((?!.*\\.).*)",
-      "destination": "/electra-admin/index.html"
-    },
-    {
-      "source": "/electra/accreditation",
-      "destination": "/seo-pages/electra/accreditation.html"
-    },
-    {
-      "source": "/electra/contestants",
-      "destination": "/seo-pages/electra/contestants.html"
-    },
-    {
-      "source": "/electra/manifestos",
-      "destination": "/seo-pages/electra/manifestos.html"
-    },
-    {
-      "source": "/electra/results",
-      "destination": "/seo-pages/electra/results.html"
-    },
-    {
-      "source": "/electra/guidelines",
-      "destination": "/seo-pages/electra/guidelines.html"
-    },
-    {
-      "source": "/electra/where-to-vote",
-      "destination": "/seo-pages/electra/where-to-vote.html"
-    },
-    {
-      "source": "/electra/news-and-press",
-      "destination": "/seo-pages/electra/news-and-press.html"
-    },
-    {
-      "source": "/electra/(vote|ballot)",
-      "destination": "/seo-pages/electra/vote.html"
-    },
-    {
-      "source": "/electra",
-      "destination": "/electra/index.html"
-    },
-    {
-      "source": "/electra/((?!.*\\.).*)",
-      "destination": "/electra/index.html"
     },
     {
       "source": "/about",

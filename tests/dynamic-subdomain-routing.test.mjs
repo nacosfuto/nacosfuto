@@ -118,19 +118,28 @@ test('vercel.json has domain-agnostic host rewrites for all 7 subdomains and gua
     'vercel.json must rewrite apex "/" to /website.html'
   );
   for (const [hostPattern, dest] of [
-    ['^portal\\..+', '/portal/index.html'],
-    ['^upskill\\..+', '/upskill-hub/index.html'],
-    ['^electra\\..+', '/electra/index.html'],
-    ['^admin\\..+', '/admin/index.html'],
-    ['^portal-admin\\..+', '/portal-admin/index.html'],
-    ['^upskill-admin\\..+', '/upskill-admin/index.html'],
-    ['^electra-admin\\..+', '/electra-admin/index.html']
+    ['^portal\\..+', '/portal/app.html'],
+    ['^upskill\\..+', '/upskill-hub/app.html'],
+    ['^electra\\..+', '/electra/app.html'],
+    ['^admin\\..+', '/admin/app.html'],
+    ['^portal-admin\\..+', '/portal-admin/app.html'],
+    ['^upskill-admin\\..+', '/upskill-admin/app.html'],
+    ['^electra-admin\\..+', '/electra-admin/app.html']
   ]) {
     assert.ok(
       vercelConfig.rewrites.some(
         (r) => r.source === '/' && r.destination === dest && r.has?.some((h) => h.type === 'host' && h.value === hostPattern)
       ),
       `vercel.json must explicitly rewrite "/" on ${hostPattern} to ${dest}`
+    );
+  }
+
+  // Legacy path-based rewrites (/portal, /electra, /upskill-hub, /admin, etc.) must NOT exist on the apex domain
+  for (const legacyPath of ['/portal', '/electra', '/upskill-hub', '/admin', '/portal-admin', '/upskill-admin', '/electra-admin']) {
+    assert.equal(
+      vercelConfig.rewrites.some((r) => r.source === legacyPath && !r.has),
+      false,
+      `Legacy apex rewrite for ${legacyPath} must be removed so it returns 404`
     );
   }
 });

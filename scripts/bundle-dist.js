@@ -100,11 +100,6 @@ if (fs.existsSync(portalDist)) {
   fs.mkdirSync(targetPortalDist, { recursive: true });
   fs.cpSync(portalDist, targetPortalDist, { recursive: true });
 
-  const portalIndex = path.join(portalDist, 'index.html');
-  if (fs.existsSync(portalIndex)) {
-    fs.copyFileSync(portalIndex, path.join(targetDist, 'portal.html'));
-  }
-
   const gatewayRedirect = path.join(portalDist, 'gateway-redirect.html');
   if (fs.existsSync(gatewayRedirect)) {
     fs.copyFileSync(gatewayRedirect, path.join(targetDist, 'gateway-redirect.html'));
@@ -127,11 +122,6 @@ if (fs.existsSync(upskillHubDist)) {
   console.log('[bundle-dist] 5/8 Copying apps/upskill-hub/dist -> dist/upskill-hub (Upskill Hub)...');
   fs.mkdirSync(targetUpskillHubDist, { recursive: true });
   fs.cpSync(upskillHubDist, targetUpskillHubDist, { recursive: true });
-
-  const upskillIndex = path.join(upskillHubDist, 'index.html');
-  if (fs.existsSync(upskillIndex)) {
-    fs.copyFileSync(upskillIndex, path.join(targetDist, 'upskill-hub.html'));
-  }
 } else {
   console.warn('[bundle-dist] Warning: apps/upskill-hub/dist was not found.');
 }
@@ -141,11 +131,6 @@ if (fs.existsSync(upskillAdminDist)) {
   console.log('[bundle-dist] 6/8 Copying apps/upskill-admin/dist -> dist/upskill-admin (Upskill Admin)...');
   fs.mkdirSync(targetUpskillAdminDist, { recursive: true });
   fs.cpSync(upskillAdminDist, targetUpskillAdminDist, { recursive: true });
-
-  const upskillAdminIndex = path.join(upskillAdminDist, 'index.html');
-  if (fs.existsSync(upskillAdminIndex)) {
-    fs.copyFileSync(upskillAdminIndex, path.join(targetDist, 'upskill-admin.html'));
-  }
 } else {
   console.warn('[bundle-dist] Warning: apps/upskill-admin/dist was not found.');
 }
@@ -155,11 +140,6 @@ if (fs.existsSync(electraDist)) {
   console.log('[bundle-dist] 7/8 Copying apps/electra/dist -> dist/electra (Electra Voter Portal)...');
   fs.mkdirSync(targetElectraDist, { recursive: true });
   fs.cpSync(electraDist, targetElectraDist, { recursive: true });
-
-  const electraIndex = path.join(electraDist, 'index.html');
-  if (fs.existsSync(electraIndex)) {
-    fs.copyFileSync(electraIndex, path.join(targetDist, 'electra.html'));
-  }
 } else {
   console.warn('[bundle-dist] Warning: apps/electra/dist was not found.');
 }
@@ -169,11 +149,6 @@ if (fs.existsSync(electraAdminDist)) {
   console.log('[bundle-dist] 8/8 Copying apps/electra-admin/dist -> dist/electra-admin (Electra Commission Admin)...');
   fs.mkdirSync(targetElectraAdminDist, { recursive: true });
   fs.cpSync(electraAdminDist, targetElectraAdminDist, { recursive: true });
-
-  const electraAdminIndex = path.join(electraAdminDist, 'index.html');
-  if (fs.existsSync(electraAdminIndex)) {
-    fs.copyFileSync(electraAdminIndex, path.join(targetDist, 'electra-admin.html'));
-  }
 } else {
   console.warn('[bundle-dist] Warning: apps/electra-admin/dist was not found.');
 }
@@ -186,12 +161,29 @@ try {
   console.warn('[bundle-dist] Warning: SEO pre-rendering error:', seoErr.message);
 }
 
-// Move root dist/index.html -> dist/website.html so Vercel's filesystem check
-// does not intercept "/" on subdomains (portal., upskill., electra., admin., etc.)
-// before host-based rewrites in vercel.json can run.
+// Move root dist/index.html -> dist/website.html and each sub-app's index.html -> app.html
+// so Vercel's filesystem check never serves "/" on subdomains as the main website AND never
+// serves legacy apex paths (/portal, /electra, /upskill-hub, /admin, etc.) on the main domain.
 const rootIndexPath = path.join(targetDist, 'index.html');
 const websiteHtmlPath = path.join(targetDist, 'website.html');
 if (fs.existsSync(rootIndexPath)) {
   fs.renameSync(rootIndexPath, websiteHtmlPath);
   console.log('[bundle-dist] Moved dist/index.html -> dist/website.html for clean subdomain host routing');
 }
+
+for (const subDir of [
+  'portal',
+  'upskill-hub',
+  'electra',
+  'admin',
+  'portal-admin',
+  'upskill-admin',
+  'electra-admin'
+]) {
+  const subIndex = path.join(targetDist, subDir, 'index.html');
+  const subAppHtml = path.join(targetDist, subDir, 'app.html');
+  if (fs.existsSync(subIndex)) {
+    fs.renameSync(subIndex, subAppHtml);
+  }
+}
+console.log('[bundle-dist] Moved sub-app index.html -> app.html so legacy apex paths return 404');
