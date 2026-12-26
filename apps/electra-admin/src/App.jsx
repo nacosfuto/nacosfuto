@@ -772,7 +772,7 @@ export default function App() {
 
   return (
     <NacosAnimationProvider portal="admin">
-    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#041801] text-slate-900 dark:text-white flex flex-col font-sans selection:bg-[#138601] selection:text-white print:pl-0 transition-colors">
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#041801] text-slate-900 dark:text-white flex flex-col font-sans print:pl-0 transition-colors">
       
       {/* ─── Desktop Collapsible Sidebar (Full-height, clean editorial finish) ─── */}
       <aside
@@ -793,12 +793,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveTab('overview')}
-              className="flex items-center gap-2 min-w-0 cursor-pointer"
+              className="flex items-center min-w-0 cursor-pointer"
             >
               <img src={electraLogo} alt="Electra" className="h-7 w-auto object-contain shrink-0" />
-              <span className="px-1.5 py-0.5 rounded-[var(--radius-control)] border border-slate-200 dark:border-[#138601]/35 text-[10px] font-semibold text-slate-500 dark:text-green-300 uppercase tracking-wider shrink-0">
-                Electra
-              </span>
             </button>
           )}
           <button
@@ -1090,36 +1087,6 @@ export default function App() {
 
       {/* ─── MAIN CONTENT CONTAINER ─── */}
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-        
-        {/* Navigation Tabs Bar */}
-        <div className="flex items-center gap-2 border-b border-gray-200 dark:border-[#138601]/25 pb-3 overflow-x-auto">
-          {navTabs.map((tab) => {
-            const Icon = tab.icon;
-            const isSel = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-3.5 py-2 rounded-[var(--radius-button)] text-xs font-bold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shadow-xs ${
-                  isSel
-                    ? 'bg-[#138601] text-white shadow-[#138601]/20'
-                    : 'bg-white dark:bg-[#083002]/60 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/5 border border-gray-200 dark:border-[#138601]/25'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{tab.label}</span>
-                {tab.badge !== undefined && (
-                  <span className={`px-1.5 py-0.5 rounded-[var(--radius-control)] text-[10px] font-mono ${
-                    isSel ? 'bg-white/20 text-white' : 'bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300'
-                  }`}>
-                    {tab.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
 
         {/* ========================================================
             TAB 1: CONSOLE OVERVIEW (PORTAL ADMIN METRIC CARDS)

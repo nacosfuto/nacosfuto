@@ -69,7 +69,7 @@ export default function ElectraAdminLogin({ onLoginSuccess }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#041801] text-white flex flex-col justify-between selection:bg-[#138601] selection:text-white font-sans">
+    <div className="min-h-screen bg-[#041801] text-white flex flex-col justify-between font-sans">
       {/* Top Banner */}
       <header className="p-6 flex items-center justify-between border-b border-[#138601]/20">
         <div className="flex items-center gap-3">
