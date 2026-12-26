@@ -108,6 +108,31 @@ test('vercel.json has domain-agnostic host rewrites for all 7 subdomains and gua
     const rule = vercelConfig.redirects.find((r) => r.source === removedSource);
     assert.equal(rule, undefined, `Legacy cross-app redirect for ${removedSource} should be removed`);
   }
+
+  // Root "/" must route to /website.html (not static /index.html) so Vercel's filesystem check
+  // never hijacks "/" on subdomains before host-based rewrites run.
+  const bundleDist = fs.readFileSync(path.join(ROOT, 'scripts/bundle-dist.js'), 'utf8');
+  assert.match(bundleDist, /website\.html/, 'bundle-dist.js must move root index.html to website.html');
+  assert.ok(
+    vercelConfig.rewrites.some((r) => r.source === '/' && r.destination === '/website.html'),
+    'vercel.json must rewrite apex "/" to /website.html'
+  );
+  for (const [hostPattern, dest] of [
+    ['^portal\\..+', '/portal/index.html'],
+    ['^upskill\\..+', '/upskill-hub/index.html'],
+    ['^electra\\..+', '/electra/index.html'],
+    ['^admin\\..+', '/admin/index.html'],
+    ['^portal-admin\\..+', '/portal-admin/index.html'],
+    ['^upskill-admin\\..+', '/upskill-admin/index.html'],
+    ['^electra-admin\\..+', '/electra-admin/index.html']
+  ]) {
+    assert.ok(
+      vercelConfig.rewrites.some(
+        (r) => r.source === '/' && r.destination === dest && r.has?.some((h) => h.type === 'host' && h.value === hostPattern)
+      ),
+      `vercel.json must explicitly rewrite "/" on ${hostPattern} to ${dest}`
+    );
+  }
 });
 
 test('DesktopNav uses getAppUrls() for Portal CTA instead of hardcoded /portal fallback', () => {

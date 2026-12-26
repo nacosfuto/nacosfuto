@@ -185,3 +185,13 @@ try {
 } catch (seoErr) {
   console.warn('[bundle-dist] Warning: SEO pre-rendering error:', seoErr.message);
 }
+
+// Move root dist/index.html -> dist/website.html so Vercel's filesystem check
+// does not intercept "/" on subdomains (portal., upskill., electra., admin., etc.)
+// before host-based rewrites in vercel.json can run.
+const rootIndexPath = path.join(targetDist, 'index.html');
+const websiteHtmlPath = path.join(targetDist, 'website.html');
+if (fs.existsSync(rootIndexPath)) {
+  fs.renameSync(rootIndexPath, websiteHtmlPath);
+  console.log('[bundle-dist] Moved dist/index.html -> dist/website.html for clean subdomain host routing');
+}

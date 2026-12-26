@@ -162,6 +162,11 @@
       "destination": "/seo-pages/portal/private.html"
     },
     {
+      "source": "/",
+      "has": [{ "type": "host", "value": "^portal\\..+" }],
+      "destination": "/portal/index.html"
+    },
+    {
       "source": "/((?!portal/|api/|seo-pages/|.*\\.).*)",
       "has": [{ "type": "host", "value": "^portal\\..+" }],
       "destination": "/portal/index.html"
@@ -195,6 +200,11 @@
       "source": "/(admin|my-learning|my-courses|my-workshops|profile|create-course|forgot-password|instructor)(.*)",
       "has": [{ "type": "host", "value": "^upskill\\..+" }],
       "destination": "/seo-pages/upskill/private.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "^upskill\\..+" }],
+      "destination": "/upskill-hub/index.html"
     },
     {
       "source": "/((?!upskill-hub/|api/|seo-pages/|.*\\.).*)",
@@ -252,6 +262,11 @@
       "destination": "/seo-pages/electra/vote.html"
     },
     {
+      "source": "/",
+      "has": [{ "type": "host", "value": "^electra\\..+" }],
+      "destination": "/electra/index.html"
+    },
+    {
       "source": "/((?!electra/|api/|seo-pages/|.*\\.).*)",
       "has": [{ "type": "host", "value": "^electra\\..+" }],
       "destination": "/electra/index.html"
@@ -265,6 +280,11 @@
       "source": "/assets/(.*)",
       "has": [{ "type": "host", "value": "^admin\\..+" }],
       "destination": "/admin/assets/$1"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "^admin\\..+" }],
+      "destination": "/admin/index.html"
     },
     {
       "source": "/((?!admin/|api/|.*\\.).*)",
@@ -282,6 +302,11 @@
       "destination": "/portal-admin/assets/$1"
     },
     {
+      "source": "/",
+      "has": [{ "type": "host", "value": "^portal-admin\\..+" }],
+      "destination": "/portal-admin/index.html"
+    },
+    {
       "source": "/((?!portal-admin/|api/|.*\\.).*)",
       "has": [{ "type": "host", "value": "^portal-admin\\..+" }],
       "destination": "/portal-admin/index.html"
@@ -297,6 +322,11 @@
       "destination": "/upskill-admin/assets/$1"
     },
     {
+      "source": "/",
+      "has": [{ "type": "host", "value": "^upskill-admin\\..+" }],
+      "destination": "/upskill-admin/index.html"
+    },
+    {
       "source": "/((?!upskill-admin/|api/|.*\\.).*)",
       "has": [{ "type": "host", "value": "^upskill-admin\\..+" }],
       "destination": "/upskill-admin/index.html"
@@ -310,6 +340,11 @@
       "source": "/assets/(.*)",
       "has": [{ "type": "host", "value": "^electra-admin\\..+" }],
       "destination": "/electra-admin/assets/$1"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "^electra-admin\\..+" }],
+      "destination": "/electra-admin/index.html"
     },
     {
       "source": "/((?!electra-admin/|api/|.*\\.).*)",
@@ -601,8 +636,12 @@
       "destination": "/seo-pages/website/placeholder.html"
     },
     {
+      "source": "/",
+      "destination": "/website.html"
+    },
+    {
       "source": "/((?!api/)(?!.*\\.).*)",
-      "destination": "/index.html"
+      "destination": "/website.html"
     }
   ]
 }
