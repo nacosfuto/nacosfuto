@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Vote
 } from 'lucide-react';
+import ContestantAvatar from '../components/ContestantAvatar';
 import { 
   getContestants, 
   getElectraPosts, 
@@ -194,16 +195,12 @@ export default function ManifestosPage({ onOpenManifesto, onOpenBallot: _onOpenB
                     >
                       {/* Image (First Column) */}
                       <td className="py-2.5 px-4 text-center border-r border-slate-200/80 w-20">
-                        <div className="w-12 h-12 rounded-[var(--radius-button)] overflow-hidden bg-slate-100 border border-slate-200 mx-auto shadow-2xs">
-                          <img
-                            src={candidate.photoUrl || candidate.imageUrl || '/default-avatar.png'}
-                            alt={candidate.name}
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                              e.target.src = 'https://res.cloudinary.com/a2mmcttn/image/upload/v1788569274/nacos/executives/president_irechukwu.jpg';
-                            }}
-                          />
-                        </div>
+                        <ContestantAvatar
+                          src={candidate.photoUrl || candidate.imageUrl}
+                          name={candidate.name}
+                          className="w-12 h-12 rounded-[var(--radius-button)] mx-auto shadow-2xs"
+                          textClassName="text-sm"
+                        />
                       </td>
 
                       {/* Name */}

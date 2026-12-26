@@ -16,6 +16,8 @@ import {
   CheckCircle2
 } from 'lucide-react';
 
+import ContestantAvatar from './ContestantAvatar';
+
 export default function ManifestoModal({ contestant, isOpen, onClose, onSelectVote }) {
   // Resolve document URL from all supported storage providers (Backblaze B2, Cloudinary, Supabase)
   const resolveDocUrl = () => {
@@ -125,16 +127,12 @@ export default function ManifestoModal({ contestant, isOpen, onClose, onSelectVo
         {/* Modal Header */}
         <div className="p-4 sm:p-5 bg-slate-50 border-b border-slate-200 flex items-start justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-[var(--radius-card)] overflow-hidden border border-slate-200 shadow-2xs shrink-0 bg-slate-100">
-              <img
-                src={contestant.photoUrl || 'https://res.cloudinary.com/a2mmcttn/image/upload/v1788569274/nacos/executives/president_irechukwu.jpg'}
-                alt={contestant.name}
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  e.currentTarget.src = 'https://res.cloudinary.com/a2mmcttn/image/upload/v1788569274/nacos/executives/president_irechukwu.jpg';
-                }}
-              />
-            </div>
+            <ContestantAvatar
+              src={contestant.photoUrl}
+              name={contestant.name}
+              className="w-12 h-12 sm:w-14 sm:h-14 rounded-[var(--radius-card)] shadow-2xs"
+              textClassName="text-base sm:text-lg"
+            />
             <div className="min-w-0">
               <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#138601] mb-0.5">
                 <Award className="w-3 h-3" />

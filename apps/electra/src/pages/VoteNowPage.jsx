@@ -15,6 +15,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import VerifiedCheckmark from '../components/VerifiedCheckmark';
+import ContestantAvatar from '../components/ContestantAvatar';
 import { 
   getActiveElection, 
   getElectraPosts, 
@@ -440,16 +441,12 @@ export default function VoteNowPage({
                             </div>
 
                             {/* Candidate Avatar */}
-                            <div className="w-12 h-12 rounded-[var(--radius-button)] overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
-                              <img
-                                src={candidate.photoUrl || candidate.imageUrl || '/default-avatar.png'}
-                                alt={candidate.name}
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                  e.target.src = 'https://res.cloudinary.com/a2mmcttn/image/upload/v1788569274/nacos/executives/president_irechukwu.jpg';
-                                }}
-                              />
-                            </div>
+                            <ContestantAvatar
+                              src={candidate.photoUrl || candidate.imageUrl}
+                              name={candidate.name}
+                              className="w-12 h-12 rounded-[var(--radius-button)]"
+                              textClassName="text-sm"
+                            />
 
                             {/* Candidate Details */}
                             <div className="min-w-0 flex-1 space-y-1">

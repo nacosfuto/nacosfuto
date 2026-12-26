@@ -18,6 +18,7 @@ import {
   BarChart3,
   ArrowLeft
 } from 'lucide-react';
+import ContestantAvatar from '../components/ContestantAvatar';
 import { 
   getLiveElectionResults, 
   apiGetAuthoritativeResults, 
@@ -264,10 +265,11 @@ export default function LiveResultsPage() {
                   >
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-3">
-                        <img
+                        <ContestantAvatar
                           src={cnd.photoUrl}
-                          alt={cnd.name}
-                          className="w-8 h-8 rounded-[var(--radius-control)] object-cover border border-slate-200"
+                          name={cnd.name}
+                          className="w-8 h-8 rounded-[var(--radius-control)]"
+                          textClassName="text-[11px]"
                         />
                         <div>
                           <span className="font-bold text-slate-900">{cnd.name}</span>

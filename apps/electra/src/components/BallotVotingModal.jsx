@@ -14,6 +14,7 @@ import {
   ExternalLink 
 } from 'lucide-react';
 import VerifiedCheckmark from './VerifiedCheckmark';
+import ContestantAvatar from './ContestantAvatar';
 import { castBallot, getElectraPosts, getContestants, fetchLiveElectraData } from '@nacos/supabase/electraService';
 import { calculateAcademicProgression } from '@nacos/config/academic';
 
@@ -281,18 +282,18 @@ export default function BallotVotingModal({
                                 : 'bg-slate-50 border-slate-200 hover:border-slate-300'
                             }`}
                           >
-                            <div className="w-12 h-12 rounded-[var(--radius-button)] overflow-hidden bg-slate-200 shrink-0 relative">
-                              <img
-                                src={cnd.photoUrl}
-                                alt={cnd.name}
-                                className="w-full h-full object-cover"
-                              />
+                            <ContestantAvatar
+                              src={cnd.photoUrl}
+                              name={cnd.name}
+                              className="w-12 h-12 rounded-[var(--radius-button)]"
+                              textClassName="text-sm"
+                            >
                               {isChosen && (
                                 <div className="absolute inset-0 bg-[#138601]/40 flex items-center justify-center">
                                   <CheckCircle2 className="w-5 h-5 text-white" />
                                 </div>
                               )}
-                            </div>
+                            </ContestantAvatar>
 
                             <div className="min-w-0 flex-1">
                               <div className="text-xs font-bold text-slate-900 truncate">{cnd.name}</div>

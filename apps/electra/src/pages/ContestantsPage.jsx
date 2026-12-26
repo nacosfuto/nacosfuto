@@ -10,6 +10,7 @@ import {
   ArrowRight, 
   Filter
 } from 'lucide-react';
+import ContestantAvatar from '../components/ContestantAvatar';
 import { 
   getElectraPosts, 
   getContestants, 
@@ -186,16 +187,12 @@ export default function ContestantsPage({ onOpenBallot: _onOpenBallot, onOpenMan
                 {/* Photo & Post Header */}
                 <div className="flex items-start gap-4 mb-4">
                   {/* Square with subtle curved corners (4px) */}
-                  <div className="w-16 h-16 rounded-[var(--radius-control)] overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
-                    <img
-                      src={cnd.photoUrl}
-                      alt={cnd.name}
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        e.currentTarget.src = 'https://res.cloudinary.com/a2mmcttn/image/upload/v1788569274/nacos/executives/president_irechukwu.jpg';
-                      }}
-                    />
-                  </div>
+                  <ContestantAvatar
+                    src={cnd.photoUrl}
+                    name={cnd.name}
+                    className="w-16 h-16 rounded-[var(--radius-control)]"
+                    textClassName="text-lg"
+                  />
                   <div className="min-w-0">
                     <span className="inline-block px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold uppercase tracking-wider bg-green-50 text-[#138601] border border-green-200 mb-1">
                       {cnd.runningPost}
