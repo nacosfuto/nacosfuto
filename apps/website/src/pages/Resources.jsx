@@ -691,18 +691,6 @@ const Resources = ({ isPreviewPage = false }) => {
                               .replace(/s$/i, '')
                           : null;
 
-              const resourceTypePillClass = isPastQuestion
-                ? 'bg-rose-500/12 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300 border-rose-400/30'
-                : isHandout
-                  ? 'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 border-emerald-400/30'
-                  : isBook
-                    ? 'bg-indigo-500/12 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 border-indigo-400/30'
-                    : isVideo
-                      ? 'bg-purple-500/12 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300 border-purple-400/30'
-                      : isTutorial
-                        ? 'bg-teal-500/12 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300 border-teal-400/30'
-                        : 'bg-slate-500/12 text-slate-700 dark:bg-slate-500/20 dark:text-slate-300 border-slate-400/30';
-
               const badgeColor = isVideo
                 ? 'bg-purple-500/15 text-purple-600 dark:text-purple-300 border-purple-400/30'
                 : isBook
@@ -748,7 +736,7 @@ const Resources = ({ isPreviewPage = false }) => {
                     </div>
 
                     {resourceTypeLabel && (
-                      <span className={`mt-2 px-2 py-0.5 rounded-md text-[10px] font-bold border leading-none ${resourceTypePillClass}`}>
+                      <span className="mt-2 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-gray-200/80 dark:bg-white/10 text-gray-700 dark:text-gray-200 leading-none">
                         {resourceTypeLabel}
                       </span>
                     )}
