@@ -729,11 +729,22 @@ export async function createPaymentCheckout({
       throw new Error('Valid server-side BACHS_API_KEY is not configured');
     }
 
+    const configuredSiteOrigin = process.env.PUBLIC_SITE_URL || process.env.SITE_URL || 'https://nacosfuto.com.ng';
+    const dynamicPortalOrigin = (() => {
+      try {
+        const parsed = new URL(/^https?:\/\//i.test(configuredSiteOrigin) ? configuredSiteOrigin : `https://${configuredSiteOrigin}`);
+        const rootHost = parsed.hostname.replace(/^(www|portal|upskill|electra|admin|portal-admin|upskill-admin|electra-admin)\./i, '');
+        return `${parsed.protocol}//portal.${rootHost}`;
+      } catch (_) {
+        return 'https://portal.nacosfuto.com.ng';
+      }
+    })();
+
     const publicOrigin = (
       process.env.PUBLIC_PORTAL_URL || 
       process.env.NEXT_PUBLIC_PORTAL_URL || 
       process.env.VITE_PORTAL_URL || 
-      'https://nacosfuto.com.ng/portal'
+      dynamicPortalOrigin
     ).replace(/\/+$/, '');
 
     const isLocalReturn = returnUrl.includes('localhost') || returnUrl.includes('127.0.0.1');

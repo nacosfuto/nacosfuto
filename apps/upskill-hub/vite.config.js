@@ -5,7 +5,7 @@ import path from 'path';
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
-  base: mode === 'production' ? '/upskill-hub/' : '/',
+  base: process.env.VITE_BASE_PATH || (mode === 'production' ? '/upskill-hub/' : '/'),
   envDir: path.resolve(__dirname, '../../'),
   plugins: [react(), tailwindcss()],
   resolve: {

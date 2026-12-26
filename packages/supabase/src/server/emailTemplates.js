@@ -6,6 +6,8 @@
  * Enforces left-aligned official logo, sharp corners (no rounded borders), and subjects without OTP/codes.
  */
 
+import { resolveAppUrlsForOrigin } from '../../../config/urls.js';
+
 const NACOS_LOGO_URL = 'https://res.cloudinary.com/a2mmcttn/image/upload/v1791331612/nacos/general/full-logo-light.png';
 
 export const NACOS_EMAIL_ASSETS = {
@@ -342,29 +344,19 @@ export function formatPaymentCategoryName(paymentType = '') {
 }
 
 /**
- * Resolves the public student portal URL
+ * Resolves the public student portal URL dynamically without forcing path-based fallbacks.
  */
 function resolvePortalUrl(customUrl = '') {
   if (customUrl && typeof customUrl === 'string' && customUrl.startsWith('http')) {
-    let clean = customUrl.replace(/\/+$/, '');
-    if (clean === 'https://portal.nacosfuto.com.ng') {
-      clean = 'https://nacosfuto.com.ng/portal';
-    }
-    return clean;
+    return customUrl.replace(/\/+$/, '');
   }
   const env = typeof process !== 'undefined' ? process.env : {};
-  let portalBase = (
-    env.PUBLIC_PORTAL_URL ||
-    env.NEXT_PUBLIC_PORTAL_URL ||
-    env.VITE_PORTAL_URL ||
-    'https://nacosfuto.com.ng/portal'
-  ).replace(/\/+$/, '');
-
-  if (portalBase === 'https://portal.nacosfuto.com.ng') {
-    portalBase = 'https://nacosfuto.com.ng/portal';
+  const explicitPortal = env.PUBLIC_PORTAL_URL || env.NEXT_PUBLIC_PORTAL_URL || env.VITE_PORTAL_URL;
+  if (explicitPortal) {
+    return explicitPortal.replace(/\/+$/, '');
   }
-
-  return portalBase;
+  const siteOrigin = env.PUBLIC_SITE_URL || env.SITE_URL || 'https://nacosfuto.com.ng';
+  return resolveAppUrlsForOrigin(siteOrigin).portal.replace(/\/+$/, '');
 }
 
 /**

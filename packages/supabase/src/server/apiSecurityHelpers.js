@@ -3,6 +3,8 @@
  * Shared server-side security and validation helpers extracted from api/index.js.
  */
 
+import { extractRootDomain } from '../../../config/urls.js';
+
 export function isAllowedOrigin(origin) {
   if (!origin) return false;
   try {
@@ -12,6 +14,14 @@ export function isAllowedOrigin(origin) {
     if (!isProdEnv && (hostname === 'localhost' || hostname === '127.0.0.1')) return true;
     if (hostname === 'nacosfuto.com.ng' || hostname.endsWith('.nacosfuto.com.ng')) return true;
     if (hostname === 'nacosfuto.org.ng' || hostname.endsWith('.nacosfuto.org.ng')) return true;
+    const configuredSite = process.env.PUBLIC_SITE_URL || process.env.SITE_URL || '';
+    if (configuredSite) {
+      try {
+        const siteHost = new URL(/^https?:\/\//i.test(configuredSite) ? configuredSite : `https://${configuredSite}`).hostname;
+        const siteRoot = extractRootDomain(siteHost);
+        if (siteRoot && (hostname === siteRoot || hostname.endsWith(`.${siteRoot}`))) return true;
+      } catch (_) {}
+    }
     const vercelHost = (process.env.VERCEL_URL || '').replace(/^https?:\/\//, '').split('/')[0];
     if (vercelHost && hostname === vercelHost) return true;
     const extraOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);

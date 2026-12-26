@@ -6,12 +6,9 @@ import { NacosQueryProvider } from '@nacos/state';
 import App, { ElectraErrorBoundary } from './App.jsx';
 import './index.css';
 
-// Ensure basename is clean and never has an incompatible trailing slash in React Router v6
+// Mount at '/electra' only when accessed via legacy nested path; mount at '/' on subdomain or dev server
 const isNestedUnderElectra = typeof window !== 'undefined' && window.location.pathname.startsWith('/electra');
-const rawBase = import.meta.env.BASE_URL || '/';
-const cleanBase = isNestedUnderElectra 
-  ? '/electra' 
-  : (rawBase.endsWith('/') && rawBase.length > 1 ? rawBase.slice(0, -1) : rawBase);
+const cleanBase = isNestedUnderElectra ? '/electra' : '/';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

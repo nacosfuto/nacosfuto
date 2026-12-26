@@ -78,7 +78,7 @@ export class ElectraErrorBoundary extends React.Component {
                     localStorage.removeItem('nacos_electra_posts_db');
                     localStorage.removeItem('nacos_electra_contestants_db');
                   } catch { /* ignore */ }
-                  window.location.href = '/electra';
+                  window.location.href = getAppUrls().electra;
                 }}
                 className="px-5 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
               >
@@ -198,7 +198,7 @@ export default function App() {
 
   return (
     <NacosAnimationProvider portal="electra">
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col font-sans selection:bg-[#138601] selection:text-white">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col font-sans">
       <ElectraSEOHandler election={election} />
       {/* Top Navbar */}
       <ElectraNavbar

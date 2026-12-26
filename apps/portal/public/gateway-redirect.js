@@ -2,14 +2,28 @@
   var redirected = false;
   var redirectBtn = document.getElementById('redirect-btn');
 
+  function extractRootHost(hostname) {
+    var clean = String(hostname || '').toLowerCase().replace(/\.+$/, '');
+    var prefixes = ['www.', 'portal.', 'upskill.', 'electra.', 'admin.', 'portal-admin.', 'upskill-admin.', 'electra-admin.'];
+    for (var i = 0; i < prefixes.length; i++) {
+      if (clean.indexOf(prefixes[i]) === 0 && clean.length > prefixes[i].length) {
+        return clean.slice(prefixes[i].length);
+      }
+    }
+    return clean;
+  }
+
   function isAllowedRedirectUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== 'string') return false;
     try {
       var parsed = new URL(rawUrl, window.location.origin);
       if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
       var host = parsed.hostname.toLowerCase();
+      var currentHost = window.location.hostname.toLowerCase();
+      var currentRoot = extractRootHost(currentHost);
       return (
-        host === window.location.hostname.toLowerCase() ||
+        host === currentHost ||
+        (currentRoot && (host === currentRoot || host.endsWith('.' + currentRoot))) ||
         host === 'nacosfuto.com.ng' || host.endsWith('.nacosfuto.com.ng') ||
         host === 'nacosfuto.org.ng' || host.endsWith('.nacosfuto.org.ng') ||
         host === 'bachs.io' || host.endsWith('.bachs.io') ||

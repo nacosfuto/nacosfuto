@@ -26,6 +26,41 @@
       ]
     },
     {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "^(admin|portal-admin|upskill-admin|electra-admin)\\..+" }],
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
+      "source": "/(dashboard|results|dues|courses|resources|resource-hub|profile|id-card|id|receipt|payment|notices|bulletin|events|forgot-password|verify|admin-hub|admin-portal|admin-gateway|admin-access)(.*)",
+      "has": [{ "type": "host", "value": "^portal\\..+" }],
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
+      "source": "/(admin|my-learning|my-courses|my-workshops|profile|create-course|forgot-password|instructor)(.*)",
+      "has": [{ "type": "host", "value": "^upskill\\..+" }],
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
+      "source": "/courses/([^/]+)/learn(.*)",
+      "has": [{ "type": "host", "value": "^upskill\\..+" }],
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
+      "source": "/(vote|ballot)(.*)",
+      "has": [{ "type": "host", "value": "^electra\\..+" }],
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
       "source": "/(admin|portal-admin|upskill-admin|electra-admin|admin-hub|admin-portal|admin-gateway)(.*)",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
@@ -75,34 +110,13 @@
     }
   ],
   "redirects": [
-    { "source": "/calendar", "destination": "/about/calendar", "permanent": true },
-    { "source": "/login", "destination": "/portal/login", "permanent": true },
-    { "source": "/dashboard", "destination": "/portal/dashboard", "permanent": true },
-    { "source": "/results", "destination": "/portal/results", "permanent": true },
-    { "source": "/id-card", "destination": "/portal/id-card", "permanent": true },
-    { "source": "/id-card/:path*", "destination": "/portal/id-card/:path*", "permanent": true },
-    { "source": "/receipt", "destination": "/portal/receipt", "permanent": true },
-    { "source": "/receipt/:path*", "destination": "/portal/receipt/:path*", "permanent": true },
-    { "source": "/dues", "destination": "/portal/dues", "permanent": true },
-    { "source": "/dues/:path*", "destination": "/portal/dues/:path*", "permanent": true },
-    { "source": "/payment/:path*", "destination": "/portal/payment/:path*", "permanent": true },
-    { "source": "/admin-login", "destination": "/admin/login", "permanent": true },
-    { "source": "/courses", "destination": "/upskill-hub/courses", "permanent": true },
-    { "source": "/courses/:path*", "destination": "/upskill-hub/courses/:path*", "permanent": true },
-    { "source": "/upskill", "destination": "/upskill-hub", "permanent": true },
-    { "source": "/upskill/:path*", "destination": "/upskill-hub/:path*", "permanent": true },
-    { "source": "/hackathons/agentic-build", "destination": "/hackathons/the-agentic-build", "permanent": true },
-    { "source": "/hackathons/agentic-build/apply", "destination": "/hackathons/the-agentic-build/apply", "permanent": true },
-    { "source": "/hackathons/BuildXNACOS", "destination": "/hackathons/the-agentic-build", "permanent": true },
-    { "source": "/hackathons/BuildXNACOS/apply", "destination": "/hackathons/the-agentic-build/apply", "permanent": true },
-    { "source": "/portal/hackathons", "destination": "/hackathons/the-agentic-build", "permanent": true },
-    { "source": "/portal/hackathons/:path*", "destination": "/hackathons/the-agentic-build", "permanent": true },
-    { "source": "/portal/admin/:path*", "destination": "/admin/:path*", "permanent": true },
-    { "source": "/portal/portal-admin/:path*", "destination": "/portal-admin/:path*", "permanent": true },
-    { "source": "/portal/electra/:path*", "destination": "/electra/:path*", "permanent": true },
-    { "source": "/portal/electra-admin/:path*", "destination": "/electra-admin/:path*", "permanent": true },
-    { "source": "/privacy", "destination": "/privacy-policy", "permanent": true },
-    { "source": "/terms", "destination": "/terms-of-service", "permanent": true }
+    { "source": "/calendar", "missing": [{ "type": "host", "value": "^(portal|upskill|electra|admin|portal-admin|upskill-admin|electra-admin)\\..+" }], "destination": "/about/calendar", "permanent": true },
+    { "source": "/hackathons/agentic-build", "missing": [{ "type": "host", "value": "^(portal|upskill|electra|admin|portal-admin|upskill-admin|electra-admin)\\..+" }], "destination": "/hackathons/the-agentic-build", "permanent": true },
+    { "source": "/hackathons/agentic-build/apply", "missing": [{ "type": "host", "value": "^(portal|upskill|electra|admin|portal-admin|upskill-admin|electra-admin)\\..+" }], "destination": "/hackathons/the-agentic-build/apply", "permanent": true },
+    { "source": "/hackathons/BuildXNACOS", "missing": [{ "type": "host", "value": "^(portal|upskill|electra|admin|portal-admin|upskill-admin|electra-admin)\\..+" }], "destination": "/hackathons/the-agentic-build", "permanent": true },
+    { "source": "/hackathons/BuildXNACOS/apply", "missing": [{ "type": "host", "value": "^(portal|upskill|electra|admin|portal-admin|upskill-admin|electra-admin)\\..+" }], "destination": "/hackathons/the-agentic-build/apply", "permanent": true },
+    { "source": "/privacy", "missing": [{ "type": "host", "value": "^(portal|upskill|electra|admin|portal-admin|upskill-admin|electra-admin)\\..+" }], "destination": "/privacy-policy", "permanent": true },
+    { "source": "/terms", "missing": [{ "type": "host", "value": "^(portal|upskill|electra|admin|portal-admin|upskill-admin|electra-admin)\\..+" }], "destination": "/terms-of-service", "permanent": true }
   ],
   "rewrites": [
     {
@@ -116,6 +130,191 @@
     {
       "source": "/(webhook|webhooks|bachs-webhook)(.*)",
       "destination": "/api?_apiPath=payments/webhook"
+    },
+    {
+      "source": "/portal/(.*)",
+      "has": [{ "type": "host", "value": "^portal\\..+" }],
+      "destination": "/portal/$1"
+    },
+    {
+      "source": "/assets/(.*)",
+      "has": [{ "type": "host", "value": "^portal\\..+" }],
+      "destination": "/portal/assets/$1"
+    },
+    {
+      "source": "/gateway-redirect.html",
+      "has": [{ "type": "host", "value": "^portal\\..+" }],
+      "destination": "/portal/gateway-redirect.html"
+    },
+    {
+      "source": "/gateway-redirect.js",
+      "has": [{ "type": "host", "value": "^portal\\..+" }],
+      "destination": "/portal/gateway-redirect.js"
+    },
+    {
+      "source": "/register",
+      "has": [{ "type": "host", "value": "^portal\\..+" }],
+      "destination": "/seo-pages/portal/register.html"
+    },
+    {
+      "source": "/(dashboard|results|dues|courses|resources|resource-hub|profile|id-card|id|receipt|payment|notices|bulletin|events|forgot-password|verify|admin-hub|admin-portal|admin-gateway|admin-access)(.*)",
+      "has": [{ "type": "host", "value": "^portal\\..+" }],
+      "destination": "/seo-pages/portal/private.html"
+    },
+    {
+      "source": "/((?!portal/|api/|seo-pages/|.*\\.).*)",
+      "has": [{ "type": "host", "value": "^portal\\..+" }],
+      "destination": "/portal/index.html"
+    },
+    {
+      "source": "/upskill-hub/(.*)",
+      "has": [{ "type": "host", "value": "^upskill\\..+" }],
+      "destination": "/upskill-hub/$1"
+    },
+    {
+      "source": "/assets/(.*)",
+      "has": [{ "type": "host", "value": "^upskill\\..+" }],
+      "destination": "/upskill-hub/assets/$1"
+    },
+    {
+      "source": "/courses",
+      "has": [{ "type": "host", "value": "^upskill\\..+" }],
+      "destination": "/seo-pages/upskill/courses.html"
+    },
+    {
+      "source": "/workshops",
+      "has": [{ "type": "host", "value": "^upskill\\..+" }],
+      "destination": "/seo-pages/upskill/workshops.html"
+    },
+    {
+      "source": "/resources",
+      "has": [{ "type": "host", "value": "^upskill\\..+" }],
+      "destination": "/seo-pages/upskill/resources.html"
+    },
+    {
+      "source": "/(admin|my-learning|my-courses|my-workshops|profile|create-course|forgot-password|instructor)(.*)",
+      "has": [{ "type": "host", "value": "^upskill\\..+" }],
+      "destination": "/seo-pages/upskill/private.html"
+    },
+    {
+      "source": "/((?!upskill-hub/|api/|seo-pages/|.*\\.).*)",
+      "has": [{ "type": "host", "value": "^upskill\\..+" }],
+      "destination": "/upskill-hub/index.html"
+    },
+    {
+      "source": "/electra/(.*)",
+      "has": [{ "type": "host", "value": "^electra\\..+" }],
+      "destination": "/electra/$1"
+    },
+    {
+      "source": "/assets/(.*)",
+      "has": [{ "type": "host", "value": "^electra\\..+" }],
+      "destination": "/electra/assets/$1"
+    },
+    {
+      "source": "/accreditation",
+      "has": [{ "type": "host", "value": "^electra\\..+" }],
+      "destination": "/seo-pages/electra/accreditation.html"
+    },
+    {
+      "source": "/contestants",
+      "has": [{ "type": "host", "value": "^electra\\..+" }],
+      "destination": "/seo-pages/electra/contestants.html"
+    },
+    {
+      "source": "/manifestos",
+      "has": [{ "type": "host", "value": "^electra\\..+" }],
+      "destination": "/seo-pages/electra/manifestos.html"
+    },
+    {
+      "source": "/results",
+      "has": [{ "type": "host", "value": "^electra\\..+" }],
+      "destination": "/seo-pages/electra/results.html"
+    },
+    {
+      "source": "/guidelines",
+      "has": [{ "type": "host", "value": "^electra\\..+" }],
+      "destination": "/seo-pages/electra/guidelines.html"
+    },
+    {
+      "source": "/where-to-vote",
+      "has": [{ "type": "host", "value": "^electra\\..+" }],
+      "destination": "/seo-pages/electra/where-to-vote.html"
+    },
+    {
+      "source": "/news-and-press",
+      "has": [{ "type": "host", "value": "^electra\\..+" }],
+      "destination": "/seo-pages/electra/news-and-press.html"
+    },
+    {
+      "source": "/(vote|ballot)",
+      "has": [{ "type": "host", "value": "^electra\\..+" }],
+      "destination": "/seo-pages/electra/vote.html"
+    },
+    {
+      "source": "/((?!electra/|api/|seo-pages/|.*\\.).*)",
+      "has": [{ "type": "host", "value": "^electra\\..+" }],
+      "destination": "/electra/index.html"
+    },
+    {
+      "source": "/admin/(.*)",
+      "has": [{ "type": "host", "value": "^admin\\..+" }],
+      "destination": "/admin/$1"
+    },
+    {
+      "source": "/assets/(.*)",
+      "has": [{ "type": "host", "value": "^admin\\..+" }],
+      "destination": "/admin/assets/$1"
+    },
+    {
+      "source": "/((?!admin/|api/|.*\\.).*)",
+      "has": [{ "type": "host", "value": "^admin\\..+" }],
+      "destination": "/admin/index.html"
+    },
+    {
+      "source": "/portal-admin/(.*)",
+      "has": [{ "type": "host", "value": "^portal-admin\\..+" }],
+      "destination": "/portal-admin/$1"
+    },
+    {
+      "source": "/assets/(.*)",
+      "has": [{ "type": "host", "value": "^portal-admin\\..+" }],
+      "destination": "/portal-admin/assets/$1"
+    },
+    {
+      "source": "/((?!portal-admin/|api/|.*\\.).*)",
+      "has": [{ "type": "host", "value": "^portal-admin\\..+" }],
+      "destination": "/portal-admin/index.html"
+    },
+    {
+      "source": "/upskill-admin/(.*)",
+      "has": [{ "type": "host", "value": "^upskill-admin\\..+" }],
+      "destination": "/upskill-admin/$1"
+    },
+    {
+      "source": "/assets/(.*)",
+      "has": [{ "type": "host", "value": "^upskill-admin\\..+" }],
+      "destination": "/upskill-admin/assets/$1"
+    },
+    {
+      "source": "/((?!upskill-admin/|api/|.*\\.).*)",
+      "has": [{ "type": "host", "value": "^upskill-admin\\..+" }],
+      "destination": "/upskill-admin/index.html"
+    },
+    {
+      "source": "/electra-admin/(.*)",
+      "has": [{ "type": "host", "value": "^electra-admin\\..+" }],
+      "destination": "/electra-admin/$1"
+    },
+    {
+      "source": "/assets/(.*)",
+      "has": [{ "type": "host", "value": "^electra-admin\\..+" }],
+      "destination": "/electra-admin/assets/$1"
+    },
+    {
+      "source": "/((?!electra-admin/|api/|.*\\.).*)",
+      "has": [{ "type": "host", "value": "^electra-admin\\..+" }],
+      "destination": "/electra-admin/index.html"
     },
     {
       "source": "/portal-admin",

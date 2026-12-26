@@ -23,6 +23,7 @@ import {
   maskEmail
 } from './studentAuthApi.js';
 import { renderAdminAssignmentEmail } from './emailTemplates.js';
+import { resolveAppUrlsForOrigin } from '../../../config/urls.js';
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
 const OTP_EXPIRY_MINUTES = 15;
@@ -1092,14 +1093,17 @@ export async function handleCreateAdminUser({
     return { success: false, error: `Database insertion failed: ${insertErr.message}` };
   }
 
-  // 4. Resolve official login destination URL based on scope
-  let loginUrl = originUrl;
+  // 4. Resolve official login destination URL dynamically based on scope and current domain
+  const derivedUrls = resolveAppUrlsForOrigin(originUrl || process.env.PUBLIC_SITE_URL || 'https://nacosfuto.com.ng');
+  let loginUrl = derivedUrls.websiteAdmin || originUrl;
   if (scope === 'student_portal' || role === 'portal_admin' || role === 'course_adviser') {
-    loginUrl = 'https://nacosfuto.com.ng/portal-admin';
+    loginUrl = derivedUrls.portalAdmin;
   } else if (scope === 'electoral_admin' || role === 'electoral_admin') {
-    loginUrl = 'https://nacosfuto.com.ng/electra-admin';
+    loginUrl = derivedUrls.electraAdmin;
+  } else if (scope === 'upskill_admin' || role === 'upskill_admin') {
+    loginUrl = derivedUrls.upskillAdmin;
   } else if (scope === 'main_website' || role === 'website_admin' || role === 'super_admin') {
-    loginUrl = 'https://nacosfuto.com.ng/admin';
+    loginUrl = derivedUrls.websiteAdmin;
   }
 
   // 5. Dispatch official invitation / assignment email via Resend
@@ -1343,13 +1347,16 @@ export async function handleResendAdminInvite({ token, requesterEmail = null, ad
     return { success: false, error: 'Administrator not found.' };
   }
 
-  let loginUrl = originUrl;
+  const derivedUrls = resolveAppUrlsForOrigin(originUrl || process.env.PUBLIC_SITE_URL || 'https://nacosfuto.com.ng');
+  let loginUrl = derivedUrls.websiteAdmin || originUrl;
   if (admin.scope === 'student_portal' || admin.role === 'portal_admin' || admin.role === 'course_adviser') {
-    loginUrl = 'https://nacosfuto.com.ng/portal-admin';
+    loginUrl = derivedUrls.portalAdmin;
   } else if (admin.scope === 'electoral_admin' || admin.role === 'electoral_admin') {
-    loginUrl = 'https://nacosfuto.com.ng/electra-admin';
+    loginUrl = derivedUrls.electraAdmin;
+  } else if (admin.scope === 'upskill_admin' || admin.role === 'upskill_admin') {
+    loginUrl = derivedUrls.upskillAdmin;
   } else if (admin.scope === 'main_website' || admin.role === 'website_admin' || admin.role === 'super_admin') {
-    loginUrl = 'https://nacosfuto.com.ng/admin';
+    loginUrl = derivedUrls.websiteAdmin;
   }
 
   const result = await dispatchEmail({

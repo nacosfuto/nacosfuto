@@ -1,0 +1,111 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  extractRootDomain,
+  resolveAppUrlsForLocation,
+  resolveAppUrlsForOrigin
+} from '../packages/config/urls.js';
+
+const ROOT = process.cwd();
+
+test('extractRootDomain strips www and all known sub-app prefixes for any domain', () => {
+  assert.equal(extractRootDomain('nacosfuto.com.ng'), 'nacosfuto.com.ng');
+  assert.equal(extractRootDomain('www.nacosfuto.com.ng'), 'nacosfuto.com.ng');
+  assert.equal(extractRootDomain('portal.nacosfuto.com.ng'), 'nacosfuto.com.ng');
+  assert.equal(extractRootDomain('upskill.nacosfuto.com.ng'), 'nacosfuto.com.ng');
+  assert.equal(extractRootDomain('electra.nacosfuto.com.ng'), 'nacosfuto.com.ng');
+  assert.equal(extractRootDomain('admin.nacosfuto.com.ng'), 'nacosfuto.com.ng');
+  assert.equal(extractRootDomain('portal-admin.nacosfuto.com.ng'), 'nacosfuto.com.ng');
+  assert.equal(extractRootDomain('upskill-admin.nacosfuto.com.ng'), 'nacosfuto.com.ng');
+  assert.equal(extractRootDomain('electra-admin.nacosfuto.com.ng'), 'nacosfuto.com.ng');
+
+  // Works automatically if domain changes later
+  assert.equal(extractRootDomain('portal.newdomain.org'), 'newdomain.org');
+  assert.equal(extractRootDomain('upskill.campus.edu.ng'), 'campus.edu.ng');
+});
+
+test('resolveAppUrlsForLocation derives dynamic subdomains on custom domains without hardcoding', () => {
+  const fromApex = resolveAppUrlsForLocation({ protocol: 'https:', hostname: 'nacosfuto.com.ng', port: '' });
+  assert.deepEqual(fromApex, {
+    website: 'https://nacosfuto.com.ng',
+    portal: 'https://portal.nacosfuto.com.ng',
+    websiteAdmin: 'https://admin.nacosfuto.com.ng',
+    portalAdmin: 'https://portal-admin.nacosfuto.com.ng',
+    adminHub: 'https://nacosfuto.com.ng/admin-hub',
+    upskillHub: 'https://upskill.nacosfuto.com.ng',
+    upskillAdmin: 'https://upskill-admin.nacosfuto.com.ng',
+    electra: 'https://electra.nacosfuto.com.ng',
+    electraAdmin: 'https://electra-admin.nacosfuto.com.ng'
+  });
+
+  // Navigating from a sub-app subdomain resolves the exact same sibling URLs
+  const fromPortal = resolveAppUrlsForLocation({ protocol: 'https:', hostname: 'portal.nacosfuto.com.ng', port: '' });
+  assert.deepEqual(fromPortal, fromApex);
+
+  // Changing to a completely different future domain routes automatically
+  const fromFutureDomain = resolveAppUrlsForLocation({ protocol: 'https:', hostname: 'upskill.futurenacos.org', port: '' });
+  assert.equal(fromFutureDomain.website, 'https://futurenacos.org');
+  assert.equal(fromFutureDomain.portal, 'https://portal.futurenacos.org');
+  assert.equal(fromFutureDomain.upskillHub, 'https://upskill.futurenacos.org');
+  assert.equal(fromFutureDomain.electra, 'https://electra.futurenacos.org');
+  assert.equal(fromFutureDomain.websiteAdmin, 'https://admin.futurenacos.org');
+  assert.equal(fromFutureDomain.portalAdmin, 'https://portal-admin.futurenacos.org');
+  assert.equal(fromFutureDomain.upskillAdmin, 'https://upskill-admin.futurenacos.org');
+  assert.equal(fromFutureDomain.electraAdmin, 'https://electra-admin.futurenacos.org');
+});
+
+test('resolveAppUrlsForLocation handles local dev, Vercel previews, and env overrides', () => {
+  const localDev = resolveAppUrlsForLocation({ protocol: 'http:', hostname: 'localhost', port: '5173' });
+  assert.equal(localDev.portal, 'http://localhost:5174');
+  assert.equal(localDev.upskillHub, 'http://localhost:5177');
+  assert.equal(localDev.electra, 'http://localhost:5178');
+
+  const vercelPreview = resolveAppUrlsForLocation({ protocol: 'https:', hostname: 'nacosfuto-git-main.vercel.app', port: '' });
+  assert.equal(vercelPreview.portal, '/portal');
+  assert.equal(vercelPreview.upskillHub, '/upskill-hub');
+  assert.equal(vercelPreview.electra, '/electra');
+
+  const withOverride = resolveAppUrlsForLocation(
+    { protocol: 'https:', hostname: 'nacosfuto.com.ng', port: '' },
+    { VITE_PORTAL_URL: 'https://custom-portal.example.com' }
+  );
+  assert.equal(withOverride.portal, 'https://custom-portal.example.com');
+  assert.equal(withOverride.upskillHub, 'https://upskill.nacosfuto.com.ng');
+});
+
+test('resolveAppUrlsForOrigin works server-side for any origin or host', () => {
+  const derived = resolveAppUrlsForOrigin('https://admin.example.org');
+  assert.equal(derived.website, 'https://example.org');
+  assert.equal(derived.portal, 'https://portal.example.org');
+  assert.equal(derived.portalAdmin, 'https://portal-admin.example.org');
+  assert.equal(derived.electraAdmin, 'https://electra-admin.example.org');
+});
+
+test('vercel.json has domain-agnostic host rewrites for all 7 subdomains and guards apex redirects', () => {
+  const vercelConfig = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+  const rewriteHosts = new Set(
+    vercelConfig.rewrites
+      .flatMap((r) => r.has || [])
+      .filter((h) => h.type === 'host')
+      .map((h) => h.value)
+  );
+
+  for (const hostPattern of [
+    '^portal\\..+',
+    '^upskill\\..+',
+    '^electra\\..+',
+    '^admin\\..+',
+    '^portal-admin\\..+',
+    '^upskill-admin\\..+',
+    '^electra-admin\\..+'
+  ]) {
+    assert.ok(rewriteHosts.has(hostPattern), `Missing host rewrite pattern in vercel.json: ${hostPattern}`);
+  }
+
+  for (const removedSource of ['/login', '/dashboard', '/results', '/courses', '/upskill', '/admin-login']) {
+    const rule = vercelConfig.redirects.find((r) => r.source === removedSource);
+    assert.equal(rule, undefined, `Legacy cross-app redirect for ${removedSource} should be removed`);
+  }
+});
