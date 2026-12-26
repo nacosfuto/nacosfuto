@@ -109,3 +109,9 @@ test('vercel.json has domain-agnostic host rewrites for all 7 subdomains and gua
     assert.equal(rule, undefined, `Legacy cross-app redirect for ${removedSource} should be removed`);
   }
 });
+
+test('DesktopNav uses getAppUrls() for Portal CTA instead of hardcoded /portal fallback', () => {
+  const desktopNav = fs.readFileSync(path.join(ROOT, 'apps/website/src/components/Nav/DesktopNav.jsx'), 'utf8');
+  assert.doesNotMatch(desktopNav, /:\s*["']\/portal["']/, 'DesktopNav must not hardcode "/portal"');
+  assert.match(desktopNav, /urls\.portal/, 'DesktopNav must route Portal CTA through getAppUrls().portal');
+});

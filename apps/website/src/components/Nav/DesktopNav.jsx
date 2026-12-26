@@ -222,7 +222,7 @@ const DesktopNav = ({ isHeroTransparent = false }) => {
       {/* Right Action CTA */}
       <div className="flex items-center flex-shrink-0">
         <a 
-          href={import.meta.env.VITE_PORTAL_URL || (typeof window !== 'undefined' && window.location.hostname === 'localhost' ? "http://localhost:5174/login" : "/portal")}
+          href={urls.portal.includes('login') ? urls.portal : `${urls.portal.replace(/\/+$/, '')}/login`}
           target="_blank"
           rel="noopener noreferrer"
           className={

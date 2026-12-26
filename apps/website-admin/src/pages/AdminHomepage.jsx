@@ -5,6 +5,7 @@ import AdminSaveButton from '../components/AdminSaveButton';
 import { Home, Save, CheckCircle, AlertCircle, RefreshCw, Eye, EyeOff, Sparkles, ArrowRight, Loader, Megaphone, Link2, ExternalLink } from 'lucide-react';
 import { supabase, adminDbRequest } from '@nacos/supabase';
 import { getWebsiteAdminSession, recordAdminAction } from '@nacos/supabase/adminAuth';
+import { getAppUrls } from '@nacos/config/urls';
 import { adminToast, getSafeErrorMessage } from '../utils/adminToast';
 
 const AdminHomepage = () => {
@@ -328,7 +329,7 @@ const AdminHomepage = () => {
                         { label: 'News', path: '/news' },
                         { label: 'Events', path: '/events' },
                         { label: 'Admissions', path: '/admissions' },
-                        { label: 'Portal', path: '/portal' }
+                        { label: 'Portal', path: getAppUrls().portal }
                       ].map((item) => (
                         <button
                           key={item.path}
