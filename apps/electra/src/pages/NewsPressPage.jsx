@@ -130,14 +130,14 @@ export default function NewsPressPage() {
               return (
                 <div
                   key={item.id}
-                  className="p-5 sm:p-6 rounded-[var(--radius-card)] bg-gradient-to-br from-green-50/80 to-white border-2 border-green-300 shadow-xs space-y-3 transition-all"
+                  className="p-5 sm:p-6 rounded-[var(--radius-card)] bg-white border border-slate-200 border-l-4 border-l-[#138601] shadow-xs space-y-3 transition-all"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="px-2.5 py-0.5 rounded-[var(--radius-control)] text-[10px] font-extrabold uppercase bg-[#138601] text-white">
                         {item.tag || 'Urgent Notice'}
                       </span>
-                      <span className="px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold bg-white text-slate-700 border border-green-200">
+                      <span className="px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
                         {item.category}
                       </span>
                     </div>
@@ -164,7 +164,7 @@ export default function NewsPressPage() {
 
                   {/* Expandable Full Content */}
                   {isExpanded && item.content && (
-                    <div className="pt-3 border-t border-green-200/80 text-xs sm:text-sm text-slate-800 space-y-2 whitespace-pre-line leading-relaxed bg-white/70 p-4 rounded-[var(--radius-card)]">
+                    <div className="pt-3 border-t border-slate-200 text-xs sm:text-sm text-slate-800 space-y-2 whitespace-pre-line leading-relaxed bg-slate-50 p-4 rounded-[var(--radius-card)]">
                       {item.content}
                     </div>
                   )}

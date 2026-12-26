@@ -54,9 +54,26 @@ export default function BallotVotingModal({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, targetCandidate]);
 
+  const contestedPosts = posts.filter(
+    p => p.isActive !== false && allContestants.some(c => c.postId === p.id)
+  );
+  const missingRequiredPosts = contestedPosts.filter(p => !selectedCandidates[p.id]);
+  const canSubmitBallot = contestedPosts.length > 0 && missingRequiredPosts.length === 0;
+
   const handleSubmitBallot = async () => {
     if (!voter) {
       onRequireConnect();
+      return;
+    }
+
+    if (contestedPosts.length === 0) {
+      setErrorMessage('There are no open positions with candidates available to vote for.');
+      return;
+    }
+
+    if (missingRequiredPosts.length > 0) {
+      const missingNames = missingRequiredPosts.map(p => p.title).join(', ');
+      setErrorMessage(`Please select a candidate for every open position with candidates before submitting. Missing: ${missingNames}.`);
       return;
     }
 
@@ -64,11 +81,6 @@ export default function BallotVotingModal({
       postId,
       contestantId
     }));
-
-    if (votesArray.length === 0) {
-      setErrorMessage('Please select at least one candidate on your ballot.');
-      return;
-    }
 
     setIsSubmitting(true);
     setErrorMessage('');
@@ -242,7 +254,7 @@ export default function BallotVotingModal({
                         isCurrent
                           ? 'bg-[#138601] text-white shadow-xs'
                           : hasSelection
-                          ? 'bg-green-50 text-[#138601] border border-green-200'
+                          ? 'bg-slate-100 text-[#138601] border border-slate-300'
                           : 'bg-slate-100 text-slate-700 hover:text-slate-900 border border-slate-200'
                       }`}
                     >
@@ -278,7 +290,7 @@ export default function BallotVotingModal({
                             onClick={() => handleSelectCandidate(currentPost.id, cnd.id)}
                             className={`p-3.5 rounded-[var(--radius-button)] border transition-all cursor-pointer flex items-center gap-3 ${
                               isChosen
-                                ? 'border-[#138601] shadow-xs bg-green-50/60 ring-1 ring-[#138601]'
+                                ? 'border-[#138601] shadow-xs bg-white ring-1 ring-[#138601]'
                                 : 'bg-slate-50 border-slate-200 hover:border-slate-300'
                             }`}
                           >
@@ -319,7 +331,7 @@ export default function BallotVotingModal({
               {/* Chosen Summary */}
               <div className="p-3.5 rounded-[var(--radius-button)] bg-slate-50 border border-slate-200 space-y-2">
                 <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
-                  Ballot Summary: {Object.keys(selectedCandidates).length} of {posts.length} Contests Filled
+                  Ballot Summary: {contestedPosts.length - missingRequiredPosts.length} of {contestedPosts.length} Open Contests Filled
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {Object.entries(selectedCandidates).map(([pId, cId]) => {
@@ -358,9 +370,9 @@ export default function BallotVotingModal({
 
             <button
               type="button"
-              disabled={isSubmitting || Object.keys(selectedCandidates).length === 0}
+              disabled={isSubmitting || !canSubmitBallot}
               onClick={handleSubmitBallot}
-              className="inline-flex items-center gap-2 px-6 py-2 rounded-[var(--radius-button)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all cursor-pointer shadow-xs disabled:opacity-40"
+              className="inline-flex items-center gap-2 px-6 py-2 rounded-[var(--radius-button)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all cursor-pointer shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <span>Submitting Ballot...</span>

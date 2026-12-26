@@ -234,7 +234,7 @@ export default function LiveResultsPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="px-2 py-0.5 rounded-[var(--radius-control)] text-xs font-bold font-mono bg-green-50 text-[#138601] border border-green-200">
+                  <span className="px-2 py-0.5 rounded-[var(--radius-control)] text-xs font-bold font-mono bg-slate-100 text-slate-700 border border-slate-200">
                     {post.code}
                   </span>
                   <h2 className="text-lg font-bold text-slate-900 font-display">
@@ -260,7 +260,7 @@ export default function LiveResultsPage() {
                   <div 
                     key={cnd.id} 
                     className={`p-2 rounded-[var(--radius-button)] transition-all duration-500 space-y-1.5 ${
-                      isRecentlyUpdated ? 'bg-emerald-50/80 ring-1 ring-emerald-400' : ''
+                      isRecentlyUpdated ? 'bg-slate-50 ring-1 ring-[#138601]/40' : ''
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs">
@@ -274,8 +274,8 @@ export default function LiveResultsPage() {
                         <div>
                           <span className="font-bold text-slate-900">{cnd.name}</span>
                           {isRecentlyUpdated && (
-                            <span className="ml-2 px-1.5 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 animate-pulse inline-flex items-center gap-1">
-                              <Zap className="w-2.5 h-2.5 text-emerald-700" />
+                            <span className="ml-2 px-1.5 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold bg-slate-100 text-[#138601] border border-slate-200 animate-pulse inline-flex items-center gap-1">
+                              <Zap className="w-2.5 h-2.5 text-[#138601]" />
                               <span>Live +1</span>
                             </span>
                           )}
@@ -293,7 +293,7 @@ export default function LiveResultsPage() {
                       <div
                         className={`h-full rounded-[var(--radius-control)] transition-all duration-700 ${
                           isRecentlyUpdated
-                            ? 'bg-emerald-500'
+                            ? 'bg-[#138601]'
                             : cnd.votesCount > 0
                             ? 'bg-[#138601]'
                             : 'bg-slate-300'

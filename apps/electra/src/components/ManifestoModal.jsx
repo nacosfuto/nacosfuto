@@ -211,7 +211,7 @@ export default function ManifestoModal({ contestant, isOpen, onClose, onSelectVo
               {/* Toolbar */}
               <div className="p-3 bg-white border border-slate-200 rounded-[var(--radius-button)] flex flex-wrap items-center justify-between gap-3 shadow-2xs">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-7 h-7 rounded-[var(--radius-control)] bg-green-50 text-[#138601] flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 rounded-[var(--radius-control)] bg-slate-100 text-[#138601] flex items-center justify-center shrink-0">
                     <FileText className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
@@ -296,7 +296,7 @@ export default function ManifestoModal({ contestant, isOpen, onClose, onSelectVo
               
               {/* Campaign Slogan */}
               {contestant.slogan && (
-                <div className="p-4 rounded-[var(--radius-card)] bg-green-50/70 border-l-4 border-[#138601] text-xs sm:text-sm text-slate-800 font-medium italic">
+                <div className="p-4 rounded-[var(--radius-card)] bg-slate-50 border border-slate-200 border-l-4 border-l-[#138601] text-xs sm:text-sm text-slate-800 font-medium italic">
                   "{contestant.slogan}"
                 </div>
               )}

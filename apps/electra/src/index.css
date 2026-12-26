@@ -25,6 +25,9 @@
   --shadow-xs: 0 1px 2px 0 rgb(14 17 22 / 0.04);
   --shadow-sm: 0 2px 12px 0 rgb(14 17 22 / 0.06);
   --shadow-md: 0 8px 28px -6px rgb(14 17 22 / 0.10), 0 2px 6px -2px rgb(14 17 22 / 0.04);
+
+  /* Neutralize pastel green-50 tint to crisp slate surface */
+  --color-green-50: #f8fafc;
 }
 
 /* ─── Global UI Theme Tokens (Strictly Light Mode & NACOS Green Palette) ─── */
@@ -45,20 +48,20 @@
   --shadow-sm: 0 2px 12px 0 rgb(14 17 22 / 0.06);
   --shadow-md: 0 8px 28px -6px rgb(14 17 22 / 0.10), 0 2px 6px -2px rgb(14 17 22 / 0.04);
 
-  /* NACOS Green Palette */
+  /* NACOS Brand Accents & Clean Neutral Surfaces */
   --primary: #138601;
   --primary-hover: #0f6c01;
   --primary-dark: #041801;
-  --primary-light: #f0fdf4;
-  --primary-border: #bbf7d0;
+  --primary-light: #f8fafc;
+  --primary-border: #e2e8f0;
   --green-brand: #138601;
   --green-brand-hover: #0f6c01;
   --green-deep: #041801;
-  --green-card-accent: #16a34a;
-  --green-tint: #f0fdf4;
-  --green-pill: #dcfce7;
-  --green-border: #bbf7d0;
-  --green-glow: rgba(19, 134, 1, 0.2);
+  --green-card-accent: #138601;
+  --green-tint: #f8fafc;
+  --green-pill: #f1f5f9;
+  --green-border: #e2e8f0;
+  --green-glow: rgba(19, 134, 1, 0.14);
 
   /* Light Mode Canvas Tokens */
   --bg-main: #F8FAFC;

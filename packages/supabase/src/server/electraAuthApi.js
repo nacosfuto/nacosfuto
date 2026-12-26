@@ -282,7 +282,7 @@ async function getAccreditationRecord(electionId, registrationNumber) {
 export async function getServerElection(electionId) {
   if (supabase) {
     try {
-      const electionColumns = 'id, title, year, academic_session, start_date, end_date, status, is_published, voter_guide, created_at, updated_at';
+      const electionColumns = 'id, title, session, year, status, is_published, start_date, end_date, total_ballots, certified_turnout, description, guidelines, winner_summary, created_at, updated_at';
 
       if (electionId) {
         const { data: dbEl, error: elErr } = await supabase
@@ -339,17 +339,21 @@ export async function getServerPostsAndContestants(electionId) {
       // 1. Fetch positions from electra_positions
       const { data: dbPosts, error: postErr } = await supabase
         .from('electra_positions')
-        .select('id, title, code, order_index, description')
+        .select('id, election_id, title, code, order_index, description, is_active')
         .order('order_index', { ascending: true });
 
       if (!postErr && Array.isArray(dbPosts) && dbPosts.length > 0) {
-        posts = dbPosts.map(p => ({
-          id: p.id,
-          title: p.title,
-          code: p.code,
-          order: p.order_index,
-          description: p.description
-        }));
+        posts = dbPosts
+          .filter(p => !electionId || !p.election_id || p.election_id === electionId)
+          .map(p => ({
+            id: p.id,
+            electionId: p.election_id,
+            title: p.title,
+            code: p.code,
+            order: p.order_index,
+            description: p.description,
+            isActive: p.is_active !== false
+          }));
       }
 
       // 2. Fetch candidates from electra_candidates
@@ -382,7 +386,10 @@ export async function getServerPostsAndContestants(electionId) {
           supabase.from('id_card_settings').select('academic_session').eq('id', 'store_electra_contestants').maybeSingle()
         ]);
         if (posts.length === 0 && postsRow?.data?.academic_session) {
-          posts = JSON.parse(postsRow.data.academic_session);
+          const allPosts = JSON.parse(postsRow.data.academic_session);
+          posts = electionId
+            ? allPosts.filter(p => !p.electionId || p.electionId === electionId)
+            : allPosts;
         }
         if (contestants.length === 0 && cndRow?.data?.academic_session) {
           const allCnds = JSON.parse(cndRow.data.academic_session);
@@ -412,6 +419,7 @@ async function saveAccreditationRecord(record) {
   }
 
   let savedInTable = false;
+  let tableMissing = false;
   if (supabase) {
     try {
       const { error } = await supabase
@@ -419,6 +427,12 @@ async function saveAccreditationRecord(record) {
         .upsert(fullRecord, { onConflict: 'election_id,registration_number' });
 
       if (error) {
+        const msg = String(error.message || '');
+        tableMissing =
+          error.code === 'PGRST205' ||
+          error.code === '42P01' ||
+          msg.includes('Could not find the table') ||
+          msg.includes('does not exist');
         console.warn('[Electra Auth] saveAccreditationRecord Supabase notice:', error.message);
       } else {
         savedInTable = true;
@@ -426,12 +440,10 @@ async function saveAccreditationRecord(record) {
     } catch (_) {}
   }
 
-  if (!savedInTable && !ALLOW_ELECTRA_FALLBACKS) {
-    throw new Error('Electra accreditation persistence failed: normalized electra_accreditations table is required in production.');
-  }
-
-  // Legacy JSON snapshot fallback ONLY in local non-production environments (prevents race conditions in prod)
-  if (supabase && ALLOW_ELECTRA_FALLBACKS) {
+  // Fallback to service_role-protected id_card_settings snapshot when the normalized
+  // electra_accreditations table has not been migrated yet (or in local non-prod dev).
+  let savedInSnapshot = false;
+  if (supabase && (!savedInTable && (tableMissing || ALLOW_ELECTRA_FALLBACKS) || ALLOW_ELECTRA_FALLBACKS)) {
     try {
       const { data: snap } = await supabase
         .from('id_card_settings')
@@ -456,14 +468,23 @@ async function saveAccreditationRecord(record) {
         list.push(fullRecord);
       }
 
-      await supabase.from('id_card_settings').upsert({
+      const { error: snapUpsertErr } = await supabase.from('id_card_settings').upsert({
         id: 'store_electra_accreditations_db',
         academic_session: JSON.stringify(list),
         updated_at: now
       });
+      if (snapUpsertErr) {
+        console.warn('[Electra Auth] Snapshot save error:', snapUpsertErr.message);
+      } else {
+        savedInSnapshot = true;
+      }
     } catch (snapErr) {
       console.warn('[Electra Auth] Snapshot save notice:', snapErr.message);
     }
+  }
+
+  if (!savedInTable && !savedInSnapshot && !ALLOW_ELECTRA_FALLBACKS) {
+    throw new Error('Electra accreditation persistence failed: unable to save accreditation record.');
   }
 
   return fullRecord;
@@ -1180,6 +1201,23 @@ export async function handleSubmitElectoralVote({ votingSessionToken, selections
   // 3. Fetch existing votes for this student in this election to prevent duplicate submissions
   const existingVotes = await getVoterVotesForElection(electionId, registrationNumber);
   const alreadyVotedPositions = new Set(existingVotes.map(v => v.position_id));
+
+  // 3b. Enforce complete ballot: every open position that has at least 1 cleared candidate
+  // (and has not already been voted on) MUST have a selection. Positions with 0 candidates are skipped.
+  const requiredPosts = posts.filter(
+    p => p.isActive !== false &&
+      contestants.some(c => c.postId === p.id) &&
+      !alreadyVotedPositions.has(p.id)
+  );
+  const missingPosts = requiredPosts.filter(p => !selections[p.id]);
+  if (missingPosts.length > 0) {
+    const missingNames = missingPosts.map(p => p.title || p.code || p.id).join(', ');
+    return {
+      success: false,
+      missingPositions: missingPosts.map(p => p.id),
+      error: `Please select a candidate for every open position with candidates before submitting your ballot. Missing: ${missingNames}.`
+    };
+  }
 
   // 4. Validate selections and enforce ONE VOTE PER POSITION
   const entries = Object.entries(selections);

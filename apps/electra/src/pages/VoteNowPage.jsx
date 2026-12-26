@@ -118,6 +118,15 @@ export default function VoteNowPage({
     });
   };
 
+  // Open positions that actually have candidates (empty positions do not block submission)
+  const contestedPosts = posts.filter(
+    post => post.isActive !== false && allContestants.some(c => c.postId === post.id)
+  );
+  const remainingContestedPosts = contestedPosts.filter(post => !votedPositions.includes(post.id));
+  const missingRequiredPosts = remainingContestedPosts.filter(post => !selections[post.id]);
+  const selectedRequiredCount = remainingContestedPosts.length - missingRequiredPosts.length;
+  const canSubmitBallot = remainingContestedPosts.length > 0 && missingRequiredPosts.length === 0;
+
   // Submit the ballot atomically
   const handleSubmitBallot = async (e) => {
     e.preventDefault();
@@ -129,11 +138,19 @@ export default function VoteNowPage({
       return;
     }
 
-    const selectedKeys = Object.keys(selections);
-    if (selectedKeys.length === 0) {
-      setVoteError('Please select at least one candidate before submitting your ballot.');
+    if (remainingContestedPosts.length === 0) {
+      setVoteError('There are no remaining contested positions with candidates to vote for.');
       return;
     }
+
+    if (missingRequiredPosts.length > 0) {
+      const missingTitles = missingRequiredPosts.map(p => p.title).join(', ');
+      setVoteError(`Please select a candidate for all open positions with candidates before submitting. Remaining: ${missingTitles}.`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const selectedKeys = Object.keys(selections);
 
     setIsSubmitting(true);
 
@@ -163,9 +180,9 @@ export default function VoteNowPage({
     }
   };
 
-  const selectedCount = Object.keys(selections).length;
-  const totalPositions = posts.length;
-  const _hasVotedAll = totalPositions > 0 && votedPositions.length >= totalPositions;
+  const totalPositions = contestedPosts.length;
+  const votedContestedCount = contestedPosts.filter(post => votedPositions.includes(post.id)).length;
+  const _hasVotedAll = totalPositions > 0 && votedContestedCount >= totalPositions;
 
   return (
     <div className="w-full bg-[#F8FAFC] min-h-screen text-slate-900 pb-20">
@@ -184,15 +201,15 @@ export default function VoteNowPage({
 
         {/* ── VOTER ACCREDITATION STATUS BAR ── */}
         {votingSessionToken && voter ? (
-          <div className="bg-white border border-green-300 rounded-[var(--radius-card)] p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="bg-white border border-slate-200 rounded-[var(--radius-card)] p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-[var(--radius-button)] bg-green-50 border border-green-200 text-[#138601] flex items-center justify-center font-bold">
+              <div className="w-10 h-10 rounded-[var(--radius-button)] bg-slate-100 border border-slate-200 text-[#138601] flex items-center justify-center font-bold">
                 <ShieldCheck className="w-5 h-5 stroke-[2.2]" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold text-slate-900">{voter.name || 'Accredited Voter'}</span>
-                  <span className="text-[10px] font-bold uppercase tracking-wider bg-green-100 text-[#138601] px-2 py-0.5 rounded-[var(--radius-control)]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-[#138601] border border-slate-200 px-2 py-0.5 rounded-[var(--radius-control)]">
                     Accredited
                   </span>
                 </div>
@@ -203,14 +220,14 @@ export default function VoteNowPage({
             </div>
 
             <div className="text-right text-xs text-slate-500 font-medium">
-              <span>{votedPositions.length} of {totalPositions} offices voted</span>
+              <span>{votedContestedCount} of {totalPositions} contested offices voted</span>
             </div>
           </div>
         ) : (
           /* ── UNACCREDITED CALLOUT BANNER ── */
           <div className="bg-white border-2 border-[#138601] rounded-[var(--radius-card)] p-6 sm:p-8 shadow-xs space-y-4">
             <div className="flex items-start gap-4">
-              <div className="w-11 h-11 rounded-[var(--radius-button)] bg-green-50 text-[#138601] border border-green-200 flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-[var(--radius-button)] bg-slate-100 text-[#138601] border border-slate-200 flex items-center justify-center shrink-0">
                 <KeyRound className="w-6 h-6 stroke-[2.2]" />
               </div>
               <div className="space-y-1.5 flex-1">
@@ -354,7 +371,7 @@ export default function VoteNowPage({
                       <h3 className="text-base sm:text-lg font-bold text-slate-900 font-display">
                         {post?.title}
                       </h3>
-                      <span className="text-[10px] font-mono font-bold text-[#138601] bg-green-50 border border-green-200 px-1.5 py-0.5 rounded-[var(--radius-control)]">
+                      <span className="text-[10px] font-mono font-bold text-slate-700 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-[var(--radius-control)]">
                         {post.code}
                       </span>
                     </div>
@@ -386,9 +403,13 @@ export default function VoteNowPage({
                           Clear
                         </button>
                       </div>
-                    ) : (
+                    ) : postCandidates.length === 0 ? (
                       <span className="text-[11px] text-slate-400 font-semibold">
-                        Select 1 candidate
+                        No candidates — not required
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-slate-500 font-semibold">
+                        Required • Select 1 candidate
                       </span>
                     )}
                   </div>
@@ -420,10 +441,10 @@ export default function VoteNowPage({
                             className={`relative border rounded-[var(--radius-card)] p-4 transition-all flex items-start gap-3.5 ${
                               isOfficeVoted 
                                 ? 'cursor-not-allowed opacity-60 bg-slate-50' 
-                                : 'cursor-pointer hover:border-[#138601]/50 hover:bg-green-50/20'
+                                : 'cursor-pointer hover:border-[#138601]/60 hover:bg-slate-50/80'
                             } ${
                               isChosen 
-                                ? 'border-[#138601] bg-green-50/40 shadow-xs' 
+                                ? 'border-[#138601] bg-white ring-1 ring-[#138601]/20 shadow-xs' 
                                 : 'border-slate-200'
                             }`}
                           >
@@ -484,7 +505,7 @@ export default function VoteNowPage({
                                 </Link>
 
                                 {isChosen && (
-                                  <span className="text-[10px] font-bold text-[#138601] bg-green-100 px-1.5 py-0.5 rounded-[var(--radius-control)]">
+                                  <span className="text-[10px] font-bold text-white bg-[#138601] px-1.5 py-0.5 rounded-[var(--radius-control)]">
                                     Selected
                                   </span>
                                 )}
@@ -507,8 +528,13 @@ export default function VoteNowPage({
                 Ballot Selections Summary
               </div>
               <div className="text-sm font-bold text-slate-900 mt-0.5">
-                <span className="text-[#138601]">{selectedCount}</span> of {totalPositions} contested offices selected
+                <span className="text-[#138601]">{selectedRequiredCount}</span> of {remainingContestedPosts.length} open contested offices selected
               </div>
+              {missingRequiredPosts.length > 0 && (
+                <div className="text-[11px] text-slate-500 mt-0.5">
+                  Select a candidate for {missingRequiredPosts.length} more {missingRequiredPosts.length === 1 ? 'office' : 'offices'} to enable submission.
+                </div>
+              )}
             </div>
 
             <div className="flex items-center gap-3">
@@ -524,7 +550,7 @@ export default function VoteNowPage({
               ) : (
                 <button
                   type="submit"
-                  disabled={isSubmitting || selectedCount === 0}
+                  disabled={isSubmitting || !canSubmitBallot}
                   className="w-full sm:w-auto px-7 py-3 rounded-[var(--radius-button)] text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all shadow-xs inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {isSubmitting ? (

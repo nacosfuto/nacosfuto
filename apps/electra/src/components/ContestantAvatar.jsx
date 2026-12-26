@@ -35,7 +35,7 @@ export default function ContestantAvatar({
   return (
     <div
       className={`overflow-hidden border border-slate-200 shrink-0 relative ${
-        showImage ? 'bg-slate-100' : 'bg-emerald-50 text-[#138601] flex items-center justify-center'
+        showImage ? 'bg-slate-100' : 'bg-slate-100 text-slate-700 flex items-center justify-center'
       } ${className}`}
       aria-label={name || 'Contestant'}
     >

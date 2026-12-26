@@ -194,7 +194,7 @@ export default function ContestantsPage({ onOpenBallot: _onOpenBallot, onOpenMan
                     textClassName="text-lg"
                   />
                   <div className="min-w-0">
-                    <span className="inline-block px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold uppercase tracking-wider bg-green-50 text-[#138601] border border-green-200 mb-1">
+                    <span className="inline-block px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700 border border-slate-200 mb-1">
                       {cnd.runningPost}
                     </span>
                     <h3 className="text-base font-bold text-slate-900 font-display truncate">

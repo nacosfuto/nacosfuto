@@ -159,7 +159,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
   if (voter) {
     return (
       <div className="min-h-[80vh] bg-[#F8FAFC] py-12 sm:py-16 site-container max-w-2xl mx-auto px-4 sm:px-6">
-        <div className="bg-white border border-green-200 rounded-[var(--radius-card)] p-8 sm:p-10 shadow-xs text-center space-y-6">
+        <div className="bg-white border border-slate-200 rounded-[var(--radius-card)] p-8 sm:p-10 shadow-xs text-center space-y-6">
           <div className="flex justify-center">
             <VerifiedCheckmark className="w-14 h-14" color="#138601" />
           </div>
@@ -385,10 +385,10 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
         <div className="space-y-3 border-b border-slate-100 pb-6">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-[var(--radius-control)] bg-green-50 text-[#138601] flex items-center justify-center border border-green-200">
+              <div className="w-8 h-8 rounded-[var(--radius-control)] bg-slate-100 text-[#138601] flex items-center justify-center border border-slate-200">
                 <KeyRound className="w-4 h-4 stroke-[2.2]" />
               </div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#138601] bg-green-50 px-2.5 py-0.5 rounded-[var(--radius-control)] border border-green-200">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-[var(--radius-control)] border border-slate-200">
                 Official Electoral Accreditation
               </span>
             </div>
@@ -426,7 +426,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
                         isCompleted 
                           ? 'bg-[#138601]' 
                           : isCurrent 
-                          ? 'bg-[#138601] ring-2 ring-green-200' 
+                          ? 'bg-[#138601]' 
                           : 'bg-slate-200'
                       }`}
                     />
@@ -451,7 +451,7 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
         )}
 
         {successNotice && !error && (
-          <div className="p-3.5 rounded-[var(--radius-button)] bg-green-50 border border-green-200 text-[#138601] text-xs flex items-start gap-2 animate-in fade-in">
+          <div className="p-3.5 rounded-[var(--radius-button)] bg-slate-50 border border-slate-200 border-l-4 border-l-[#138601] text-slate-800 text-xs flex items-start gap-2 animate-in fade-in">
             <VerifiedCheckmark className="w-4 h-4 shrink-0 mt-0.5" />
             <span className="leading-snug font-medium">{successNotice}</span>
           </div>
@@ -572,8 +572,8 @@ export default function AccreditationPage({ voter, onConnectVoter, election: pro
         {currentStep === 3 && (
           <form onSubmit={handleSendCode} className="space-y-5">
             {(accreditedVoter || wizardData.accreditedVoter) && (
-              <div className="p-4 rounded-[var(--radius-card)] bg-green-50 border border-green-200 text-xs space-y-1.5">
-                <div className="flex items-center gap-2 font-bold text-[#138601] text-sm">
+              <div className="p-4 rounded-[var(--radius-card)] bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+                <div className="flex items-center gap-2 font-bold text-slate-900 text-sm">
                   <VerifiedCheckmark className="w-4 h-4 shrink-0" />
                   <span>{(accreditedVoter || wizardData.accreditedVoter)?.name}</span>
                 </div>

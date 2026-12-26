@@ -165,7 +165,7 @@ export default function GuidelinesPage() {
               key={item.step}
               className="p-5 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:border-[#138601]/50 transition-colors flex items-start gap-4"
             >
-              <div className="w-8 h-8 rounded-lg bg-green-50 text-[#138601] border border-green-200 font-extrabold text-xs flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 font-extrabold text-xs flex items-center justify-center shrink-0">
                 0{item.step}
               </div>
 

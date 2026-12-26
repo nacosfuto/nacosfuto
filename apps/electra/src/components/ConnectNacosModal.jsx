@@ -219,11 +219,11 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
         {/* Header Strip with Step Progress */}
         <div className="mb-6">
           <div className="flex items-center gap-2 mb-3">
-            <div className="w-9 h-9 rounded-[var(--radius-button)] bg-green-50 text-[#138601] flex items-center justify-center border border-green-200">
+            <div className="w-9 h-9 rounded-[var(--radius-button)] bg-slate-100 text-[#138601] flex items-center justify-center border border-slate-200">
               <KeyRound className="w-4 h-4 stroke-[2.2]" />
             </div>
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#138601] bg-green-50 px-2 py-0.5 rounded-[var(--radius-control)] border border-green-200">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100 px-2 py-0.5 rounded-[var(--radius-control)] border border-slate-200">
                 Official Electoral Accreditation
               </span>
             </div>
@@ -264,7 +264,7 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
         )}
 
         {successNotice && !error && (
-          <div className="mb-4 p-3 rounded-[var(--radius-button)] bg-green-50 border border-green-200 text-[#138601] text-xs flex items-start gap-2 animate-in fade-in">
+          <div className="mb-4 p-3 rounded-[var(--radius-button)] bg-slate-50 border border-slate-200 border-l-4 border-l-[#138601] text-slate-800 text-xs flex items-start gap-2 animate-in fade-in">
             <VerifiedCheckmark className="w-4 h-4 shrink-0 mt-0.5" />
             <span className="leading-snug">{successNotice}</span>
           </div>
@@ -378,8 +378,8 @@ export default function ConnectNacosModal({ isOpen, onClose, onConnect }) {
         {step === 3 && (
           <form onSubmit={handleSendCode} className="space-y-4">
             {accreditedVoter && (
-              <div className="p-3 rounded-[var(--radius-button)] bg-green-50 border border-green-200 text-xs space-y-1">
-                <div className="flex items-center gap-1.5 font-bold text-[#138601]">
+              <div className="p-3 rounded-[var(--radius-button)] bg-slate-50 border border-slate-200 text-xs space-y-1">
+                <div className="flex items-center gap-1.5 font-bold text-slate-900">
                   <VerifiedCheckmark className="w-3.5 h-3.5 shrink-0" />
                   <span>{accreditedVoter.name}</span>
                 </div>
