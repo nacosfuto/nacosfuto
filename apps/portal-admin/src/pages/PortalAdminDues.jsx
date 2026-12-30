@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import PortalAdminLayout from '../components/PortalAdminLayout';
 import {
   CreditCard,
@@ -57,9 +58,13 @@ import { useTheme } from '../context/ThemeContext';
 export default function PortalAdminDues() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  // Navigation tab state: 'clearance' | 'email_logs'
-  const [activeTab, setActiveTab] = useState('clearance');
+  // Navigation tab state synced with URL (?tab=clearance | email_logs)
+  const activeTab = searchParams.get('tab') === 'email_logs' ? 'email_logs' : 'clearance';
+  const setActiveTab = (tab) => {
+    setSearchParams(tab === 'clearance' ? {} : { tab });
+  };
 
   // Data States
   const [loading, setLoading] = useState(true);

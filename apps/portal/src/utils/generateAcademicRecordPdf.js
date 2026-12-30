@@ -196,7 +196,7 @@ export async function generateAcademicRecordPdf({ user = {}, semesters = [], opt
     doc.setFont('times', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(70, 70, 70);
-    doc.text('Student-Maintained Academic Record Portal', pageWidth / 2, y + 11.8, { align: 'center' });
+    doc.text('NACOS FUTO Student Portal • Academic Record', pageWidth / 2, y + 11.8, { align: 'center' });
 
     doc.setDrawColor(40, 40, 40);
     doc.setLineWidth(0.35);
@@ -284,7 +284,7 @@ export async function generateAcademicRecordPdf({ user = {}, semesters = [], opt
     doc.setFont('times', 'normal');
     doc.setFontSize(6.8);
     doc.setTextColor(90, 90, 90);
-    doc.text('UNOFFICIAL STUDENT-MAINTAINED ACADEMIC RECORD • NACOS FUTO PORTAL', margin, pageHeight - 6.5);
+    doc.text('Generated on the NACOS FUTO Student Portal', margin, pageHeight - 6.5);
   };
 
   // -------------------------------------------------------------

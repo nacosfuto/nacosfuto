@@ -163,7 +163,39 @@ function App() {
             } 
           />
           <Route 
+            path="/courses/:levelSlug" 
+            element={
+              <PortalAdminProtectedRoute requiredPermission="student_portal.view">
+                <PortalAdminCourses />
+              </PortalAdminProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/courses/:levelSlug/:semesterSlug" 
+            element={
+              <PortalAdminProtectedRoute requiredPermission="student_portal.view">
+                <PortalAdminCourses />
+              </PortalAdminProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/courses/:levelSlug/:sessionSlug/:semesterSlug" 
+            element={
+              <PortalAdminProtectedRoute requiredPermission="student_portal.view">
+                <PortalAdminCourses />
+              </PortalAdminProtectedRoute>
+            } 
+          />
+          <Route 
             path="/results" 
+            element={
+              <PortalAdminProtectedRoute requiredPermission="student_portal.results">
+                <PortalAdminResults />
+              </PortalAdminProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/results/:matric" 
             element={
               <PortalAdminProtectedRoute requiredPermission="student_portal.results">
                 <PortalAdminResults />

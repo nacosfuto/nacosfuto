@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import PortalAdminLayout from '../components/PortalAdminLayout';
 import { nacosQueryClient, QUERY_KEYS } from '@nacos/state';
 import { 
@@ -43,7 +44,42 @@ import {
 } from '@nacos/config/academic';
 import { getAppUrls } from '@nacos/config/urls';
 
+const levelToSlug = (level) =>
+  String(level || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-');
+
+const sessionToSlug = (session) =>
+  String(session || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[/\s]+/g, '-');
+
+const semesterToSlug = (semester) =>
+  String(semester || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-');
+
+const normalizeLevelNumber = (val) => {
+  const m = String(val || '').match(/(\d{3})/);
+  return m ? m[1] : null;
+};
+
+const normalizeSemesterKey = (val) => {
+  const s = String(val || '').trim().toLowerCase();
+  if (s.includes('first') || s.includes('1st') || s === '1') return 'first';
+  if (s.includes('second') || s.includes('2nd') || s === '2') return 'second';
+  return s;
+};
+
+const buildAdminOfferingPath = (offering) =>
+  `/courses/${levelToSlug(offering.level)}/${sessionToSlug(offering.academicSession)}/${semesterToSlug(offering.semester)}`;
+
 export default function PortalAdminCourses() {
+  const navigate = useNavigate();
+  const { levelSlug, sessionSlug, semesterSlug } = useParams();
   const [courses, setCourses] = useState([]);
   const [groupedOfferings, setGroupedOfferings] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -60,10 +96,50 @@ export default function PortalAdminCourses() {
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [viewingOffering, setViewingOffering] = useState(null); // When an admin clicks "View / Edit" on a row
   const [previewCourseSyllabus, setPreviewCourseSyllabus] = useState(null);
   const [deleteConfirmCourse, setDeleteConfirmCourse] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // URL-derived Active Offering Details View
+  const viewingOffering = useMemo(() => {
+    if (!levelSlug || groupedOfferings.length === 0) return null;
+
+    const targetLvlNum = normalizeLevelNumber(levelSlug);
+    const normLevelSlug = levelToSlug(levelSlug);
+    const levelMatches = groupedOfferings.filter((g) => {
+      if (!canAccessLevel(adminSession, g.level)) return false;
+      if (targetLvlNum) return normalizeLevelNumber(g.level) === targetLvlNum;
+      return levelToSlug(g.level) === normLevelSlug;
+    });
+
+    if (levelMatches.length === 0) return null;
+
+    if (sessionSlug && semesterSlug) {
+      const normSession = sessionToSlug(sessionSlug);
+      const normSem = normalizeSemesterKey(semesterSlug);
+      return (
+        levelMatches.find(
+          (g) =>
+            sessionToSlug(g.academicSession) === normSession &&
+            normalizeSemesterKey(g.semester) === normSem
+        ) || null
+      );
+    }
+
+    if (semesterSlug) {
+      const normSem = normalizeSemesterKey(semesterSlug);
+      return levelMatches.find((g) => normalizeSemesterKey(g.semester) === normSem) || null;
+    }
+
+    return levelMatches[0] || null;
+  }, [levelSlug, sessionSlug, semesterSlug, groupedOfferings, adminSession]);
+
+  // Redirect back to /courses if URL params don't match any accessible offering once loaded
+  useEffect(() => {
+    if (!isLoading && levelSlug && groupedOfferings.length > 0 && !viewingOffering) {
+      navigate('/courses', { replace: true });
+    }
+  }, [isLoading, levelSlug, groupedOfferings.length, viewingOffering, navigate]);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -110,18 +186,6 @@ export default function PortalAdminCourses() {
       ]);
       if (Array.isArray(coursesData)) setCourses(coursesData);
       if (offeringsRes.data) setGroupedOfferings(offeringsRes.data);
-
-      // If an offering is currently open in detail modal, refresh its courses
-      if (viewingOffering) {
-        const refreshedGroup = (offeringsRes.data || []).find(
-          g => g.level === viewingOffering.level && 
-               g.academicSession === viewingOffering.academicSession && 
-               g.semester === viewingOffering.semester
-        );
-        if (refreshedGroup) {
-          setViewingOffering(refreshedGroup);
-        }
-      }
     } catch (e) {
       console.error('Error loading course curriculum data:', e);
     } finally {
@@ -135,7 +199,6 @@ export default function PortalAdminCourses() {
     const handleUpdate = () => loadData();
     window.addEventListener('nacos_courses_updated', handleUpdate);
     return () => window.removeEventListener('nacos_courses_updated', handleUpdate);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const showToast = (text, type = 'success') => {
@@ -603,7 +666,7 @@ export default function PortalAdminCourses() {
                         <td className="py-4 px-4 sm:px-6 text-right whitespace-nowrap">
                           <button
                             type="button"
-                            onClick={() => setViewingOffering(offering)}
+                            onClick={() => navigate(buildAdminOfferingPath(offering))}
                             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all cursor-pointer shadow-xs"
                           >
                             <span>View / Edit</span>
@@ -659,7 +722,7 @@ export default function PortalAdminCourses() {
 
                   <button
                     type="button"
-                    onClick={() => setViewingOffering(null)}
+                    onClick={() => navigate('/courses')}
                     className="p-2 rounded-xl text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#041801] cursor-pointer"
                   >
                     <X className="w-5 h-5" />
@@ -759,7 +822,7 @@ export default function PortalAdminCourses() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => setViewingOffering(null)}
+                  onClick={() => navigate('/courses')}
                   className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-200 bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 hover:bg-gray-100 cursor-pointer"
                 >
                   Close View

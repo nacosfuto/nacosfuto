@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import PortalAdminLayout from '../components/PortalAdminLayout';
 import {
   Award,
@@ -129,6 +130,8 @@ function deriveNumericLevelFromProfileOrReg(profile, regNo, fallbackResults = []
 }
 
 export default function PortalAdminResults() {
+  const navigate = useNavigate();
+  const { matric: matricParam } = useParams();
   const [results, setResults] = useState([]);
   const [courses, setCourses] = useState([]);
   const [studentProfiles, setStudentProfiles] = useState([]);
@@ -141,11 +144,25 @@ export default function PortalAdminResults() {
   const [selectedDegreeClass, setSelectedDegreeClass] = useState('All');
   const [studentScope, setStudentScope] = useState('graded'); // 'graded' | 'all'
 
-  // Selected Student Drill-down State (matric_number string or null)
-  const [selectedStudentMatric, setSelectedStudentMatric] = useState(null);
+  // URL-derived Student Drill-down State (decoded matric_number string or null)
+  const selectedStudentMatric = useMemo(() => {
+    if (!matricParam) return null;
+    try {
+      return decodeURIComponent(matricParam).trim().toUpperCase();
+    } catch {
+      return String(matricParam).trim().toUpperCase();
+    }
+  }, [matricParam]);
   const [detailLevelFilter, setDetailLevelFilter] = useState('All');
   const [detailSemesterFilter, setDetailSemesterFilter] = useState('All');
   const [detailSearchQuery, setDetailSearchQuery] = useState('');
+
+  useEffect(() => {
+    setDetailLevelFilter('All');
+    setDetailSemesterFilter('All');
+    setDetailSearchQuery('');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [selectedStudentMatric]);
 
   const [toastMessage, setToastMessage] = useState(null);
 
@@ -1046,7 +1063,7 @@ export default function PortalAdminResults() {
                               setDetailLevelFilter('All');
                               setDetailSemesterFilter('All');
                               setDetailSearchQuery('');
-                              setSelectedStudentMatric(st.matric_number);
+                              navigate(`/results/${encodeURIComponent(st.matric_number)}`);
                             }}
                             className="hover:bg-emerald-50/40 dark:hover:bg-[#062602]/70 transition-colors cursor-pointer group"
                           >
@@ -1112,7 +1129,7 @@ export default function PortalAdminResults() {
                                   setDetailLevelFilter('All');
                                   setDetailSemesterFilter('All');
                                   setDetailSearchQuery('');
-                                  setSelectedStudentMatric(st.matric_number);
+                                  navigate(`/results/${encodeURIComponent(st.matric_number)}`);
                                 }}
                                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#138601] dark:text-[#4bd043] bg-[#138601]/10 dark:bg-[#041801] hover:bg-[#138601] hover:text-white dark:hover:bg-[#138601] dark:hover:text-white border border-[#138601]/25 transition-colors cursor-pointer"
                               >
@@ -1138,7 +1155,7 @@ export default function PortalAdminResults() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <button
                 type="button"
-                onClick={() => setSelectedStudentMatric(null)}
+                onClick={() => navigate('/results')}
                 className="inline-flex items-center gap-2 text-xs font-bold text-gray-700 dark:text-green-100 hover:text-[#138601] dark:hover:text-[#4bd043] bg-white dark:bg-[#083002] px-3.5 py-2 rounded-lg border border-gray-200 dark:border-[#138601]/30 shadow-xs transition-colors cursor-pointer w-fit"
               >
                 <ArrowLeft className="w-4 h-4" />

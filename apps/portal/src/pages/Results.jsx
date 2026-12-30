@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import {
   GraduationCap,
   Award,
@@ -6,6 +7,7 @@ import {
   Download,
   Save,
   CheckCircle2,
+  BadgeCheck,
   AlertCircle,
   ArrowLeft,
   ChevronRight,
@@ -57,7 +59,42 @@ import {
 import { generateAcademicRecordPdf, formatLevelName } from '../utils/generateAcademicRecordPdf';
 import { useQuery, useQueryClient, QUERY_KEYS, useStudentSessionStore } from '@nacos/state';
 
+const levelToSlug = (level) =>
+  String(level || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-');
+
+const sessionToSlug = (session) =>
+  String(session || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[/\s]+/g, '-');
+
+const semesterToSlug = (semester) =>
+  String(semester || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-');
+
+const normalizeLevelNumber = (val) => {
+  const m = String(val || '').match(/(\d{3})/);
+  return m ? m[1] : null;
+};
+
+const normalizeSemesterKey = (val) => {
+  const s = String(val || '').trim().toLowerCase();
+  if (s.includes('first') || s.includes('1st') || s === '1') return 'first';
+  if (s.includes('second') || s.includes('2nd') || s === '2') return 'second';
+  return s;
+};
+
+const buildResultsOfferingPath = (rec) =>
+  `/results/${levelToSlug(rec.level)}/${sessionToSlug(rec.academicSession)}/${semesterToSlug(rec.semester)}`;
+
 const Results = () => {
+  const navigate = useNavigate();
+  const { levelSlug, sessionSlug, semesterSlug } = useParams();
   const queryClient = useQueryClient();
   // Current Student Context via Zustand
   const user = useStudentSessionStore((s) => s.user);
@@ -123,8 +160,54 @@ const Results = () => {
   const [savedResultsByKey, setSavedResultsByKey] = useState({});
   const [isLoading, setIsLoading] = useState(true);
 
-  // View Navigation: null = Overview Table, Object = Active Semester Details View
-  const [selectedOffering, setSelectedOffering] = useState(null);
+  // URL-derived Semester Offering: null = Overview Table, Object = Active Semester Details View
+  const selectedOffering = useMemo(() => {
+    if (!levelSlug || eligibleRecords.length === 0) return null;
+
+    const targetLvlNum = normalizeLevelNumber(levelSlug);
+    const normLevelSlug = levelToSlug(levelSlug);
+    const levelMatches = eligibleRecords.filter((rec) => {
+      if (targetLvlNum) {
+        return normalizeLevelNumber(rec.level) === targetLvlNum;
+      }
+      return levelToSlug(rec.level) === normLevelSlug;
+    });
+
+    if (levelMatches.length === 0) return null;
+
+    if (sessionSlug && semesterSlug) {
+      const normSession = sessionToSlug(sessionSlug);
+      const normSem = normalizeSemesterKey(semesterSlug);
+      const exact = levelMatches.find(
+        (rec) =>
+          sessionToSlug(rec.academicSession) === normSession &&
+          normalizeSemesterKey(rec.semester) === normSem
+      );
+      if (exact) return exact;
+    } else if (semesterSlug) {
+      const normSem = normalizeSemesterKey(semesterSlug);
+      const semMatches = levelMatches.filter((rec) => normalizeSemesterKey(rec.semester) === normSem);
+      if (semMatches.length > 0) {
+        return semMatches.find((r) => r.isCurrent) || semMatches[semMatches.length - 1];
+      }
+    } else {
+      return levelMatches.find((r) => r.isCurrent) || levelMatches[levelMatches.length - 1];
+    }
+
+    return null;
+  }, [levelSlug, sessionSlug, semesterSlug, eligibleRecords]);
+
+  // Guard invalid or ineligible result route params back to /results
+  useEffect(() => {
+    if (!isLoading && levelSlug && eligibleRecords.length > 0 && !selectedOffering) {
+      navigate('/results', { replace: true });
+    }
+  }, [isLoading, levelSlug, eligibleRecords.length, selectedOffering, navigate]);
+
+  // Scroll to top when switching between Overview and Semester Result Entry
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [levelSlug, sessionSlug, semesterSlug]);
 
   // Local working draft of course results: { [courseId]: { entryMode, score, grade, gradePoint, qualityPoints, isDirty, error } }
   const [draftResults, setDraftResults] = useState({});
@@ -279,14 +362,15 @@ const Results = () => {
                       savedResultsByKey[`${codeUpper}__${rec.level}__${rec.academicSession}__${rec.semester}`] ||
                       savedResultsByKey[`${codeUpper}__${rec.academicSession}__${rec.semester}`] ||
                       savedResultsByKey[`${codeUpper}__${c.academic_session}__${rec.semester}`];
-        const draft = draftResults[c.id] || (saved?.course_id ? draftResults[saved.course_id] : null) || draftResults[codeUpper];
+        const isOfficial = Boolean(saved?.is_official);
+        const draft = isOfficial ? null : (draftResults[c.id] || (saved?.course_id ? draftResults[saved.course_id] : null) || draftResults[codeUpper]);
 
         const entryMode = draft ? draft.entryMode : (saved?.entry_mode || 'score');
         const score = draft ? draft.score : (saved?.score !== null && saved?.score !== undefined ? saved.score : '');
         const grade = draft ? draft.grade : (saved?.grade || '');
         const gradePoint = draft ? draft.gradePoint : (saved?.grade_point !== undefined ? saved.grade_point : null);
         const qualityPoints = draft ? draft.qualityPoints : (saved?.quality_points !== undefined ? saved.quality_points : null);
-        const isDirty = draft ? draft.isDirty : false;
+        const isDirty = isOfficial ? false : (draft ? draft.isDirty : false);
         const isSaved = !!saved && !isDirty;
 
         return {
@@ -298,7 +382,8 @@ const Results = () => {
           gradePoint,
           qualityPoints,
           isDirty,
-          isSaved
+          isSaved,
+          isOfficial
         };
       });
 
@@ -310,13 +395,14 @@ const Results = () => {
         if (srLvlNum === rec.numericLevel && srSem === rec.semester && !seenCodes.has(srCode)) {
           seenCodes.add(srCode);
           const cId = sr.course_id || sr.id;
-          const draft = draftResults[cId];
+          const isOfficial = Boolean(sr.is_official);
+          const draft = isOfficial ? null : draftResults[cId];
           const entryMode = draft ? draft.entryMode : (sr.entry_mode || 'grade');
           const score = draft ? draft.score : (sr.score !== null && sr.score !== undefined ? sr.score : '');
           const grade = draft ? draft.grade : (sr.grade || '');
           const gradePoint = draft ? draft.gradePoint : (sr.grade_point !== undefined ? sr.grade_point : null);
           const qualityPoints = draft ? draft.qualityPoints : (sr.quality_points !== undefined ? sr.quality_points : null);
-          const isDirty = draft ? draft.isDirty : false;
+          const isDirty = isOfficial ? false : (draft ? draft.isDirty : false);
 
           coursesWithResults.push({
             id: cId,
@@ -332,7 +418,8 @@ const Results = () => {
             gradePoint,
             qualityPoints,
             isDirty,
-            isSaved: !isDirty
+            isSaved: !isDirty,
+            isOfficial
           });
         }
       });
@@ -512,8 +599,9 @@ const Results = () => {
     setModeConfirmModal(null);
   };
 
-  // Clear / Reset a course result
+  // Clear / Reset a course result (disabled for official departmental results)
   const handleClearCourseResult = async (course) => {
+    if (course?.isOfficial) return;
     const cId = course.id;
     const codeUpper = String(course.code || '').trim().toUpperCase();
     const studentId = user?.registration_number || user?.matric_number || user?.matric || user?.id || '';
@@ -524,6 +612,8 @@ const Results = () => {
                     savedResultsByKey[`${codeUpper}__${activeSemesterDetail.academicSession}__${activeSemesterDetail.semester}`]
                   ));
 
+    if (saved?.is_official) return;
+
     if (saved && regNo) {
       setIsSaving(true);
       suppressNextSyncRef.current = true;
@@ -532,7 +622,9 @@ const Results = () => {
           registrationNumber: regNo,
           courseId: cId,
           courseCode: course.code,
-          resultId: saved.id
+          resultId: saved.id,
+          academicSession: activeSemesterDetail?.academicSession,
+          semester: activeSemesterDetail?.semester
         });
       } catch (e) {
         console.error('Delete result error:', e);
@@ -599,6 +691,7 @@ const Results = () => {
     const courses = activeSemesterDetail.courses || [];
 
     for (const c of courses) {
+      if (c.isOfficial) continue;
       const draft = draftResults[c.id];
       if (!draft || !draft.isDirty) continue;
 
@@ -1123,7 +1216,7 @@ const Results = () => {
                             <td className="py-3.5 px-4 text-right whitespace-nowrap">
                               <button
                                 type="button"
-                                onClick={() => setSelectedOffering(sem)}
+                                onClick={() => navigate(buildResultsOfferingPath(sem))}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#138601] hover:bg-[#0f6c01] transition-colors cursor-pointer shadow-2xs"
                               >
                                 <span>{semStats.gradedCourses > 0 ? 'Edit Results' : 'Enter Results'}</span>
@@ -1175,8 +1268,8 @@ const Results = () => {
                   <span className="text-[11px] font-bold uppercase tracking-wider text-gray-700 dark:text-green-200">
                     FUTO Degree Classification Thresholds (5.00 Scale)
                   </span>
-                  <span className="text-[10px] text-amber-600 dark:text-amber-400 font-medium italic">
-                    *Indicative projection based on self-entered results; not an official graduation award.
+                  <span className="text-[10px] text-gray-500 dark:text-green-200/70 font-medium">
+                    Generated on the NACOS FUTO Student Portal.
                   </span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
@@ -1203,7 +1296,7 @@ const Results = () => {
               <div className="space-y-1">
                 <button
                   type="button"
-                  onClick={() => setSelectedOffering(null)}
+                  onClick={() => navigate('/results')}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#138601] dark:text-[#4bd043] hover:underline cursor-pointer mb-1"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
@@ -1405,13 +1498,16 @@ const Results = () => {
 
                             {/* 4. Entry Mode Selector (Score vs Letter Grade) */}
                             <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                              <div className="inline-flex rounded-lg bg-gray-100 dark:bg-[#041801] p-0.5 border border-gray-200 dark:border-[#138601]/30">
+                              <div className={`inline-flex rounded-lg bg-gray-100 dark:bg-[#041801] p-0.5 border border-gray-200 dark:border-[#138601]/30 ${course.isOfficial ? 'opacity-60' : ''}`}>
                                 <button
                                   type="button"
+                                  disabled={course.isOfficial}
                                   onClick={() => {
-                                    if (!isScoreMode) requestModeSwitch(course, 'score');
+                                    if (!course.isOfficial && !isScoreMode) requestModeSwitch(course, 'score');
                                   }}
-                                  className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all cursor-pointer ${
+                                  className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all ${
+                                    course.isOfficial ? 'cursor-not-allowed' : 'cursor-pointer'
+                                  } ${
                                     isScoreMode
                                       ? 'bg-white dark:bg-[#138601] text-[#138601] dark:text-white shadow-2xs'
                                       : 'text-gray-500 dark:text-green-200/60 hover:text-gray-900'
@@ -1421,10 +1517,13 @@ const Results = () => {
                                 </button>
                                 <button
                                   type="button"
+                                  disabled={course.isOfficial}
                                   onClick={() => {
-                                    if (isScoreMode) requestModeSwitch(course, 'grade');
+                                    if (!course.isOfficial && isScoreMode) requestModeSwitch(course, 'grade');
                                   }}
-                                  className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all cursor-pointer ${
+                                  className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all ${
+                                    course.isOfficial ? 'cursor-not-allowed' : 'cursor-pointer'
+                                  } ${
                                     !isScoreMode
                                       ? 'bg-white dark:bg-[#138601] text-[#138601] dark:text-white shadow-2xs'
                                       : 'text-gray-500 dark:text-green-200/60 hover:text-gray-900'
@@ -1446,12 +1545,17 @@ const Results = () => {
                                       max="100"
                                       step="1"
                                       placeholder="0 - 100"
+                                      disabled={course.isOfficial}
                                       value={course.score !== undefined && course.score !== null ? course.score : ''}
-                                      onChange={(e) => handleScoreChange(course, e.target.value)}
-                                      className={`w-20 px-2.5 py-1.5 text-xs text-center font-semibold rounded-lg border bg-white dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601] ${
-                                        scoreError
-                                          ? 'border-red-500'
-                                          : 'border-gray-300 dark:border-[#138601]/40'
+                                      onChange={(e) => {
+                                        if (!course.isOfficial) handleScoreChange(course, e.target.value);
+                                      }}
+                                      className={`w-20 px-2.5 py-1.5 text-xs text-center font-semibold rounded-lg border text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601] ${
+                                        course.isOfficial
+                                          ? 'bg-gray-50 dark:bg-[#041801]/60 border-gray-200 dark:border-[#138601]/25 cursor-not-allowed opacity-85'
+                                          : scoreError
+                                          ? 'bg-white dark:bg-[#041801] border-red-500'
+                                          : 'bg-white dark:bg-[#041801] border-gray-300 dark:border-[#138601]/40'
                                       }`}
                                     />
                                     {course.grade && (
@@ -1475,9 +1579,16 @@ const Results = () => {
                               ) : (
                                 <div className="inline-flex items-center gap-2">
                                   <select
+                                    disabled={course.isOfficial}
                                     value={course.grade || ''}
-                                    onChange={(e) => handleGradeChange(course, e.target.value)}
-                                    className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-gray-300 dark:border-[#138601]/40 bg-white dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601] cursor-pointer"
+                                    onChange={(e) => {
+                                      if (!course.isOfficial) handleGradeChange(course, e.target.value);
+                                    }}
+                                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg border text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601] ${
+                                      course.isOfficial
+                                        ? 'bg-gray-50 dark:bg-[#041801]/60 border-gray-200 dark:border-[#138601]/25 cursor-not-allowed opacity-85'
+                                        : 'bg-white dark:bg-[#041801] border-gray-300 dark:border-[#138601]/40 cursor-pointer'
+                                    }`}
                                   >
                                     <option value="">Select Grade</option>
                                     {SUPPORTED_LETTER_GRADES.map((g) => (
@@ -1518,30 +1629,43 @@ const Results = () => {
                             {/* 8. Status & Action */}
                             <td className="py-3.5 px-4 text-center whitespace-nowrap">
                               <div className="inline-flex items-center gap-1.5">
-                                {course.isDirty ? (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                                    Unsaved
-                                  </span>
-                                ) : course.isSaved ? (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-semibold bg-green-100 text-green-800 dark:bg-[#138601]/30 dark:text-[#4bd043]">
-                                    <Check className="w-3 h-3" />
-                                    <span>Saved</span>
+                                {course.isOfficial ? (
+                                  <span
+                                    title="Official Departmental Result"
+                                    className="inline-flex items-center justify-center text-[#138601] dark:text-[#4bd043]"
+                                  >
+                                    <BadgeCheck className="w-4 h-4" />
                                   </span>
                                 ) : (
-                                  <span className="text-gray-400 dark:text-gray-500 text-[11px] italic">
-                                    Not entered
-                                  </span>
-                                )}
+                                  <>
+                                    {course.isDirty ? (
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                        Unsaved
+                                      </span>
+                                    ) : course.isSaved ? (
+                                      <span
+                                        title="Saved"
+                                        className="inline-flex items-center justify-center text-[#138601] dark:text-[#4bd043]"
+                                      >
+                                        <CheckCircle2 className="w-4 h-4" />
+                                      </span>
+                                    ) : (
+                                      <span className="text-gray-400 dark:text-gray-500 text-[11px] italic">
+                                        Not entered
+                                      </span>
+                                    )}
 
-                                {(course.grade || course.score !== '') && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleClearCourseResult(course)}
-                                    title="Clear this course result"
-                                    className="p-1 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer rounded-md hover:bg-gray-100 dark:hover:bg-white/10"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
+                                    {(course.grade || course.score !== '') && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleClearCourseResult(course)}
+                                        title="Clear this course result"
+                                        className="p-1 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer rounded-md hover:bg-gray-100 dark:hover:bg-white/10"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
+                                  </>
                                 )}
                               </div>
                             </td>

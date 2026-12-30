@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import {
   Search,
   BookOpen,
@@ -34,7 +35,42 @@ import {
   getEligibleAcademicRecords 
 } from '@nacos/config/academic';
 
+const levelToSlug = (level) =>
+  String(level || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-');
+
+const sessionToSlug = (session) =>
+  String(session || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[/\s]+/g, '-');
+
+const semesterToSlug = (semester) =>
+  String(semester || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-');
+
+const normalizeLevelNumber = (val) => {
+  const m = String(val || '').match(/(\d{3})/);
+  return m ? m[1] : null;
+};
+
+const normalizeSemesterKey = (val) => {
+  const s = String(val || '').trim().toLowerCase();
+  if (s.includes('first') || s.includes('1st') || s === '1') return 'first';
+  if (s.includes('second') || s.includes('2nd') || s === '2') return 'second';
+  return s;
+};
+
+const buildOfferingPath = (basePath, rec) =>
+  `${basePath}/${levelToSlug(rec.level)}/${sessionToSlug(rec.academicSession)}/${semesterToSlug(rec.semester)}`;
+
 const Courses = () => {
+  const navigate = useNavigate();
+  const { levelSlug, sessionSlug, semesterSlug } = useParams();
   const queryClient = useQueryClient();
   // User Authentication / State via Zustand
   const user = useStudentSessionStore((s) => s.user);
@@ -129,9 +165,6 @@ const Courses = () => {
     }
   });
 
-  // Navigation View State: null = Overview Table, Object = Course Details View
-  const [selectedOffering, setSelectedOffering] = useState(null);
-
   // Syllabus Topic Modal State
   const [activeCourseModal, setActiveCourseModal] = useState(null);
 
@@ -152,6 +185,57 @@ const Courses = () => {
       };
     });
   }, [eligibleRecords, coursesList]);
+
+  // URL-derived Offering Selection: null = Overview Table, Object = Course Details View
+  const selectedOffering = useMemo(() => {
+    if (!levelSlug || recordsWithCourseCounts.length === 0) return null;
+
+    const targetLvlNum = normalizeLevelNumber(levelSlug);
+    const normLevelSlug = levelToSlug(levelSlug);
+    const levelMatches = recordsWithCourseCounts.filter((rec) => {
+      if (targetLvlNum) {
+        return normalizeLevelNumber(rec.level) === targetLvlNum;
+      }
+      return levelToSlug(rec.level) === normLevelSlug;
+    });
+
+    if (levelMatches.length === 0) return null;
+
+    if (sessionSlug && semesterSlug) {
+      const normSession = sessionToSlug(sessionSlug);
+      const normSem = normalizeSemesterKey(semesterSlug);
+      const exact = levelMatches.find(
+        (rec) =>
+          sessionToSlug(rec.academicSession) === normSession &&
+          normalizeSemesterKey(rec.semester) === normSem
+      );
+      if (exact) return exact;
+    } else if (semesterSlug) {
+      const normSem = normalizeSemesterKey(semesterSlug);
+      const semMatches = levelMatches.filter((rec) => normalizeSemesterKey(rec.semester) === normSem);
+      if (semMatches.length > 0) {
+        return semMatches.find((r) => r.isCurrent) || semMatches[semMatches.length - 1];
+      }
+    } else {
+      return levelMatches.find((r) => r.isCurrent) || levelMatches[levelMatches.length - 1];
+    }
+
+    return null;
+  }, [levelSlug, sessionSlug, semesterSlug, recordsWithCourseCounts]);
+
+  // Guard invalid or ineligible route params cleanly back to /courses
+  useEffect(() => {
+    if (!isLoading && levelSlug && recordsWithCourseCounts.length > 0 && !selectedOffering) {
+      navigate('/courses', { replace: true });
+    }
+  }, [isLoading, levelSlug, recordsWithCourseCounts.length, selectedOffering, navigate]);
+
+  // Reset detail search & scroll to top when route switches
+  useEffect(() => {
+    setDetailSearch('');
+    setActiveCourseModal(null);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [levelSlug, sessionSlug, semesterSlug]);
 
   // Courses for currently selected offering
   const currentOfferingCourses = useMemo(() => {
@@ -301,8 +385,8 @@ const Courses = () => {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setSelectedOffering(rec);
                                   setDetailSearch('');
+                                  navigate(buildOfferingPath('/courses', rec));
                                 }}
                                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all cursor-pointer shadow-xs"
                               >
@@ -339,7 +423,7 @@ const Courses = () => {
             <div className="flex items-center justify-between gap-4">
               <button
                 type="button"
-                onClick={() => setSelectedOffering(null)}
+                onClick={() => navigate('/courses')}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-200 bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 hover:bg-gray-100 dark:hover:bg-[#041801] transition-colors cursor-pointer shadow-xs"
               >
                 <ArrowLeft className="w-4 h-4" />
@@ -543,7 +627,7 @@ const Courses = () => {
             <div className="pt-2">
               <button
                 type="button"
-                onClick={() => setSelectedOffering(null)}
+                onClick={() => navigate('/courses')}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-200 bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/30 hover:bg-gray-100 cursor-pointer shadow-xs"
               >
                 <ArrowLeft className="w-4 h-4" />

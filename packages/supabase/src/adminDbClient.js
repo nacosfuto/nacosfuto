@@ -282,29 +282,16 @@ export function createSupabaseAdminWriteProxy(rawClient) {
                     return qTarget.select(columns, options);
                   };
                 }
-                if (
-                  (qProp === 'insert' || qProp === 'update' || qProp === 'upsert' || qProp === 'delete') &&
-                  (table === 'student_results' || table === 'results' || (table === 'profiles' && qProp === 'update'))
-                ) {
-                  return (payloadOrOptions, maybeOptions) => {
-                    if (qProp === 'delete') {
-                      return createProxiedQueryBuilder({
-                        endpoint: '/api/student/db',
-                        token: '',
-                        table,
-                        action: 'delete',
-                        options: payloadOrOptions
-                      });
-                    }
-                    return createProxiedQueryBuilder({
+                if (qProp === 'update' && table === 'profiles') {
+                  return (payloadOrOptions, maybeOptions) =>
+                    createProxiedQueryBuilder({
                       endpoint: '/api/student/db',
                       token: '',
                       table,
-                      action: qProp,
+                      action: 'update',
                       payload: payloadOrOptions,
                       options: maybeOptions
                     });
-                  };
                 }
                 const val = qTarget[qProp];
                 return typeof val === 'function' ? val.bind(qTarget) : val;

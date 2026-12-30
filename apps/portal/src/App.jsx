@@ -164,9 +164,18 @@ function App() {
               <Route path="/notices" element={<Notices />} />
               <Route path="/bulletin" element={<Notices />} />
               <Route path="/results" element={<Results />} />
+              <Route path="/results/:levelSlug" element={<Results />} />
+              <Route path="/results/:levelSlug/:semesterSlug" element={<Results />} />
+              <Route path="/results/:levelSlug/:sessionSlug/:semesterSlug" element={<Results />} />
               <Route path="/dues" element={<Dues />} />
               <Route path="/courses" element={<Courses />} />
+              <Route path="/courses/:levelSlug" element={<Courses />} />
+              <Route path="/courses/:levelSlug/:semesterSlug" element={<Courses />} />
+              <Route path="/courses/:levelSlug/:sessionSlug/:semesterSlug" element={<Courses />} />
               <Route path="/resources" element={<Courses />} />
+              <Route path="/resources/:levelSlug" element={<Courses />} />
+              <Route path="/resources/:levelSlug/:semesterSlug" element={<Courses />} />
+              <Route path="/resources/:levelSlug/:sessionSlug/:semesterSlug" element={<Courses />} />
               <Route path="/resource-hub" element={<Courses />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/id-card" element={<IdCard />} />

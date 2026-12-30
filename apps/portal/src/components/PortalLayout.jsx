@@ -362,9 +362,29 @@ const PortalLayout = ({ children }) => {
 
   const isItemActive = (path) => {
     if (path === '/courses') {
-      return location.pathname === '/courses' || location.pathname === '/resources' || location.pathname === '/resource-hub';
+      return (
+        location.pathname === '/courses' ||
+        location.pathname.startsWith('/courses/') ||
+        location.pathname === '/resources' ||
+        location.pathname.startsWith('/resources/') ||
+        location.pathname === '/resource-hub'
+      );
     }
-    return location.pathname === path;
+    if (path === '/notices') {
+      return (
+        location.pathname === '/notices' ||
+        location.pathname.startsWith('/notices/') ||
+        location.pathname === '/bulletin'
+      );
+    }
+    if (path === '/id-card') {
+      return (
+        location.pathname === '/id-card' ||
+        location.pathname.startsWith('/id-card/') ||
+        location.pathname === '/id/view'
+      );
+    }
+    return location.pathname === path || location.pathname.startsWith(`${path}/`);
   };
 
   const isDark = theme === 'dark';

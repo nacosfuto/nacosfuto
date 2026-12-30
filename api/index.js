@@ -16,6 +16,11 @@ import crypto from 'crypto';
 import { Readable } from 'stream';
 import { supabase } from '../packages/supabase/src/client.js';
 import {
+  generateSitemapXml,
+  buildCanonicalUrl,
+  formatSitemapDate
+} from '../packages/config/seo.js';
+import {
   createPaymentCheckout,
   createIdCardCheckout,
   createDuesCheckout,
@@ -337,6 +342,108 @@ export default async function handler(req, res) {
           sessionSecret: hasSessionSecret ? 'configured' : 'missing'
         }
       });
+    }
+
+    // =========================================================================
+    // 2C. DYNAMIC CACHED XML SITEMAP (/sitemap.xml -> /api/seo/sitemap)
+    // =========================================================================
+    if (route === '/api/seo/sitemap' && (method === 'GET' || method === 'HEAD')) {
+      const extraEntries = [];
+
+      if (supabase) {
+        const [newsResult, coursesResult] = await Promise.allSettled([
+          (async () => {
+            const { data, error } = await supabase
+              .from('news_articles')
+              .select('slug, published_at, created_at')
+              .eq('is_published', true)
+              .order('published_at', { ascending: false })
+              .limit(500);
+
+            if (!error && Array.isArray(data) && data.length > 0) {
+              return data;
+            }
+
+            const { data: fallbackRow } = await supabase
+              .from('id_card_settings')
+              .select('academic_session')
+              .eq('id', 'store_news')
+              .maybeSingle();
+
+            if (fallbackRow?.academic_session) {
+              try {
+                const parsed = JSON.parse(fallbackRow.academic_session);
+                if (Array.isArray(parsed)) {
+                  return parsed.filter((item) => item && item.is_published !== false && item.slug);
+                }
+              } catch { /* ignore malformed fallback JSON */ }
+            }
+            return [];
+          })(),
+          (async () => {
+            const { data, error } = await supabase
+              .from('upskill_courses')
+              .select('id, updated_at, created_at')
+              .eq('is_published', true)
+              .order('created_at', { ascending: false })
+              .limit(500);
+
+            if (!error && Array.isArray(data) && data.length > 0) {
+              return data;
+            }
+
+            const { data: fallbackRow } = await supabase
+              .from('id_card_settings')
+              .select('academic_session')
+              .eq('id', 'store_upskill_courses')
+              .maybeSingle();
+
+            if (fallbackRow?.academic_session) {
+              try {
+                const parsed = JSON.parse(fallbackRow.academic_session);
+                if (Array.isArray(parsed)) {
+                  return parsed.filter((item) => item && item.is_published !== false && item.id);
+                }
+              } catch { /* ignore malformed fallback JSON */ }
+            }
+            return [];
+          })()
+        ]);
+
+        if (newsResult.status === 'fulfilled' && Array.isArray(newsResult.value)) {
+          for (const article of newsResult.value) {
+            const slug = String(article?.slug || '').trim();
+            if (!slug) continue;
+            extraEntries.push({
+              loc: buildCanonicalUrl(`/news/${encodeURIComponent(slug)}`),
+              lastmod: formatSitemapDate(article.updated_at || article.published_at || article.created_at),
+              changefreq: 'weekly',
+              priority: '0.8'
+            });
+          }
+        }
+
+        if (coursesResult.status === 'fulfilled' && Array.isArray(coursesResult.value)) {
+          for (const course of coursesResult.value) {
+            const id = String(course?.id || '').trim();
+            if (!id) continue;
+            extraEntries.push({
+              loc: buildCanonicalUrl(`/upskill-hub/courses/${encodeURIComponent(id)}`),
+              lastmod: formatSitemapDate(course.updated_at || course.created_at),
+              changefreq: 'weekly',
+              priority: '0.8'
+            });
+          }
+        }
+      }
+
+      const xml = generateSitemapXml({ extraEntries });
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+      if (method === 'HEAD') {
+        return res.status(200).end();
+      }
+      return res.status(200).send(xml);
     }
 
     // =========================================================================
@@ -2218,8 +2325,8 @@ export default async function handler(req, res) {
         departmental_dues: ['select'],
         dues_payments: ['select'],
         id_card_applications: ['select'],
-        student_results: ['select', 'insert', 'update', 'upsert', 'delete'],
-        results: ['select', 'insert', 'update', 'upsert', 'delete']
+        student_results: ['select'],
+        results: ['select']
       };
 
       if (!table || !Object.prototype.hasOwnProperty.call(STUDENT_ALLOWED, table)) {
@@ -2353,6 +2460,333 @@ export default async function handler(req, res) {
         return res.status(400).json({ success: false, error: isProd ? 'Database operation failed.' : error.message, code: error.code });
       }
       return res.status(200).json({ success: true, data: data ?? null, count: count ?? null });
+    }
+
+    // =========================================================================
+    // 9D. DEDICATED STUDENT RESULTS API (/api/student/results, /save)
+    // Official grades live in `student_results` (Admin write-only).
+    // Student self-entered grades live in `student_self_results`.
+    // Official grades ALWAYS override self-entered grades per course/session/sem.
+    // =========================================================================
+    if (
+      (route === '/api/student/results' && (method === 'GET' || method === 'DELETE')) ||
+      (route === '/api/student/results/save' && method === 'POST')
+    ) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      const body = method === 'GET' ? {} : await parseRequestBody(req);
+      const session = extractStudentSession(req, body);
+      if (!session || session.type !== 'STUDENT_SESSION' || (!session.sub && !session.regNo)) {
+        return res.status(401).json({ success: false, error: 'Unauthorized: Valid student session required.' });
+      }
+      if (!supabase) {
+        return res.status(503).json({ success: false, error: 'Database client unavailable.' });
+      }
+
+      const studentId = String(session.sub || '').trim();
+      const studentRegNo = String(session.regNo || '').trim().toUpperCase();
+      const studentName = String(session.name || session.fullName || 'Student').trim();
+
+      const normalizeSem = (val) => {
+        const s = String(val || 'First Semester').trim().toLowerCase();
+        return s.includes('second') || s.includes('2nd') || s.includes('rain')
+          ? 'Second Semester'
+          : 'First Semester';
+      };
+      const normalizeLvlNum = (val) => {
+        const n = parseInt(String(val || '100').replace(/\D/g, ''), 10);
+        return [100, 200, 300, 400, 500].includes(n) ? n : 100;
+      };
+      const makeResultKey = (courseCode, academicSession, semester) =>
+        `${String(courseCode || '').trim().toUpperCase()}__${String(academicSession || '').trim()}__${normalizeSem(semester)}`;
+
+      const isMissingTableError = (err) => {
+        if (!err) return false;
+        const msg = String(err.message || '');
+        return err.code === '42P01' || err.code === 'PGRST205' || msg.includes('does not exist') || msg.includes('Could not find the table');
+      };
+
+      const isUuid = (val) =>
+        typeof val === 'string' &&
+        /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(val);
+
+      const GRADE_POINTS = { A: 5.0, B: 4.0, C: 3.0, D: 2.0, E: 1.0, F: 0.0 };
+      const computeServerGrade = (entryMode, rawScore, rawGrade) => {
+        if (entryMode === 'grade') {
+          const g = String(rawGrade || '').trim().toUpperCase();
+          if (!Object.prototype.hasOwnProperty.call(GRADE_POINTS, g)) {
+            return { error: 'Please select a valid letter grade (A, B, C, D, E, or F).' };
+          }
+          return { entry_mode: 'grade', score: null, grade: g, grade_point: GRADE_POINTS[g] };
+        }
+        const num = Number(rawScore);
+        if (rawScore === '' || rawScore === null || rawScore === undefined || !Number.isFinite(num) || num < 0 || num > 100) {
+          return { error: 'Please enter a valid score between 0 and 100.' };
+        }
+        const cleanScore = Number(num.toFixed(2));
+        let g = 'F';
+        if (cleanScore >= 70) g = 'A';
+        else if (cleanScore >= 60) g = 'B';
+        else if (cleanScore >= 50) g = 'C';
+        else if (cleanScore >= 45) g = 'D';
+        else if (cleanScore >= 40) g = 'E';
+        return { entry_mode: 'score', score: cleanScore, grade: g, grade_point: GRADE_POINTS[g] };
+      };
+
+      const OFFICIAL_FULL_COLS = 'id, student_id, user_id, registration_number, matric_number, student_name, course_id, course_code, course_title, credit_units, units, level, semester, academic_session, session, entry_mode, test, exam, score, grade, grade_point, quality_points, gp, status, grading_scale_version, created_at, updated_at';
+      const OFFICIAL_BASE_COLS = 'id, matric_number, student_name, course_code, course_title, units, level, semester, session, test, exam, score, grade, gp, status, created_at, updated_at';
+      const SELF_COLS = 'id, student_id, user_id, registration_number, matric_number, student_name, course_id, course_code, course_title, credit_units, level, semester, academic_session, entry_mode, score, grade, grade_point, quality_points, status, grading_scale_version, created_at, updated_at';
+
+      const fetchOfficialRows = async () => {
+        const clauses = [];
+        if (studentId) clauses.push(`student_id.eq.${studentId}`);
+        if (studentRegNo) {
+          clauses.push(`registration_number.ilike.${studentRegNo}`);
+          clauses.push(`matric_number.ilike.${studentRegNo}`);
+        }
+        let res = await supabase
+          .from('student_results')
+          .select(OFFICIAL_FULL_COLS)
+          .or(clauses.join(','))
+          .order('created_at', { ascending: true });
+
+        if (res.error && (res.error.code === '42703' || res.error.code === 'PGRST204' || String(res.error.message || '').includes('does not exist'))) {
+          res = await supabase
+            .from('student_results')
+            .select(OFFICIAL_BASE_COLS)
+            .ilike('matric_number', studentRegNo)
+            .order('created_at', { ascending: true });
+        }
+        return Array.isArray(res.data) ? res.data : [];
+      };
+
+      const fetchSelfRows = async () => {
+        const clauses = [];
+        if (studentId) clauses.push(`student_id.eq.${studentId}`);
+        if (studentRegNo) clauses.push(`registration_number.ilike.${studentRegNo}`);
+        const res = await supabase
+          .from('student_self_results')
+          .select(SELF_COLS)
+          .or(clauses.join(','))
+          .order('created_at', { ascending: true });
+
+        if (res.error) {
+          if (isMissingTableError(res.error)) return { rows: [], tableMissing: true };
+          return { rows: [], error: res.error };
+        }
+        return { rows: Array.isArray(res.data) ? res.data : [], tableMissing: false };
+      };
+
+      // ─── GET /api/student/results: Merged Official (priority) + Self-Entered ───
+      if (route === '/api/student/results' && method === 'GET') {
+        const [officialRows, selfResult] = await Promise.all([
+          fetchOfficialRows(),
+          fetchSelfRows()
+        ]);
+
+        const mergedByKey = new Map();
+
+        // 1. Insert self-entered rows first
+        for (const r of selfResult.rows) {
+          const key = makeResultKey(r.course_code, r.academic_session, r.semester);
+          mergedByKey.set(key, {
+            ...r,
+            is_official: false,
+            source: 'student'
+          });
+        }
+
+        // 2. Official rows ALWAYS override any student self-entered row for the same course/session/semester
+        for (const r of officialRows) {
+          const sess = r.academic_session || r.session || '2026/2027';
+          const key = makeResultKey(r.course_code, sess, r.semester);
+          mergedByKey.set(key, {
+            ...r,
+            academic_session: sess,
+            is_official: true,
+            source: 'official'
+          });
+        }
+
+        return res.status(200).json({
+          success: true,
+          data: Array.from(mergedByKey.values()),
+          officialCount: officialRows.length,
+          selfCount: selfResult.rows.length
+        });
+      }
+
+      // ─── POST /api/student/results/save: Server-validated save to student_self_results ───
+      if (route === '/api/student/results/save' && method === 'POST') {
+        const rawEntries = Array.isArray(body.entries) ? body.entries : (body.courseCode || body.course_code || body.courseId || body.course_id ? [body] : []);
+        if (rawEntries.length === 0) {
+          return res.status(400).json({ success: false, error: 'No result entries provided.' });
+        }
+        if (rawEntries.length > 40) {
+          return res.status(400).json({ success: false, error: 'Maximum of 40 course entries per save request.' });
+        }
+
+        // Load official rows for this student so we strictly reject/skip overwriting any official grade
+        const officialRows = await fetchOfficialRows();
+        const officialKeySet = new Set(
+          officialRows.map((r) => makeResultKey(r.course_code, r.academic_session || r.session, r.semester))
+        );
+
+        // Fetch referenced courses from authoritative catalog to verify credit units & metadata
+        const courseIds = rawEntries.map((e) => e.courseId || e.course_id).filter(isUuid);
+        const courseCodes = Array.from(new Set(rawEntries.map((e) => String(e.courseCode || e.course_code || '').trim().toUpperCase()).filter(Boolean)));
+        let catalogById = new Map();
+        let catalogByCode = new Map();
+        if (courseIds.length > 0 || courseCodes.length > 0) {
+          const catalogQuery = courseIds.length > 0
+            ? supabase.from('courses').select('id, code, title, credit_units, level, semester, academic_session').in('id', courseIds)
+            : supabase.from('courses').select('id, code, title, credit_units, level, semester, academic_session').in('code', courseCodes);
+          const { data: catRows } = await catalogQuery;
+          if (Array.isArray(catRows)) {
+            for (const c of catRows) {
+              if (c.id) catalogById.set(c.id, c);
+              if (c.code) catalogByCode.set(String(c.code).trim().toUpperCase(), c);
+            }
+          }
+        }
+
+        const now = new Date().toISOString();
+        const savedRows = [];
+        let skippedOfficial = 0;
+
+        for (const item of rawEntries) {
+          const rawCode = String(item.courseCode || item.course_code || '').trim().toUpperCase();
+          const rawCourseId = item.courseId || item.course_id;
+          const catCourse = (isUuid(rawCourseId) ? catalogById.get(rawCourseId) : null) || catalogByCode.get(rawCode) || null;
+
+          const courseCode = String(catCourse?.code || rawCode).trim().toUpperCase();
+          if (!courseCode) {
+            return res.status(400).json({ success: false, error: 'Each entry must include a valid course code.' });
+          }
+
+          const academicSession = String(item.academicSession || item.academic_session || item.session || catCourse?.academic_session || '2026/2027').trim();
+          const semester = normalizeSem(item.semester || catCourse?.semester || 'First Semester');
+          const level = normalizeLvlNum(item.level || catCourse?.level || 100);
+
+          // Never allow student write if an official grade already exists for this course/session/semester
+          if (officialKeySet.has(makeResultKey(courseCode, academicSession, semester))) {
+            skippedOfficial += 1;
+            continue;
+          }
+
+          const mode = (item.entryMode === 'grade' || item.entry_mode === 'grade') ? 'grade' : 'score';
+          const computed = computeServerGrade(mode, item.score, item.grade);
+          if (computed.error) {
+            return res.status(400).json({ success: false, error: `${courseCode}: ${computed.error}` });
+          }
+
+          const units = Math.min(12, Math.max(1, parseInt(catCourse?.credit_units ?? item.creditUnits ?? item.credit_units ?? item.units, 10) || 3));
+          const qualityPoints = Number((units * computed.grade_point).toFixed(2));
+
+          const rowPayload = {
+            student_id: studentId || studentRegNo,
+            user_id: isUuid(studentId) ? studentId : null,
+            registration_number: studentRegNo,
+            matric_number: studentRegNo,
+            student_name: String(item.studentName || item.student_name || studentName).trim(),
+            course_id: isUuid(catCourse?.id || rawCourseId) ? (catCourse?.id || rawCourseId) : null,
+            course_code: courseCode,
+            course_title: String(catCourse?.title || item.courseTitle || item.course_title || courseCode).trim(),
+            credit_units: units,
+            level,
+            semester,
+            academic_session: academicSession,
+            entry_mode: computed.entry_mode,
+            score: computed.score,
+            grade: computed.grade,
+            grade_point: computed.grade_point,
+            quality_points: qualityPoints,
+            status: computed.grade === 'F' ? 'Carry Over' : 'Passed',
+            grading_scale_version: '5.0',
+            updated_at: now
+          };
+
+          // Find existing self-entered row for this student/course/session/semester
+          const { data: existingRows, error: findErr } = await supabase
+            .from('student_self_results')
+            .select('id')
+            .ilike('registration_number', studentRegNo)
+            .ilike('course_code', courseCode)
+            .eq('academic_session', academicSession)
+            .eq('semester', semester)
+            .limit(1);
+
+          if (findErr) {
+            if (isMissingTableError(findErr)) {
+              return res.status(503).json({
+                success: false,
+                error: 'Student self-results table is not yet initialized. Please run the latest database migration.'
+              });
+            }
+            return res.status(400).json({ success: false, error: findErr.message || 'Failed to look up existing result.' });
+          }
+
+          let saveRes;
+          if (Array.isArray(existingRows) && existingRows.length > 0 && existingRows[0]?.id) {
+            saveRes = await supabase
+              .from('student_self_results')
+              .update(rowPayload)
+              .eq('id', existingRows[0].id)
+              .select(SELF_COLS)
+              .single();
+          } else {
+            saveRes = await supabase
+              .from('student_self_results')
+              .insert([rowPayload])
+              .select(SELF_COLS)
+              .single();
+          }
+
+          if (saveRes.error) {
+            return res.status(400).json({ success: false, error: saveRes.error.message || `Failed to save ${courseCode}.` });
+          }
+          if (saveRes.data) {
+            savedRows.push({ ...saveRes.data, is_official: false, source: 'student' });
+          }
+        }
+
+        return res.status(200).json({
+          success: true,
+          count: savedRows.length,
+          data: savedRows,
+          skippedOfficial
+        });
+      }
+
+      // ─── DELETE /api/student/results: Delete ONLY from student_self_results ───
+      if (route === '/api/student/results' && method === 'DELETE') {
+        const resultId = body.resultId || body.id || fullUrl.searchParams.get('resultId');
+        const courseCode = String(body.courseCode || body.course_code || fullUrl.searchParams.get('courseCode') || '').trim().toUpperCase();
+        const academicSession = String(body.academicSession || body.academic_session || fullUrl.searchParams.get('academicSession') || '').trim();
+        const semester = body.semester || fullUrl.searchParams.get('semester') ? normalizeSem(body.semester || fullUrl.searchParams.get('semester')) : '';
+
+        if (!resultId && !courseCode) {
+          return res.status(400).json({ success: false, error: 'resultId or courseCode is required.' });
+        }
+
+        let delQuery = supabase
+          .from('student_self_results')
+          .delete()
+          .ilike('registration_number', studentRegNo);
+
+        if (isUuid(resultId)) {
+          delQuery = delQuery.eq('id', resultId);
+        } else {
+          delQuery = delQuery.ilike('course_code', courseCode);
+          if (academicSession) delQuery = delQuery.eq('academic_session', academicSession);
+          if (semester) delQuery = delQuery.eq('semester', semester);
+        }
+
+        const { error: delErr } = await delQuery;
+        if (delErr && !isMissingTableError(delErr)) {
+          return res.status(400).json({ success: false, error: delErr.message || 'Failed to delete result.' });
+        }
+        return res.status(200).json({ success: true });
+      }
     }
 
     // =========================================================================

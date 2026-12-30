@@ -599,6 +599,12 @@ export function normalizeStudentResult(r) {
   const level = `${numLevel} Level`;
   const code = String(r.course_code || '').trim().toUpperCase();
 
+  const isOfficial = Boolean(
+    r.is_official === true ||
+    r.source === 'official' ||
+    (r.is_official === undefined && r.source === undefined && r.is_published === true)
+  );
+
   return {
     id: r.id,
     student_id: r.student_id || regNo,
@@ -626,6 +632,8 @@ export function normalizeStudentResult(r) {
     gp: qualityPoints,
     status: r.status || (grade === 'F' ? 'Carry Over' : 'Passed'),
     grading_scale_version: r.grading_scale_version || GRADING_SCALE_VERSION,
+    is_official: isOfficial,
+    source: isOfficial ? 'official' : 'student',
     created_at: r.created_at,
     updated_at: r.updated_at
   };
@@ -635,33 +643,45 @@ const STUDENT_RESULT_FULL_COLUMNS = 'id, student_id, user_id, registration_numbe
 const STUDENT_RESULT_BASE_COLUMNS = 'id, matric_number, student_name, course_code, course_title, units, level, semester, session, test, exam, score, grade, gp, status, created_at, updated_at';
 
 /**
- * Build lookup maps for normalized student results
+ * Build lookup maps for normalized student results.
+ * Official departmental results ALWAYS take precedence over student self-entered results.
  */
 export function buildStudentResultsMaps(resultsList = []) {
   const mapByCourseId = {};
   const mapByCourseCode = {};
   const mapByKey = {};
 
+  const assignWithPrecedence = (map, key, candidate) => {
+    if (!key) return;
+    const existing = map[key];
+    if (existing?.is_official && !candidate?.is_official) {
+      return;
+    }
+    map[key] = candidate;
+  };
+
   for (const r of resultsList) {
     if (!r) continue;
     if (r.course_id) {
-      mapByCourseId[r.course_id] = r;
+      assignWithPrecedence(mapByCourseId, r.course_id, r);
     }
     if (r.course_code) {
-      mapByCourseCode[r.course_code] = r;
+      assignWithPrecedence(mapByCourseCode, r.course_code, r);
     }
     const key = `${r.course_code}__${r.academic_session}__${r.semester}`;
-    mapByKey[key] = r;
+    assignWithPrecedence(mapByKey, key, r);
     const levelKey = `${r.course_code}__${r.level}__${r.academic_session}__${r.semester}`;
-    mapByKey[levelKey] = r;
+    assignWithPrecedence(mapByKey, levelKey, r);
   }
 
   return { mapByCourseId, mapByCourseCode, mapByKey };
 }
 
 /**
- * Fetch all student-entered course results for an authenticated student
- * Authoritative source: public.student_results in Supabase
+ * Fetch merged results for an authenticated student:
+ * - Official departmental results (`student_results`, Admin write-only)
+ * - Student self-entered results (`student_self_results`)
+ * Official rows always override student self-entered rows per course/session/semester.
  */
 export async function fetchStudentSavedResults(studentIdentifier) {
   if (!studentIdentifier) {
@@ -670,9 +690,35 @@ export async function fetchStudentSavedResults(studentIdentifier) {
 
   const cleanId = String(studentIdentifier).trim().toLowerCase();
   let resultsList = [];
+  let loadedFromApi = false;
 
-  // 1. Authoritative Supabase query
-  if (supabase) {
+  // 1. Primary path: Dedicated server-merged endpoint (Official + Self-Entered with Official priority)
+  if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
+    try {
+      const resp = await window.fetch('/api/student/results', {
+        method: 'GET',
+        credentials: 'include',
+        headers: { Accept: 'application/json' }
+      });
+      if (resp.ok) {
+        const json = await resp.json();
+        if (json?.success && Array.isArray(json.data)) {
+          resultsList = json.data.map(normalizeStudentResult).filter(Boolean);
+          loadedFromApi = true;
+          const local = getLocalStudentResults().filter(
+            r => (r.registration_number && r.registration_number.toLowerCase() !== cleanId) &&
+                 (r.matric_number && r.matric_number.toLowerCase() !== cleanId)
+          );
+          saveLocalStudentResults([...local, ...resultsList]);
+        }
+      }
+    } catch (_) {
+      // Fall through to direct Supabase read fallback
+    }
+  }
+
+  // 2. Fallback: Direct Supabase query (e.g. local dev without /api)
+  if (!loadedFromApi && supabase) {
     try {
       // First attempt full column selection
       let queryResult = await supabase
@@ -696,7 +742,9 @@ export async function fetchStudentSavedResults(studentIdentifier) {
       }
 
       if (!queryResult.error && Array.isArray(queryResult.data)) {
-        resultsList = queryResult.data.map(normalizeStudentResult).filter(Boolean);
+        resultsList = queryResult.data
+          .map((row) => normalizeStudentResult({ ...row, is_official: true, source: 'official' }))
+          .filter(Boolean);
         // Merge into local cache
         const local = getLocalStudentResults().filter(
           r => (r.registration_number && r.registration_number.toLowerCase() !== cleanId) &&
@@ -742,296 +790,148 @@ export async function fetchStudentSavedResults(studentIdentifier) {
  * - 5-point Grade Point and Quality Points derivation
  * - Adaptive database persistence across existing and evolving schema
  */
+/**
+ * Save a single student self-entered course result via server-validated POST /api/student/results/save.
+ */
 export async function saveStudentCourseResult(payload, options = {}) {
-  const regNo = String(payload.registrationNumber || payload.registration_number || payload.matric_number || '').trim().toUpperCase();
-  const courseCode = String(payload.courseCode || payload.course_code || '').trim().toUpperCase();
-  const courseId = payload.courseId || payload.course_id;
-
-  if (!regNo) {
-    return { success: false, error: 'Student registration number is required.' };
+  const res = await batchSaveStudentCourseResults([payload], options);
+  if (!res.success) {
+    return { success: false, error: res.error || 'Failed to save result.' };
   }
-  if (!courseCode && !courseId) {
-    return { success: false, error: 'Course code or offering ID is required.' };
-  }
-
-  const entryMode = payload.entryMode === 'grade' || payload.entry_mode === 'grade' ? 'grade' : 'score';
-  let scoreVal = null;
-  let gradeVal = null;
-  let gradePointVal = null;
-
-  if (entryMode === 'score') {
-    const rawScore = payload.score;
-    if (!validateScore(rawScore)) {
-      return { success: false, error: 'Please enter a valid score between 0 and 100.' };
-    }
-    scoreVal = Number(Number(rawScore).toFixed(2));
-    const converted = scoreToGrade(scoreVal);
-    gradeVal = converted.grade;
-    gradePointVal = converted.point;
-  } else {
-    // Direct letter grade entry
-    const rawGrade = String(payload.grade || '').trim().toUpperCase();
-    if (!validateGrade(rawGrade)) {
-      return { success: false, error: 'Please select a valid grade (A, B, C, D, E, or F).' };
-    }
-    gradeVal = rawGrade;
-    gradePointVal = letterGradeToPoint(gradeVal);
-    scoreVal = null; // Do not invent numerical score
-  }
-
-  const units = Math.max(1, parseInt(payload.creditUnits ?? payload.credit_units ?? payload.units, 10) || 3);
-  const qualityPointsVal = calculateQualityPoints(units, gradePointVal);
-  const now = new Date().toISOString();
-  const session = String(payload.academicSession || payload.academic_session || payload.session || '2026/2027').trim();
-  const rawSem = String(payload.semester || 'First Semester').trim();
-  const semester = rawSem.toLowerCase().includes('second') || rawSem.toLowerCase().includes('rain')
-    ? 'Second Semester'
-    : 'First Semester';
-  const rawLvl = String(payload.level || '100 Level').trim();
-  const numLevel = parseInt(rawLvl.replace(/\D/g, ''), 10) || 100;
-  const levelStr = `${numLevel} Level`;
-
-  // Ensure UUID for id
-  const isValidUuid = (val) => typeof val === 'string' && /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(val);
-  const generateUuid = () => {
-    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-      const r = Math.random() * 16 | 0;
-      const v = c === 'x' ? r : (r & 0x3 | 0x8);
-      return v.toString(16);
-    });
+  return {
+    success: true,
+    data: res.data?.[0] || null
   };
+}
 
-  const recordToPersist = {
-    id: isValidUuid(payload.id) ? payload.id : generateUuid(),
-    student_id: payload.userId || payload.studentId || regNo,
-    user_id: isValidUuid(payload.userId) ? payload.userId : null,
-    registration_number: regNo,
-    matric_number: regNo,
-    student_name: payload.studentName || payload.student_name || 'Student',
-    course_id: isValidUuid(courseId) ? courseId : null,
-    course_code: courseCode,
-    course_title: String(payload.courseTitle || payload.course_title || courseCode).trim(),
-    credit_units: units,
-    units,
-    level: numLevel,
-    semester,
-    academic_session: session,
-    session,
-    entry_mode: entryMode,
-    score: scoreVal,
-    test: scoreVal !== null ? Math.round(scoreVal * 0.3) : null,
-    exam: scoreVal !== null ? Math.round(scoreVal * 0.7) : null,
-    grade: gradeVal,
-    grade_point: gradePointVal,
-    quality_points: qualityPointsVal,
-    gp: qualityPointsVal,
-    status: gradeVal === 'F' ? 'Carry Over' : 'Passed',
-    grading_scale_version: GRADING_SCALE_VERSION,
-    updated_at: now
-  };
+/**
+ * Batch save student self-entered course results via POST /api/student/results/save.
+ * Official departmental grades are never modified by student writes.
+ */
+export async function batchSaveStudentCourseResults(resultsArray = [], options = {}) {
+  if (!Array.isArray(resultsArray) || resultsArray.length === 0) {
+    return { success: true, count: 0, data: [] };
+  }
 
-  let savedRecord = normalizeStudentResult(recordToPersist);
+  let savedList = [];
+  let skippedOfficial = 0;
 
-  // 1. Authoritative Supabase save
-  if (supabase) {
+  if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
     try {
-      // Find existing row scoped strictly by student + course_code + level + semester + academic_session (or explicit record id)
-      let existingDbId = isValidUuid(payload.id) ? payload.id : null;
-      if (!existingDbId) {
-        try {
-          const { data: exRows } = await supabase
-            .from('student_results')
-            .select('id, level, semester, academic_session, session')
-            .or(`matric_number.ilike.${regNo},registration_number.ilike.${regNo}`)
-            .eq('course_code', courseCode);
-          if (Array.isArray(exRows)) {
-            const match = exRows.find((row) => {
-              const rLvl = parseInt(String(row.level || '100').replace(/\D/g, ''), 10) || 100;
-              const rSem = String(row.semester || '').toLowerCase().includes('second') ? 'Second Semester' : 'First Semester';
-              const rSess = String(row.academic_session || row.session || session).trim();
-              return rLvl === numLevel && rSem === semester && rSess === session;
-            });
-            if (match?.id) existingDbId = match.id;
-          }
-        } catch (_) {
-          try {
-            const { data: exRows } = await supabase
-              .from('student_results')
-              .select('id, level, semester, session')
-              .ilike('matric_number', regNo)
-              .eq('course_code', courseCode);
-            if (Array.isArray(exRows)) {
-              const match = exRows.find((row) => {
-                const rLvl = parseInt(String(row.level || '100').replace(/\D/g, ''), 10) || 100;
-                const rSem = String(row.semester || '').toLowerCase().includes('second') ? 'Second Semester' : 'First Semester';
-                const rSess = String(row.session || session).trim();
-                return rLvl === numLevel && rSem === semester && rSess === session;
-              });
-              if (match?.id) existingDbId = match.id;
-            }
-          } catch (_) {}
-        }
-      }
-
-      if (existingDbId) {
-        recordToPersist.id = existingDbId;
-      }
-
-      // Try saving full columns
-      let saveRes;
-      if (existingDbId) {
-        saveRes = await supabase.from('student_results').update(recordToPersist).eq('id', existingDbId).select(STUDENT_RESULT_FULL_COLUMNS).single();
-      } else {
-        saveRes = await supabase.from('student_results').insert([recordToPersist]).select(STUDENT_RESULT_FULL_COLUMNS).single();
-      }
-
-      // If full columns fail because schema lacks extended columns, save base columns
-      if (saveRes.error && (
-        saveRes.error.code === '42703' || 
-        saveRes.error.code === 'PGRST204' || 
-        saveRes.error.message?.includes('does not exist') || 
-        saveRes.error.message?.includes('Could not find')
-      )) {
-        const baseRecord = {
-          id: recordToPersist.id,
-          matric_number: regNo,
-          student_name: recordToPersist.student_name,
-          course_code: courseCode,
-          course_title: recordToPersist.course_title,
-          units,
-          level: numLevel,
-          semester,
-          session,
-          score: scoreVal,
-          test: recordToPersist.test,
-          exam: recordToPersist.exam,
-          grade: gradeVal,
-          gp: qualityPointsVal,
-          status: recordToPersist.status,
-          updated_at: now
+      const resp = await window.fetch('/api/student/results/save', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ entries: resultsArray })
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok || !json?.success) {
+        return {
+          success: false,
+          count: 0,
+          data: [],
+          error: json?.error || `Failed to save results (HTTP ${resp.status}).`
         };
-
-        if (existingDbId) {
-          saveRes = await supabase.from('student_results').update(baseRecord).eq('id', existingDbId).select(STUDENT_RESULT_BASE_COLUMNS).single();
-        } else {
-          saveRes = await supabase.from('student_results').insert([baseRecord]).select(STUDENT_RESULT_BASE_COLUMNS).single();
-        }
       }
-
-      if (saveRes.error) {
-        console.error('[Results] Supabase save error:', saveRes.error.message || saveRes.error);
-        return { success: false, error: saveRes.error.message || 'Database save failed.' };
-      }
-      if (saveRes.data) {
-        savedRecord = normalizeStudentResult(saveRes.data);
-      }
+      savedList = (Array.isArray(json.data) ? json.data : []).map(normalizeStudentResult).filter(Boolean);
+      skippedOfficial = Number(json.skippedOfficial) || 0;
     } catch (e) {
-      console.error('[Results] Database save exception:', e);
-      return { success: false, error: e.message || 'Database save exception.' };
+      console.error('[Results] API batch save error:', e);
+      return {
+        success: false,
+        count: 0,
+        data: [],
+        error: e?.message || 'Network error while saving results.'
+      };
     }
-  }
-
-  // 2. Update local storage cache (scoped strictly by student + level + semester + session + course_code)
-  const localList = getLocalStudentResults();
-  const existingIdx = localList.findIndex((r) => {
-    const rReg = String(r.registration_number || r.matric_number || '').trim().toUpperCase();
-    if (rReg !== regNo) return false;
-    if (r.id === savedRecord.id) return true;
-    const rLvl = parseInt(String(r.level || '100').replace(/\D/g, ''), 10) || 100;
-    const rSem = String(r.semester || '').toLowerCase().includes('second') ? 'Second Semester' : 'First Semester';
-    const rSess = String(r.academic_session || r.session || session).trim();
-    return r.course_code === courseCode && rLvl === numLevel && rSem === semester && rSess === session;
-  });
-
-  if (existingIdx !== -1) {
-    localList[existingIdx] = { ...localList[existingIdx], ...savedRecord };
   } else {
-    localList.unshift(savedRecord);
+    return {
+      success: false,
+      count: 0,
+      data: [],
+      error: 'Browser fetch unavailable for saving results.'
+    };
   }
-  saveLocalStudentResults(localList);
 
-  // 3. Invalidate student clearance cache so dashboard metrics update synchronously
+  // Update local cache with saved self-entered rows
+  if (savedList.length > 0) {
+    const localList = getLocalStudentResults();
+    for (const savedRecord of savedList) {
+      const regNo = String(savedRecord.registration_number || savedRecord.matric_number || '').trim().toUpperCase();
+      const existingIdx = localList.findIndex((r) => {
+        const rReg = String(r.registration_number || r.matric_number || '').trim().toUpperCase();
+        if (rReg !== regNo) return false;
+        if (r.id && savedRecord.id && r.id === savedRecord.id) return true;
+        return (
+          r.course_code === savedRecord.course_code &&
+          r.level === savedRecord.level &&
+          r.semester === savedRecord.semester &&
+          r.academic_session === savedRecord.academic_session
+        );
+      });
+      if (existingIdx !== -1) {
+        if (!localList[existingIdx]?.is_official) {
+          localList[existingIdx] = { ...localList[existingIdx], ...savedRecord };
+        }
+      } else {
+        localList.unshift(savedRecord);
+      }
+    }
+    saveLocalStudentResults(localList);
+  }
+
   try {
     const { invalidateStudentDataCache } = await import('./studentDataCache.js');
     if (invalidateStudentDataCache) invalidateStudentDataCache();
   } catch (_) {}
 
-  // 4. Broadcast real-time update (unless suppressed by batch caller)
-  if (!options?.silentBroadcast) {
-    broadcastStudentResultUpdate('save', savedRecord);
-  }
-
-  return {
-    success: true,
-    data: savedRecord
-  };
-}
-
-/**
- * Batch save an array of student course results
- */
-export async function batchSaveStudentCourseResults(resultsArray = []) {
-  if (!Array.isArray(resultsArray) || resultsArray.length === 0) {
-    return { success: true, count: 0, data: [] };
-  }
-
-  const savedList = [];
-  const errors = [];
-  for (const item of resultsArray) {
-    const res = await saveStudentCourseResult(item, { silentBroadcast: true });
-    if (res.success && res.data) {
-      savedList.push(res.data);
-    } else if (res.error) {
-      errors.push(res.error);
-    }
-  }
-
-  if (savedList.length > 0) {
+  if (!options?.silentBroadcast && savedList.length > 0) {
     broadcastStudentResultUpdate('batch_save', savedList);
-  }
-
-  if (savedList.length === 0 && errors.length > 0) {
-    return {
-      success: false,
-      count: 0,
-      data: [],
-      error: errors[0]
-    };
   }
 
   return {
     success: true,
     count: savedList.length,
     data: savedList,
-    ...(errors.length > 0 ? { partialError: errors[0] } : {})
+    skippedOfficial
   };
 }
 
 /**
- * Delete a student's course result
+ * Delete a student's self-entered course result via DELETE /api/student/results.
+ * Official departmental results can never be deleted by students.
  */
-export async function deleteStudentCourseResult({ registrationNumber, courseId, courseCode, resultId }) {
+export async function deleteStudentCourseResult({ registrationNumber, courseId, courseCode, resultId, academicSession, semester }) {
   const regNo = String(registrationNumber || '').trim().toUpperCase();
   const cCode = String(courseCode || '').trim().toUpperCase();
 
-  if (supabase) {
+  if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
     try {
-      let query = supabase.from('student_results').delete();
-      if (resultId) {
-        query = query.eq('id', resultId);
-      } else if (regNo && cCode) {
-        query = query.or(`matric_number.ilike.${regNo},registration_number.ilike.${regNo}`).eq('course_code', cCode);
-      } else if (regNo && courseId) {
-        query = query.or(`matric_number.ilike.${regNo},registration_number.ilike.${regNo}`).eq('course_id', courseId);
+      const resp = await window.fetch('/api/student/results', {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          resultId,
+          courseId,
+          courseCode: cCode,
+          academicSession,
+          semester
+        })
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok || !json?.success) {
+        return { success: false, error: json?.error || 'Failed to delete result.' };
       }
-      await query;
-    } catch (_) {}
+    } catch (e) {
+      return { success: false, error: e?.message || 'Network error while deleting result.' };
+    }
   }
 
-  // Update local cache
+  // Update local cache (only remove non-official entries)
   const localList = getLocalStudentResults();
-  const filtered = localList.filter(r => {
+  const filtered = localList.filter((r) => {
+    if (r?.is_official) return true;
     if (resultId && r.id === resultId) return false;
     const rReg = (r.registration_number || r.matric_number || '').toUpperCase();
     if (rReg === regNo && ((courseId && r.course_id === courseId) || (cCode && r.course_code === cCode))) return false;
@@ -1039,7 +939,6 @@ export async function deleteStudentCourseResult({ registrationNumber, courseId, 
   });
   saveLocalStudentResults(filtered);
 
-  // Invalidate student clearance cache
   try {
     const { invalidateStudentDataCache } = await import('./studentDataCache.js');
     if (invalidateStudentDataCache) invalidateStudentDataCache();

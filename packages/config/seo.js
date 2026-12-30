@@ -1490,6 +1490,18 @@ export function resolvePortalSeo(rawPath = '/portal') {
     title = 'Student ID Verification | NACOS FUTO Student Portal';
   } else if (fullPath.startsWith('/portal/receipt/')) {
     title = 'Official Payment Receipt | NACOS FUTO Student Portal';
+  } else if (fullPath.startsWith('/portal/courses/') || fullPath.startsWith('/portal/resources/')) {
+    const levelPart = fullPath.split('/')[3] || '';
+    const levelMatch = levelPart.match(/(\d{3})/);
+    title = levelMatch
+      ? `${levelMatch[1]} Level Courses | NACOS FUTO Student Portal`
+      : 'Registered Courses | NACOS FUTO Student Portal';
+  } else if (fullPath.startsWith('/portal/results/')) {
+    const levelPart = fullPath.split('/')[3] || '';
+    const levelMatch = levelPart.match(/(\d{3})/);
+    title = levelMatch
+      ? `${levelMatch[1]} Level Results | NACOS FUTO Student Portal`
+      : 'Academic Results & CGPA | NACOS FUTO Student Portal';
   }
 
   return {
