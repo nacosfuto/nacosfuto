@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import PortalAdminLayout from '../components/PortalAdminLayout';
+import AdminStudentLevelResults from '../components/AdminStudentLevelResults';
 import {
   Award,
   Search,
@@ -36,7 +37,6 @@ import {
   adminGetAllVerifiedStudents
 } from '@nacos/supabase';
 import {
-  calculateSemesterGPA,
   calculateCumulativeCGPA,
   getDegreeClass,
   letterGradeToPoint,
@@ -65,23 +65,6 @@ function getDegreeClassBadgeStyle(degreeClass) {
       return 'bg-red-100 text-red-800 border-red-200 dark:bg-red-950/70 dark:text-red-300 dark:border-red-800/60';
     default:
       return 'bg-gray-100 text-gray-600 border-gray-200 dark:bg-white/5 dark:text-gray-400 dark:border-white/10';
-  }
-}
-
-function getGradeBadgeStyle(grade) {
-  switch (grade) {
-    case 'A':
-      return 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300';
-    case 'B':
-      return 'bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300';
-    case 'C':
-      return 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300';
-    case 'D':
-      return 'bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300';
-    case 'E':
-      return 'bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300';
-    default:
-      return 'bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-300';
   }
 }
 
@@ -153,14 +136,7 @@ export default function PortalAdminResults() {
       return String(matricParam).trim().toUpperCase();
     }
   }, [matricParam]);
-  const [detailLevelFilter, setDetailLevelFilter] = useState('All');
-  const [detailSemesterFilter, setDetailSemesterFilter] = useState('All');
-  const [detailSearchQuery, setDetailSearchQuery] = useState('');
-
   useEffect(() => {
-    setDetailLevelFilter('All');
-    setDetailSemesterFilter('All');
-    setDetailSearchQuery('');
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [selectedStudentMatric]);
 
@@ -450,72 +426,6 @@ export default function PortalAdminResults() {
     };
   }, [selectedStudentMatric, allAggregatedStudents, studentDirectoryMap]);
 
-  // Group selected student's results chronologically into Semester Result Grids
-  const selectedStudentSemesterGroups = useMemo(() => {
-    if (!selectedStudent) return [];
-
-    const filtered = selectedStudent.results.filter((r) => {
-      if (detailLevelFilter !== 'All') {
-        const cleanLvl = parseInt(detailLevelFilter.replace('L', ''), 10);
-        if (Number(r.level) !== cleanLvl) return false;
-      }
-      if (detailSemesterFilter !== 'All') {
-        if (!String(r.semester || '').toLowerCase().includes(detailSemesterFilter.toLowerCase())) {
-          return false;
-        }
-      }
-      if (detailSearchQuery.trim()) {
-        const q = detailSearchQuery.toLowerCase().trim();
-        const mCode = (r.course_code || '').toLowerCase().includes(q);
-        const mTitle = (r.course_title || '').toLowerCase().includes(q);
-        if (!mCode && !mTitle) return false;
-      }
-      return true;
-    });
-
-    const groupsMap = new Map();
-    filtered.forEach((r) => {
-      const lvl = Number(r.level) || 100;
-      const isSecond = String(r.semester || '').toLowerCase().includes('2nd') || String(r.semester || '').toLowerCase().includes('second');
-      const semLabel = isSecond ? '2nd Semester' : '1st Semester';
-      const semOrder = isSecond ? 2 : 1;
-      const sess = r.session || '2026/2027';
-      const groupKey = `${lvl}__${sess}__${semOrder}`;
-
-      if (!groupsMap.has(groupKey)) {
-        groupsMap.set(groupKey, {
-          key: groupKey,
-          level: lvl,
-          session: sess,
-          semester: semLabel,
-          semOrder,
-          courses: []
-        });
-      }
-      groupsMap.get(groupKey).courses.push(r);
-    });
-
-    const groups = Array.from(groupsMap.values()).map((g) => {
-      g.courses.sort((a, b) => (a.course_code || '').localeCompare(b.course_code || ''));
-      const gpaSummary = calculateSemesterGPA(g.courses);
-      return {
-        ...g,
-        gpa: gpaSummary.gpa,
-        formattedGpa: gpaSummary.gpa !== null ? gpaSummary.gpa.toFixed(2) : '—',
-        totalUnits: gpaSummary.totalGradedUnits,
-        totalQualityPoints: gpaSummary.totalQualityPoints
-      };
-    });
-
-    groups.sort((a, b) => {
-      if (a.level !== b.level) return a.level - b.level;
-      if (a.session !== b.session) return a.session.localeCompare(b.session);
-      return a.semOrder - b.semOrder;
-    });
-
-    return groups;
-  }, [selectedStudent, detailLevelFilter, detailSemesterFilter, detailSearchQuery]);
-
   // Top-level KPI metrics across directory
   const directoryMetrics = useMemo(() => {
     const graded = filteredStudents.filter((s) => s.cgpa !== null);
@@ -588,27 +498,6 @@ export default function PortalAdminResults() {
       test: 25,
       exam: 50,
       grade: 'A'
-    });
-    setIsManualModalOpen(true);
-  };
-
-  const handleOpenEdit = (res, studentContext = null) => {
-    const isGradeOnly = res.entry_mode === 'grade' || (res.score == null && res.test == null && res.exam == null);
-    setEditingResult(res);
-    setFormData({
-      id: res.id,
-      matric_number: res.matric_number || studentContext?.matric_number || '',
-      student_name: res.student_name || studentContext?.student_name || '',
-      course_code: res.course_code || '',
-      course_title: res.course_title || '',
-      units: res.units || res.credit_units || 3,
-      level: Number(res.level) || 100,
-      semester: String(res.semester || '').includes('2nd') || String(res.semester || '').includes('Second') ? '2nd Semester' : '1st Semester',
-      session: res.session || getActiveAcademicSession() || '2026/2027',
-      entry_mode: isGradeOnly ? 'grade' : 'score',
-      test: res.test ?? 25,
-      exam: res.exam ?? 50,
-      grade: res.grade || 'A'
     });
     setIsManualModalOpen(true);
   };
@@ -1060,9 +949,6 @@ export default function PortalAdminResults() {
                           <tr
                             key={st.matric_number}
                             onClick={() => {
-                              setDetailLevelFilter('All');
-                              setDetailSemesterFilter('All');
-                              setDetailSearchQuery('');
                               navigate(`/results/${encodeURIComponent(st.matric_number)}`);
                             }}
                             className="hover:bg-emerald-50/40 dark:hover:bg-[#062602]/70 transition-colors cursor-pointer group"
@@ -1126,9 +1012,6 @@ export default function PortalAdminResults() {
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  setDetailLevelFilter('All');
-                                  setDetailSemesterFilter('All');
-                                  setDetailSearchQuery('');
                                   navigate(`/results/${encodeURIComponent(st.matric_number)}`);
                                 }}
                                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#138601] dark:text-[#4bd043] bg-[#138601]/10 dark:bg-[#041801] hover:bg-[#138601] hover:text-white dark:hover:bg-[#138601] dark:hover:text-white border border-[#138601]/25 transition-colors cursor-pointer"
@@ -1289,191 +1172,15 @@ export default function PortalAdminResults() {
               </div>
             </div>
 
-            {/* Filter Bar Inside Student's Result Grid */}
-            <div className="bg-white dark:bg-[#083002] rounded-xl p-4 border border-gray-200 dark:border-[#138601]/25 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-              <div className="relative w-full sm:max-w-xs">
-                <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={detailSearchQuery}
-                  onChange={(e) => setDetailSearchQuery(e.target.value)}
-                  placeholder="Filter student's courses..."
-                  className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-gray-200 dark:border-[#138601]/30 bg-gray-50 dark:bg-[#041801] text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#138601]"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-gray-500 font-semibold text-[11px]">Level:</span>
-                  <select
-                    value={detailLevelFilter}
-                    onChange={(e) => setDetailLevelFilter(e.target.value)}
-                    className="p-1.5 rounded border border-gray-200 dark:border-[#138601]/30 bg-gray-50 dark:bg-[#041801] text-gray-900 dark:text-white text-xs"
-                  >
-                    {levelOptions.map((lvl) => (
-                      <option key={lvl} value={lvl}>
-                        {lvl === 'All' ? 'All Levels' : lvl}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <span className="text-gray-500 font-semibold text-[11px]">Semester:</span>
-                  <select
-                    value={detailSemesterFilter}
-                    onChange={(e) => setDetailSemesterFilter(e.target.value)}
-                    className="p-1.5 rounded border border-gray-200 dark:border-[#138601]/30 bg-gray-50 dark:bg-[#041801] text-gray-900 dark:text-white text-xs"
-                  >
-                    <option value="All">All Semesters</option>
-                    <option value="1st">1st Semester (Harmattan)</option>
-                    <option value="2nd">2nd Semester (Rain)</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {/* Semester-by-Semester Result Grids */}
-            {selectedStudentSemesterGroups.length === 0 ? (
-              <div className="bg-white dark:bg-[#083002] rounded-xl border border-gray-200 dark:border-[#138601]/25 p-12 text-center space-y-3">
-                <BookOpen className="w-8 h-8 text-gray-400 mx-auto" />
-                <p className="text-sm font-bold text-gray-800 dark:text-white">
-                  No course results recorded for this student yet
-                </p>
-                <p className="text-xs text-gray-500">
-                  Click &ldquo;Record Grade for {selectedStudent.student_name.split(' ')[0]}&rdquo; above to add semester results.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-5">
-                {selectedStudentSemesterGroups.map((semGroup) => (
-                  <div
-                    key={semGroup.key}
-                    className="bg-white dark:bg-[#083002] rounded-xl border border-gray-200 dark:border-[#138601]/25 shadow-xs overflow-hidden"
-                  >
-                    {/* Semester Card Header */}
-                    <div className="px-5 py-3.5 bg-gray-50/90 dark:bg-[#041801]/80 border-b border-gray-200 dark:border-[#138601]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className="px-2.5 py-0.5 rounded bg-[#138601] text-white font-bold text-[11px]">
-                          {semGroup.level} Level
-                        </span>
-                        <h3 className="text-xs sm:text-sm font-extrabold text-gray-900 dark:text-white">
-                          {semGroup.semester}
-                        </h3>
-                        <span className="text-xs font-mono text-gray-500 dark:text-green-200/70">
-                          • {semGroup.session} Session
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-4 text-xs">
-                        <span className="text-gray-500 dark:text-green-200/70">
-                          Units: <strong className="text-gray-900 dark:text-white font-mono">{semGroup.totalUnits}</strong>
-                        </span>
-                        <span className="text-gray-500 dark:text-green-200/70">
-                          Points: <strong className="text-gray-900 dark:text-white font-mono">{semGroup.totalQualityPoints}</strong>
-                        </span>
-                        <span className="px-2.5 py-1 rounded-md bg-emerald-100/80 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-bold font-mono">
-                          Semester GPA: {semGroup.formattedGpa}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Semester Course Result Grid Table */}
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs">
-                        <thead className="bg-gray-50/40 dark:bg-[#041801]/35 text-gray-500 dark:text-green-200/70 border-b border-gray-100 dark:border-[#138601]/15 uppercase tracking-wider font-bold text-[10px]">
-                          <tr>
-                            <th className="py-2.5 px-4">Course Code & Title</th>
-                            <th className="py-2.5 px-4">Units</th>
-                            <th className="py-2.5 px-4">CA (40)</th>
-                            <th className="py-2.5 px-4">Exam (60)</th>
-                            <th className="py-2.5 px-4">Total</th>
-                            <th className="py-2.5 px-4">Grade</th>
-                            <th className="py-2.5 px-4">GP</th>
-                            <th className="py-2.5 px-4">Remark</th>
-                            <th className="py-2.5 px-4 text-right">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100 dark:divide-[#138601]/15">
-                          {semGroup.courses.map((r) => {
-                            const isPass = r.grade !== 'F';
-                            return (
-                              <tr key={r.id} className="hover:bg-gray-50/50 dark:hover:bg-[#062602]/50 transition-colors">
-                                <td className="py-3 px-4">
-                                  <span className="font-mono font-bold text-gray-900 dark:text-white">
-                                    {r.course_code}
-                                  </span>
-                                  <p className="text-[11px] text-gray-500 dark:text-green-200/70">
-                                    {r.course_title}
-                                  </p>
-                                </td>
-
-                                <td className="py-3 px-4 font-mono font-semibold text-gray-700 dark:text-gray-300">
-                                  {r.units || r.credit_units || 3}
-                                </td>
-
-                                <td className="py-3 px-4 font-mono text-gray-600 dark:text-gray-300">
-                                  {r.test ?? '—'}
-                                </td>
-
-                                <td className="py-3 px-4 font-mono text-gray-600 dark:text-gray-300">
-                                  {r.exam ?? '—'}
-                                </td>
-
-                                <td className="py-3 px-4 font-mono font-extrabold text-gray-900 dark:text-white">
-                                  {r.score ?? '—'}
-                                </td>
-
-                                <td className="py-3 px-4 whitespace-nowrap">
-                                  <span className={`px-2 py-0.5 rounded font-black text-xs ${getGradeBadgeStyle(r.grade)}`}>
-                                    {r.grade}
-                                  </span>
-                                </td>
-
-                                <td className="py-3 px-4 font-mono font-bold text-gray-700 dark:text-gray-300">
-                                  {r.gp ?? '—'}
-                                </td>
-
-                                <td className="py-3 px-4 whitespace-nowrap">
-                                  <span
-                                    className={`text-[11px] font-bold ${
-                                      isPass ? 'text-emerald-600 dark:text-[#4bd043]' : 'text-red-500'
-                                    }`}
-                                  >
-                                    {isPass ? 'Passed' : 'Carry Over'}
-                                  </span>
-                                </td>
-
-                                <td className="py-3 px-4 text-right whitespace-nowrap">
-                                  <div className="inline-flex items-center gap-1">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleOpenEdit(r, selectedStudent)}
-                                      className="p-1.5 rounded text-blue-600 hover:bg-blue-50 dark:hover:bg-[#041801] cursor-pointer"
-                                      title="Edit Grade"
-                                    >
-                                      <Edit3 className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setDeleteConfirmResult(r)}
-                                      className="p-1.5 rounded text-red-500 hover:bg-red-50 dark:hover:bg-[#041801] cursor-pointer"
-                                      title="Delete Result"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  </div>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+            {/* Portal-Style Level Overview & 1st/2nd Semester Inline Result Entry */}
+            <AdminStudentLevelResults
+              student={selectedStudent}
+              courses={courses}
+              adminSession={adminSession}
+              onSaved={() => loadData({ silent: true })}
+              onDeleteResult={(rec) => setDeleteConfirmResult(rec)}
+              showToast={showToast}
+            />
           </div>
         )}
 

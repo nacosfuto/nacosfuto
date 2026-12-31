@@ -1351,10 +1351,10 @@ export default async function handler(req, res) {
           recordServerEmailRequest({ email, ip: clientIp });
         }
 
-        const contactRecipient = process.env.CONTACT_NOTIFICATION_EMAIL || 'nacosfuto.org.ng@gmail.com';
+        const contactRecipient = process.env.CONTACT_NOTIFICATION_EMAIL || 'hello@nacosfuto.com.ng';
         const emailResult = await dispatchEmail({
           to: contactRecipient,
-          subject: `New Website Enquiry: ${subject}`,
+          subject,
           replyTo: email,
           type: 'contact_enquiry',
           name,
@@ -1362,6 +1362,15 @@ export default async function handler(req, res) {
           phone,
           message
         });
+
+        if (!emailResult || emailResult.success === false) {
+          console.error('[Contact Form Email Delivery Failed]:', emailResult?.error || 'Unknown delivery error');
+          const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+          return res.status(502).json({
+            success: false,
+            error: isProd ? 'Failed to deliver enquiry email. Please try again.' : (emailResult?.error || 'Email delivery failed')
+          });
+        }
 
         return res.status(200).json({
           success: true,
@@ -2003,7 +2012,7 @@ export default async function handler(req, res) {
 
       const TABLE_SCOPES = {
         // Public-read CMS / Website tables
-        announcements: ['main_website', 'website', 'cms', 'student_portal', 'portal'],
+        announcements: ['main_website', 'website', 'cms', 'student_portal', 'portal', 'portal_admin'],
         website_events: ['main_website', 'website', 'cms'],
         events: ['main_website', 'website', 'cms'],
         website_gallery: ['main_website', 'website', 'cms'],

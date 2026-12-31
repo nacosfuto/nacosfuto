@@ -416,8 +416,17 @@ const PortalAdminStudentProfile = () => {
                 </div>
               </div>
 
-              {/* Registration Status Badge */}
-              <div className="flex items-center justify-center sm:justify-end gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-[#138601]/20 shrink-0">
+              {/* Registration Status Badge & Results Shortcut */}
+              <div className="flex items-center justify-center sm:justify-end gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-[#138601]/20 shrink-0 flex-wrap">
+                {displayMatric && (
+                  <Link
+                    to={`/results/${encodeURIComponent(displayMatric)}`}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#138601] hover:bg-[#0f6c01] text-white transition-colors shadow-xs"
+                  >
+                    <GraduationCap className="w-4 h-4" />
+                    <span>View &amp; Enter Results</span>
+                  </Link>
+                )}
                 {user.is_registered ? (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-green-100 dark:bg-green-950/50 text-green-800 dark:text-green-300 border border-green-200 dark:border-green-800/40">
                     <BadgeCheck className="w-4 h-4 text-green-600 dark:text-green-400" />

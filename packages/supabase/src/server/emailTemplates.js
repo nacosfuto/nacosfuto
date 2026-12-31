@@ -1030,8 +1030,11 @@ ${safeMessage}
     renderEmailFooterText()
   ].filter(Boolean).join('\n');
 
+  const cleanSubjectHeader = String(subject || 'General Enquiry').replace(/[\r\n]+/g, ' ').trim();
+  const cleanNameHeader = String(name || 'Website Visitor').replace(/[\r\n]+/g, ' ').trim();
+
   return {
-    subject: `[Website Enquiry] ${safeSubject} — from ${safeName}`,
+    subject: `[Website Enquiry] ${cleanSubjectHeader} — from ${cleanNameHeader}`,
     html: buildBaseEmailLayout({ title: 'New Website Enquiry', preheader, contentHtml }),
     text
   };

@@ -61,7 +61,7 @@ const Contact = () => {
       // 2. Multi-tier fallback to FormSubmit to ensure inbox delivery under any network condition
       if (!sent) {
         try {
-          const formRes = await fetch("https://formsubmit.co/ajax/ict.nacosfuto@gmail.com", {
+          const formRes = await fetch("https://formsubmit.co/ajax/hello@nacosfuto.com.ng", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",

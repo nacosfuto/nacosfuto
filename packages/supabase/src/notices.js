@@ -193,10 +193,14 @@ async function syncAuthoritativeStore() {
       const jsonStr = JSON.stringify(normalized);
       const nowIso = new Date().toISOString();
 
-      await supabase.from('id_card_settings').upsert([
-        { id: 'store_notices', academic_session: jsonStr, updated_at: nowIso },
-        { id: 'store_portal_notices', academic_session: jsonStr, updated_at: nowIso }
-      ]);
+      try {
+        await supabase.from('id_card_settings').upsert([
+          { id: 'store_notices', academic_session: jsonStr, updated_at: nowIso },
+          { id: 'store_portal_notices', academic_session: jsonStr, updated_at: nowIso }
+        ]);
+      } catch (backupErr) {
+        console.warn('Notices backup store sync warning:', backupErr);
+      }
 
       return normalized;
     }
@@ -384,45 +388,45 @@ export async function adminCreateNotice(noticeData) {
   };
 
   // 1. Live Sync to Supabase announcements table
-  try {
-    if (supabase) {
-      // If this notice is set to urgent, ensure strictly ONE urgent notice exists:
-      // Deactivate urgent status on all other announcements in Supabase
-      if (isUrgent) {
-        await supabase
-          .from('announcements')
-          .update({ is_popup: false, is_urgent: false, priority: 'normal' })
-          .neq('id', id);
-      }
-
-      const { error: insErr } = await supabase
+  if (supabase) {
+    // If this notice is set to urgent, ensure strictly ONE urgent notice exists:
+    // Deactivate urgent status on all other announcements in Supabase
+    if (isUrgent) {
+      const { error: clearErr } = await supabase
         .from('announcements')
-        .insert([{
-          id: newNotice.id,
-          title: newNotice.title,
-          slug: newNotice.slug,
-          excerpt: newNotice.excerpt,
-          content: newNotice.content,
-          category: newNotice.category,
-          priority: newNotice.priority,
-          is_published: newNotice.is_published,
-          target_audience: newNotice.target_audience,
-          author_unit: newNotice.author_unit,
-          is_popup: newNotice.is_popup,
-          is_urgent: newNotice.is_urgent,
-          published_at: newNotice.published_at,
-          created_at: newNotice.created_at,
-          updated_at: newNotice.updated_at
-        }])
-        .select(ANNOUNCEMENT_COLUMNS)
-        .single();
-
-      if (insErr) {
-        console.error('Supabase announcements insert error:', insErr);
+        .update({ is_popup: false, is_urgent: false, priority: 'normal' })
+        .neq('id', id);
+      if (clearErr) {
+        console.warn('Supabase clear other urgent notices warning:', clearErr);
       }
     }
-  } catch (err) {
-    console.error('Error during Supabase announcement insert:', err);
+
+    const { error: insErr } = await supabase
+      .from('announcements')
+      .insert([{
+        id: newNotice.id,
+        title: newNotice.title,
+        slug: newNotice.slug,
+        excerpt: newNotice.excerpt,
+        content: newNotice.content,
+        category: newNotice.category,
+        priority: newNotice.priority,
+        is_published: newNotice.is_published,
+        target_audience: newNotice.target_audience,
+        author_unit: newNotice.author_unit,
+        is_popup: newNotice.is_popup,
+        is_urgent: newNotice.is_urgent,
+        published_at: newNotice.published_at,
+        created_at: newNotice.created_at,
+        updated_at: newNotice.updated_at
+      }])
+      .select(ANNOUNCEMENT_COLUMNS)
+      .single();
+
+    if (insErr) {
+      console.error('Supabase announcements insert error:', insErr);
+      throw new Error(insErr.message || 'Failed to publish notice to database.');
+    }
   }
 
   // 2. Authoritatively synchronize stores from live database
@@ -448,39 +452,69 @@ export async function adminCreateNotice(noticeData) {
  * If setting to urgent, all other notices have urgent removed, maintaining single-urgent rule.
  */
 export async function adminUpdateNotice(id, updates = {}) {
+  if (!id) {
+    throw new Error('Notice ID is required to update a notice.');
+  }
+
   const nowIso = new Date().toISOString();
   const isUrgent = updates.is_urgent !== undefined
     ? Boolean(updates.is_urgent)
     : (updates.is_popup !== undefined ? Boolean(updates.is_popup) : undefined);
 
+  // Build sanitized payload containing only valid 'announcements' table columns
+  const payload = { updated_at: nowIso };
+  if (updates.title !== undefined) {
+    payload.title = String(updates.title || '').trim().toUpperCase();
+  }
+  if (updates.content !== undefined) {
+    const cleanContent = String(updates.content || '').trim();
+    payload.content = cleanContent;
+    payload.excerpt = cleanContent.slice(0, 160).trim();
+  } else if (updates.excerpt !== undefined) {
+    payload.excerpt = String(updates.excerpt || '').trim();
+  }
+  if (updates.target_audience !== undefined) {
+    payload.target_audience = updates.target_audience;
+  }
+  if (updates.category !== undefined) {
+    payload.category = updates.category;
+  }
+  if (updates.author_unit !== undefined) {
+    payload.author_unit = String(updates.author_unit || '').trim();
+  }
+  if (updates.is_published !== undefined) {
+    payload.is_published = Boolean(updates.is_published);
+  }
+  if (isUrgent !== undefined) {
+    payload.is_popup = isUrgent;
+    payload.is_urgent = isUrgent;
+    payload.priority = isUrgent ? 'high' : 'normal';
+  } else if (updates.priority !== undefined) {
+    payload.priority = updates.priority;
+  }
+
   // 1. Sync directly to Supabase announcements table
-  try {
-    if (supabase) {
-      // If setting this notice to urgent, clear urgent on ALL other announcements
-      if (isUrgent === true) {
-        await supabase
-          .from('announcements')
-          .update({ is_popup: false, is_urgent: false, priority: 'normal' })
-          .neq('id', id);
-      }
-
-      const payload = { ...updates, updated_at: nowIso };
-      if (updates.title) {
-        payload.title = updates.title.toUpperCase();
-      }
-      if (isUrgent !== undefined) {
-        payload.is_popup = isUrgent;
-        payload.is_urgent = isUrgent;
-        payload.priority = isUrgent ? 'high' : 'normal';
-      }
-
-      await supabase
+  if (supabase) {
+    // If setting this notice to urgent, clear urgent on ALL other announcements
+    if (isUrgent === true) {
+      const { error: clearErr } = await supabase
         .from('announcements')
-        .update(payload)
-        .eq('id', id);
+        .update({ is_popup: false, is_urgent: false, priority: 'normal' })
+        .neq('id', id);
+      if (clearErr) {
+        console.warn('Supabase clear other urgent notices warning:', clearErr);
+      }
     }
-  } catch (err) {
-    console.warn('Supabase update notice error:', err);
+
+    const { error: updErr } = await supabase
+      .from('announcements')
+      .update(payload)
+      .eq('id', id);
+
+    if (updErr) {
+      console.error('Supabase update notice error:', updErr);
+      throw new Error(updErr.message || 'Failed to update notice in database.');
+    }
   }
 
   // 2. Authoritatively synchronize stores from live database
@@ -500,29 +534,35 @@ export async function adminUpdateNotice(id, updates = {}) {
       }
       current[index] = {
         ...current[index],
-        ...updates,
-        ...(isUrgent !== undefined ? { is_popup: isUrgent, is_urgent: isUrgent, priority: isUrgent ? 'high' : 'normal' } : {}),
-        updated_at: nowIso
+        ...payload
       };
       setCachedNotices(current, true);
       return { success: true, data: current[index] };
     }
   }
 
-  return { success: true, data: updates };
+  return { success: true, data: { id, ...payload } };
 }
 
 /**
  * Admin: Delete a notice live from Supabase
  */
 export async function adminDeleteNotice(id) {
+  if (!id) {
+    throw new Error('Notice ID is required to delete a notice.');
+  }
+
   // 1. Delete from Supabase announcements table
-  try {
-    if (supabase) {
-      await supabase.from('announcements').delete().eq('id', id);
+  if (supabase) {
+    const { error: delErr } = await supabase
+      .from('announcements')
+      .delete()
+      .eq('id', id);
+
+    if (delErr) {
+      console.error('Supabase delete notice error:', delErr);
+      throw new Error(delErr.message || 'Failed to delete notice from database.');
     }
-  } catch (err) {
-    console.warn('Supabase delete notice error:', err);
   }
 
   // 2. Authoritatively synchronize stores from live database

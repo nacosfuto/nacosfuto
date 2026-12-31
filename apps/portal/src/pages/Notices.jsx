@@ -35,6 +35,11 @@ export default function Notices() {
   });
 
   useEffect(() => {
+    const handleNoticeUpdate = () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.notices });
+    };
+    window.addEventListener('nacos_notices_updated', handleNoticeUpdate);
+
     let channel = null;
     if (supabase) {
       channel = supabase
@@ -46,6 +51,7 @@ export default function Notices() {
     }
 
     return () => {
+      window.removeEventListener('nacos_notices_updated', handleNoticeUpdate);
       if (channel && supabase) {
         supabase.removeChannel(channel);
       }

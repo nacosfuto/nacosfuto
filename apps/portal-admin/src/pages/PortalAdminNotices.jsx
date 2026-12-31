@@ -37,6 +37,7 @@ export default function PortalAdminNotices() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingNotice, setEditingNotice] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [previewNotice, setPreviewNotice] = useState(null);
   const [deleteConfirmNotice, setDeleteConfirmNotice] = useState(null);
 
@@ -61,10 +62,11 @@ export default function PortalAdminNotices() {
     try {
       if (forceRefresh) {
         await nacosQueryClient.invalidateQueries({ queryKey: ['notices', 'admin'] });
+        await nacosQueryClient.invalidateQueries({ queryKey: QUERY_KEYS.notices });
       }
       const data = await nacosQueryClient.fetchQuery({
         queryKey: ['notices', 'admin'],
-        staleTime: 2 * 60 * 1000,
+        staleTime: forceRefresh ? 0 : 2 * 60 * 1000,
         queryFn: async () => {
           const res = await fetchNotices({ activeOnly: false });
           return res?.data || [];
@@ -82,7 +84,7 @@ export default function PortalAdminNotices() {
 
   useEffect(() => {
     loadData();
-    const handleUpdate = () => loadData();
+    const handleUpdate = () => loadData(true);
     window.addEventListener('nacos_notices_updated', handleUpdate);
 
     let channel = null;
@@ -90,10 +92,10 @@ export default function PortalAdminNotices() {
       channel = supabase
         .channel('admin-notices-live-sync')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, () => {
-          loadData();
+          loadData(true);
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'id_card_settings', filter: 'id=eq.store_portal_notices' }, () => {
-          loadData();
+          loadData(true);
         })
         .subscribe();
     }
@@ -164,9 +166,9 @@ export default function PortalAdminNotices() {
         showToast(formData.is_urgent ? 'Urgent notice created & active for student pop-up!' : 'Notice published to bulletin');
         setIsCreateModalOpen(false);
       }
-      loadData();
+      await loadData(true);
     } catch (err) {
-      showToast(err.message || 'Error saving notice', 'error');
+      showToast(err?.message || 'Error saving notice', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -178,21 +180,24 @@ export default function PortalAdminNotices() {
     try {
       await adminToggleUrgent(notice.id, nextState);
       showToast(nextState ? `"${notice.title}" is now the active urgent login pop-up!` : 'Urgent pop-up deactivated');
-      loadData();
-    } catch {
-      showToast('Failed to update urgent status', 'error');
+      await loadData(true);
+    } catch (err) {
+      showToast(err?.message || 'Failed to update urgent status', 'error');
     }
   };
 
   const handleDelete = async () => {
-    if (!deleteConfirmNotice) return;
+    if (!deleteConfirmNotice || isDeleting) return;
     try {
+      setIsDeleting(true);
       await adminDeleteNotice(deleteConfirmNotice.id);
       showToast('Notice deleted');
       setDeleteConfirmNotice(null);
-      loadData();
-    } catch {
-      showToast('Failed to delete notice', 'error');
+      await loadData(true);
+    } catch (err) {
+      showToast(err?.message || 'Failed to delete notice', 'error');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -647,9 +652,10 @@ export default function PortalAdminNotices() {
                 <button
                   type="button"
                   onClick={handleDelete}
-                  className="px-4 py-1.5 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded"
+                  disabled={isDeleting}
+                  className="px-4 py-1.5 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded cursor-pointer disabled:opacity-50"
                 >
-                  Delete
+                  {isDeleting ? 'Deleting...' : 'Delete'}
                 </button>
               </div>
             </div>
