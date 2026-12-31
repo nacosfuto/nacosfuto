@@ -1116,38 +1116,65 @@ export const PortalAdminSettings = () => {
 
         {/* Modal: Progression Impact Preview */}
         {isPreviewModalOpen && (
-          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-              <div className="p-5 border-b border-gray-100 dark:border-[#138601]/25 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#138601] dark:text-[#4bd043]" />
-                  <h3 className="text-base font-bold text-gray-900 dark:text-white">
-                    Cohort Progression Matrix Preview
-                  </h3>
+          <div
+            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+            onClick={() => setIsPreviewModalOpen(false)}
+          >
+            <div
+              className="bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Modal Header */}
+              <div className="px-6 py-4 border-b border-gray-200 dark:border-[#138601]/25 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#138601]/10 dark:bg-[#138601]/25 text-[#138601] dark:text-[#4bd043] flex items-center justify-center shrink-0">
+                    <Sparkles className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-gray-900 dark:text-white leading-tight">
+                      Cohort Progression Matrix Preview
+                    </h3>
+                    <p className="text-xs text-gray-500 dark:text-green-200/70">
+                      Inspect how student levels and graduation cohorts resolve for this session
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsPreviewModalOpen(false)}
-                  className="text-gray-400 hover:text-gray-700 dark:hover:text-white cursor-pointer"
+                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#041801] transition-colors cursor-pointer"
+                  aria-label="Close preview"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="p-5 space-y-4 text-xs">
+              {/* Modal Body */}
+              <div className="p-6 space-y-4 text-xs overflow-y-auto">
                 {/* Session Selector in Modal */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-gray-50 dark:bg-[#041801]/60 border border-gray-200 dark:border-[#138601]/30">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-gray-50 dark:bg-[#041801]/70 border border-gray-200 dark:border-[#138601]/30">
                   <div>
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400 block">Previewing Target Session</span>
-                    <span className="text-base font-mono font-bold text-gray-900 dark:text-white">{previewTargetSession}</span>
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-gray-500 dark:text-green-200/70 block">
+                      Previewing Target Session
+                    </span>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <span className="text-base font-mono font-extrabold text-gray-900 dark:text-white">
+                        {previewTargetSession}
+                      </span>
+                      {previewTargetSession === academicSession && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-100 dark:bg-[#138601]/30 text-emerald-800 dark:text-[#4bd043]">
+                          Active
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="text-gray-500">Inspect other session:</span>
+                    <span className="text-gray-500 dark:text-green-200/70 font-medium">Inspect session:</span>
                     <select
                       value={previewTargetSession}
                       onChange={(e) => setPreviewTargetSession(e.target.value)}
-                      className="px-2.5 py-1.5 rounded-lg border border-gray-300 dark:border-[#138601]/40 bg-white dark:bg-[#083002] text-gray-900 dark:text-white font-mono font-bold"
+                      className="px-3 py-1.5 rounded-lg border border-gray-300 dark:border-[#138601]/40 bg-white dark:bg-[#083002] text-gray-900 dark:text-white font-mono font-bold focus:outline-none focus:ring-1 focus:ring-[#138601] cursor-pointer"
                     >
                       {sessionsList.map(s => (
                         <option key={s.session_name} value={s.session_name}>
@@ -1159,71 +1186,79 @@ export const PortalAdminSettings = () => {
                 </div>
 
                 {/* Cohort Progression Table */}
-                <div className="border border-gray-200 dark:border-white/10 rounded-xl overflow-hidden">
-                  <table className="w-full text-left">
-                    <thead className="bg-gray-50 dark:bg-white/5 border-b border-gray-200 dark:border-white/10 font-bold text-[11px] text-gray-600 dark:text-gray-300">
-                      <tr>
-                        <th className="py-2.5 px-3.5">Cohort (Entry Year)</th>
-                        <th className="py-2.5 px-3.5">Calculated Level</th>
-                        <th className="py-2.5 px-3.5">Academic Status</th>
-                        <th className="py-2.5 px-3.5">Graduation Class</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100 dark:divide-white/5 font-mono text-[11px]">
-                      {previewProgression(parseSessionYears(previewTargetSession).startYear).map((row) => (
-                        <tr key={row.cohort} className="hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
-                          <td className="py-2.5 px-3.5 font-bold text-gray-900 dark:text-white">
-                            {row.cohort} Cohort ({row.cohort}XXXX)
-                          </td>
-                          <td className="py-2.5 px-3.5">
-                            <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
-                              row.isGraduated
-                                ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-800'
-                                : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
-                            }`}>
-                              {row.levelString}
-                            </span>
-                          </td>
-                          <td className="py-2.5 px-3.5">
-                            <span className={row.isGraduated ? 'text-purple-400 font-semibold' : 'text-emerald-400 font-semibold'}>
-                              {row.status}
-                            </span>
-                          </td>
-                          <td className="py-2.5 px-3.5 text-gray-600 dark:text-gray-300">
-                            {row.classOfDisplay}
-                          </td>
+                <div className="border border-gray-200 dark:border-[#138601]/30 rounded-xl overflow-hidden bg-white dark:bg-[#041801]/40">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left">
+                      <thead className="bg-gray-50 dark:bg-[#041801]/80 border-b border-gray-200 dark:border-[#138601]/25 font-bold text-[10px] uppercase tracking-wider text-gray-500 dark:text-green-200/70">
+                        <tr>
+                          <th className="py-3 px-4">Cohort (Entry Year)</th>
+                          <th className="py-3 px-4">Calculated Level</th>
+                          <th className="py-3 px-4">Academic Status</th>
+                          <th className="py-3 px-4">Graduation Class</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100 dark:divide-[#138601]/15 font-mono text-xs">
+                        {previewProgression(parseSessionYears(previewTargetSession).startYear).map((row) => (
+                          <tr key={row.cohort} className="hover:bg-gray-50/80 dark:hover:bg-[#062602]/60 transition-colors">
+                            <td className="py-3 px-4 font-bold text-gray-900 dark:text-white whitespace-nowrap">
+                              {row.cohort} Cohort <span className="text-gray-400 font-normal">({row.cohort}XXXX)</span>
+                            </td>
+                            <td className="py-3 px-4 whitespace-nowrap">
+                              <span className={`inline-block px-2.5 py-0.5 rounded-md text-[11px] font-bold border ${
+                                row.isGraduated
+                                  ? 'bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800'
+                                  : 'bg-emerald-50 dark:bg-[#138601]/25 text-emerald-800 dark:text-[#4bd043] border-emerald-200 dark:border-[#138601]/40'
+                              }`}>
+                                {row.levelString}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 whitespace-nowrap font-sans">
+                              <span className={row.isGraduated ? 'text-purple-700 dark:text-purple-300 font-semibold' : 'text-[#138601] dark:text-[#4bd043] font-semibold'}>
+                                {row.status}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-gray-600 dark:text-green-100/80 whitespace-nowrap font-sans font-medium">
+                              {row.classOfDisplay}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
 
-                <div className="p-3 rounded-lg bg-emerald-950/30 border border-emerald-800/40 text-[11px] text-emerald-300 leading-relaxed">
-                  <strong>Scalable Progression Guarantee:</strong> Student levels are calculated dynamically using <code className="font-mono">CurrentYear - EntryYear + 1</code>. When students reach graduation, their portal accounts remain active as Alumni with their <code className="font-mono">Class of</code> preserved.
+                <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed">
+                  <strong>Scalable Progression Guarantee:</strong> Student levels are calculated dynamically using{' '}
+                  <code className="px-1.5 py-0.5 rounded bg-white dark:bg-[#041801] border border-emerald-200 dark:border-emerald-800/50 font-mono text-[11px] font-semibold text-[#138601] dark:text-[#4bd043]">
+                    CurrentYear - EntryYear + 1
+                  </code>
+                  . When students reach graduation, their portal accounts remain active as Alumni with their{' '}
+                  <code className="px-1 py-0.5 rounded bg-white dark:bg-[#041801] font-mono text-[11px] font-semibold">Class of</code> preserved.
                 </div>
+              </div>
 
-                <div className="pt-2 flex items-center justify-between">
+              {/* Modal Footer */}
+              <div className="px-6 py-4 bg-gray-50/80 dark:bg-[#041801]/60 border-t border-gray-200 dark:border-[#138601]/25 flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsPreviewModalOpen(false)}
+                  className="px-4 py-2 rounded-lg text-xs font-semibold text-gray-700 dark:text-gray-300 bg-white dark:bg-[#083002] hover:bg-gray-100 dark:hover:bg-[#041801] border border-gray-200 dark:border-[#138601]/30 transition-colors cursor-pointer"
+                >
+                  Close Preview
+                </button>
+
+                {previewTargetSession !== academicSession && (
                   <button
                     type="button"
-                    onClick={() => setIsPreviewModalOpen(false)}
-                    className="px-4 py-2 rounded-lg font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#041801] border border-gray-200 dark:border-[#138601]/30 transition-colors cursor-pointer"
+                    onClick={() => {
+                      setIsPreviewModalOpen(false);
+                      requestSwitchSession({ session_name: previewTargetSession });
+                    }}
+                    className="px-5 py-2 rounded-lg text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] shadow-xs transition-colors cursor-pointer"
                   >
-                    Close Preview
+                    Activate {previewTargetSession} Session
                   </button>
-
-                  {previewTargetSession !== academicSession && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsPreviewModalOpen(false);
-                        requestSwitchSession({ session_name: previewTargetSession });
-                      }}
-                      className="px-5 py-2 rounded-lg font-bold text-white bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-600 hover:to-emerald-500 shadow-sm transition-colors cursor-pointer"
-                    >
-                      Activate {previewTargetSession} Session System-Wide
-                    </button>
-                  )}
-                </div>
+                )}
               </div>
             </div>
           </div>
@@ -1231,52 +1266,60 @@ export const PortalAdminSettings = () => {
 
         {/* Modal: Confirm Session Switch */}
         {confirmSessionModal.isOpen && (
-          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white dark:bg-[#072402] border border-gray-200 dark:border-emerald-800/60 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-              <div className="p-5 border-b border-gray-100 dark:border-emerald-900/40 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <ShieldAlert className="w-5 h-5 text-amber-500" />
+          <div
+            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+            onClick={() => setConfirmSessionModal({ isOpen: false, targetSession: null, targetName: '' })}
+          >
+            <div
+              className="bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-6 py-4 border-b border-gray-200 dark:border-[#138601]/25 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <ShieldAlert className="w-4 h-4" />
+                  </div>
                   <h3 className="text-base font-bold text-gray-900 dark:text-white">Change Academic Session?</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setConfirmSessionModal({ isOpen: false, targetSession: null, targetName: '' })}
-                  className="text-gray-400 hover:text-gray-700 dark:hover:text-white cursor-pointer"
+                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#041801] transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="p-5 space-y-4 text-xs">
+              <div className="p-6 space-y-4 text-xs">
                 <p className="text-gray-600 dark:text-gray-300 leading-relaxed">
                   Changing the active academic session will update the academic level displayed across the portal based on each student&apos;s entry year.
                 </p>
 
-                <div className="p-3.5 rounded-xl bg-emerald-950/40 border border-emerald-800/50 flex items-center justify-between">
-                  <span className="text-emerald-400 font-medium">Target Session:</span>
-                  <span className="font-mono font-bold text-sm text-emerald-300">{confirmSessionModal.targetName}</span>
+                <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 flex items-center justify-between">
+                  <span className="text-emerald-800 dark:text-emerald-300 font-semibold">Target Session:</span>
+                  <span className="font-mono font-extrabold text-sm text-[#138601] dark:text-[#4bd043]">{confirmSessionModal.targetName}</span>
                 </div>
 
-                <div className="p-3 rounded-lg bg-amber-950/30 border border-amber-800/40 text-[11px] text-amber-300/90 leading-relaxed">
+                <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
                   <strong>Notice:</strong> Permanent student records (registration numbers, entry years, historical payments, and completed election logs) will remain safely intact and will not be mutated.
                 </div>
+              </div>
 
-                <div className="pt-2 flex items-center justify-end gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setConfirmSessionModal({ isOpen: false, targetSession: null, targetName: '' })}
-                    className="px-4 py-2 rounded-lg font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#041801] border border-gray-200 dark:border-emerald-800/30 transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={confirmAndExecuteSwitchSession}
-                    className="px-5 py-2 rounded-lg font-bold text-white bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 shadow-md transition-colors cursor-pointer"
-                  >
-                    Change Session
-                  </button>
-                </div>
+              <div className="px-6 py-4 bg-gray-50/80 dark:bg-[#041801]/60 border-t border-gray-200 dark:border-[#138601]/25 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setConfirmSessionModal({ isOpen: false, targetSession: null, targetName: '' })}
+                  className="px-4 py-2 rounded-lg text-xs font-semibold text-gray-700 dark:text-gray-300 bg-white dark:bg-[#083002] hover:bg-gray-100 dark:hover:bg-[#041801] border border-gray-200 dark:border-[#138601]/30 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmAndExecuteSwitchSession}
+                  className="px-5 py-2 rounded-lg text-xs font-bold text-white bg-[#138601] hover:bg-[#0f6c01] shadow-xs transition-colors cursor-pointer"
+                >
+                  Change Session
+                </button>
               </div>
             </div>
           </div>

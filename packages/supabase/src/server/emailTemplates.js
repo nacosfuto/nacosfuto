@@ -8,16 +8,16 @@
 
 import { resolveAppUrlsForOrigin } from '../../../config/urls.js';
 
-const NACOS_LOGO_URL = 'https://res.cloudinary.com/a2mmcttn/image/upload/v1791331612/nacos/general/full-logo-light.png';
+const NACOS_LOGO_URL = 'https://res.cloudinary.com/a2mmcttn/image/upload/f_png,w_320,q_auto/v1791331612/nacos/general/full-logo-light.png';
 
 export const NACOS_EMAIL_ASSETS = {
   logo: NACOS_LOGO_URL,
   icons: {
-    website: 'https://res.cloudinary.com/z3wgqisj/image/upload/f_png,w_64,h_64,c_fit/nacos/email_assets/icon_globe.png',
-    email: 'https://res.cloudinary.com/z3wgqisj/image/upload/f_png,w_64,h_64,c_fit/nacos/email_assets/icon_email.png',
-    linkedin: 'https://res.cloudinary.com/z3wgqisj/image/upload/f_png,w_64,h_64,c_fit/nacos/email_assets/icon_linkedin.png',
-    instagram: 'https://res.cloudinary.com/z3wgqisj/image/upload/f_png,w_64,h_64,c_fit/nacos/email_assets/icon_instagram.png',
-    facebook: 'https://res.cloudinary.com/z3wgqisj/image/upload/f_png,w_64,h_64,c_fit/nacos/email_assets/icon_facebook.png'
+    website: 'https://res.cloudinary.com/a2mmcttn/image/upload/f_png,w_64,h_64,c_fit/v1798715585/nacos/email_assets/icon_globe.png',
+    email: 'https://res.cloudinary.com/a2mmcttn/image/upload/f_png,w_64,h_64,c_fit/v1798715585/nacos/email_assets/icon_email.png',
+    linkedin: 'https://res.cloudinary.com/a2mmcttn/image/upload/f_png,w_64,h_64,c_fit/v1798715586/nacos/email_assets/icon_linkedin.png',
+    instagram: 'https://res.cloudinary.com/a2mmcttn/image/upload/f_png,w_64,h_64,c_fit/v1798715587/nacos/email_assets/icon_instagram.png',
+    facebook: 'https://res.cloudinary.com/a2mmcttn/image/upload/f_png,w_64,h_64,c_fit/v1798715588/nacos/email_assets/icon_facebook.png'
   },
   links: {
     website: 'https://nacosfuto.com.ng',
