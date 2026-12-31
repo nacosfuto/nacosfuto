@@ -32,7 +32,6 @@ const MobileNav = ({ isOpen, closeMenu, toggleDarkMode: _toggleDarkMode, darkMod
       { name: "How To Apply", link: "/how-to-apply" },
       { name: "Learning Resources", link: "/resources" },
       { name: "Academic Year Calendar", link: "/about/calendar" },
-      { name: "Admission Portal", link: "/admission-portal" },
       { name: "Admission Requirements", link: "/admission-requirements" },
       { name: "Tuition & Fees", link: "/tuition-fees" },
       { name: "Futo Website", link: "https://futo.edu.ng" },

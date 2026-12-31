@@ -927,101 +927,6 @@ const Results = () => {
           </div>
         )}
 
-        {/* Mandatory Unofficial-Record Notice Box (Phase 2 & Phase 10 requirement) */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/90 dark:bg-[#041801] border border-amber-200 dark:border-amber-600/40 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0 mt-0.5">
-              <FileText className="w-4 h-4" />
-            </div>
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-900 dark:text-amber-300">
-                  Unofficial Student-Maintained Academic Record
-                </span>
-                <span className="px-2 py-0.5 rounded-[var(--radius-control)] text-[10px] font-semibold bg-amber-200/70 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
-                  Self-Recorded
-                </span>
-              </div>
-              <p className="text-xs text-amber-950/80 dark:text-amber-200/80 leading-relaxed max-w-4xl">
-                This academic record is maintained by the student through the NACOS FUTO portal for personal progress tracking and CGPA calculation.
-                It has not been verified or certified by the university and does not represent an official university transcript.
-              </p>
-            </div>
-          </div>
-          <div className="relative flex items-center gap-2 shrink-0 flex-wrap">
-            {/* Primary Action: Download Full Academic Transcript */}
-            <button
-              type="button"
-              onClick={() => handleDownloadPdf()}
-              disabled={isDownloadingPdf || isLoading}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all cursor-pointer shadow-xs disabled:opacity-50"
-              title="Download complete academic transcript across all reached levels"
-            >
-              {isDownloadingPdf ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Preparing PDF...</span>
-                </>
-              ) : (
-                <>
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download Full Transcript (PDF)</span>
-                </>
-              )}
-            </button>
-
-            {/* Secondary Action: Level-Specific Record Download Dropdown (Requirement 11) */}
-            {availableLevels.length > 0 && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setDownloadMenuOpen(!downloadMenuOpen)}
-                  disabled={isDownloadingPdf || isLoading}
-                  className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-gray-700 dark:text-green-100 bg-white dark:bg-[#083002] border border-gray-200 dark:border-[#138601]/40 hover:bg-gray-50 dark:hover:bg-white/10 transition-all cursor-pointer shadow-2xs disabled:opacity-50"
-                  title="Download transcript for a specific academic level"
-                >
-                  <Layers className="w-3.5 h-3.5 text-[#138601] dark:text-[#4bd043]" />
-                  <span>Level Record</span>
-                  <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
-                </button>
-
-                {downloadMenuOpen && (
-                  <div className="absolute right-0 top-full mt-1.5 w-48 bg-white dark:bg-[#083002] rounded-xl border border-gray-200 dark:border-[#138601]/40 shadow-xl py-1.5 z-40">
-                    <div className="px-3 py-1 text-[10px] font-bold text-gray-400 dark:text-green-300 uppercase tracking-wider">
-                      Select Academic Level
-                    </div>
-                    {availableLevels.map((lvl) => (
-                      <button
-                        key={lvl}
-                        type="button"
-                        onClick={() => {
-                          setDownloadMenuOpen(false);
-                          handleDownloadPdf({ level: lvl });
-                        }}
-                        className="w-full text-left px-3.5 py-2 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 flex items-center justify-between transition-colors cursor-pointer"
-                      >
-                        <span>{lvl} Level Record</span>
-                        <ChevronRight className="w-3 h-3 text-gray-400" />
-                      </button>
-                    ))}
-                    <div className="border-t border-gray-100 dark:border-[#138601]/20 my-1" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDownloadMenuOpen(false);
-                        handleDownloadPdf();
-                      }}
-                      className="w-full text-left px-3.5 py-2 text-xs font-semibold text-[#138601] dark:text-[#4bd043] hover:bg-green-50 dark:hover:bg-[#138601]/20 transition-colors cursor-pointer"
-                    >
-                      All Reached Levels (Full)
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
         {/* VIEW 1: OVERVIEW & SEMESTER LIST */}
         {!selectedOffering ? (
           <>
@@ -1037,13 +942,77 @@ const Results = () => {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 flex-wrap">
                 <span className="text-xs font-medium text-gray-500 dark:text-green-200/80 bg-gray-50 dark:bg-[#041801] px-3 py-1.5 rounded-xl border border-gray-200 dark:border-[#138601]/30">
                   Standing: <strong>{currentLevel} Level</strong>
                 </span>
                 <span className="text-xs font-medium text-gray-500 dark:text-green-200/80 bg-gray-50 dark:bg-[#041801] px-3 py-1.5 rounded-xl border border-gray-200 dark:border-[#138601]/30">
                   Active: <strong>{activeSession}</strong>
                 </span>
+
+                {/* Download Transcript Button / Dropdown */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (availableLevels.length > 0) {
+                        setDownloadMenuOpen(!downloadMenuOpen);
+                      } else {
+                        handleDownloadPdf();
+                      }
+                    }}
+                    disabled={isDownloadingPdf || isLoading}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#138601] hover:bg-[#0f6c01] transition-all cursor-pointer shadow-xs disabled:opacity-50"
+                    title="Download academic transcript (PDF)"
+                  >
+                    {isDownloadingPdf ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Preparing PDF...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Download Transcript</span>
+                        {availableLevels.length > 0 && <ChevronDown className="w-3.5 h-3.5 opacity-80" />}
+                      </>
+                    )}
+                  </button>
+
+                  {downloadMenuOpen && availableLevels.length > 0 && (
+                    <div className="absolute right-0 top-full mt-1.5 w-56 bg-white dark:bg-[#083002] rounded-xl border border-gray-200 dark:border-[#138601]/40 shadow-xl py-1.5 z-40">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDownloadMenuOpen(false);
+                          handleDownloadPdf();
+                        }}
+                        className="w-full text-left px-3.5 py-2 text-xs font-semibold text-[#138601] dark:text-[#4bd043] hover:bg-green-50 dark:hover:bg-[#138601]/20 flex items-center gap-2 transition-colors cursor-pointer"
+                      >
+                        <FileText className="w-3.5 h-3.5 shrink-0" />
+                        <span>Full Transcript (All Levels)</span>
+                      </button>
+                      <div className="border-t border-gray-100 dark:border-[#138601]/20 my-1" />
+                      <div className="px-3.5 py-1 text-[10px] font-bold text-gray-400 dark:text-green-300 uppercase tracking-wider">
+                        By Academic Level
+                      </div>
+                      {availableLevels.map((lvl) => (
+                        <button
+                          key={lvl}
+                          type="button"
+                          onClick={() => {
+                            setDownloadMenuOpen(false);
+                            handleDownloadPdf({ level: lvl });
+                          }}
+                          className="w-full text-left px-3.5 py-2 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 flex items-center justify-between transition-colors cursor-pointer"
+                        >
+                          <span>{lvl} Level Record</span>
+                          <ChevronRight className="w-3 h-3 text-gray-400" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -1318,19 +1287,17 @@ const Results = () => {
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-700 dark:text-green-100 bg-gray-100 dark:bg-white/10 hover:bg-gray-200 dark:hover:bg-white/15 transition-colors cursor-pointer shadow-xs disabled:opacity-50"
                   title={`Download complete academic transcript for ${activeSemesterDetail.level}`}
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>{activeSemesterDetail.level} Record (PDF)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleDownloadPdf()}
-                  disabled={isDownloadingPdf}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#138601] dark:text-[#4bd043] bg-green-50 dark:bg-[#138601]/20 border border-green-200 dark:border-[#138601]/30 hover:bg-green-100 dark:hover:bg-[#138601]/30 transition-colors cursor-pointer shadow-xs disabled:opacity-50"
-                  title="Download complete academic transcript across all levels"
-                >
-                  <FileText className="w-3.5 h-3.5" />
-                  <span>Full Transcript</span>
+                  {isDownloadingPdf ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Preparing PDF...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download {activeSemesterDetail.level} Record (PDF)</span>
+                    </>
+                  )}
                 </button>
 
                 <button
