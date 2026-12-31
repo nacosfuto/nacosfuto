@@ -76,14 +76,8 @@ const Footer = () => {
 
       </div>
 
-      <div className="max-w-7xl mx-auto pt-6 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between text-xs gap-3">
-        <p>© {new Date().getFullYear()} NACOS FUTO Upskill Hub. Open-source educational initiative.</p>
-        <div className="flex items-center gap-4 text-gray-600 font-medium">
-          <Link to="/courses" className="hover:text-[#0056D2]">Catalog</Link>
-          <Link to="/resources" className="hover:text-[#0056D2]">Resources</Link>
-          <Link to="/my-learning" className="hover:text-[#0056D2]">My Learning</Link>
-          <Link to="/create-course" className="hover:text-[#0056D2]">Contribute</Link>
-        </div>
+      <div className="max-w-7xl mx-auto pt-6 border-t border-gray-100 flex items-center justify-center text-xs text-center">
+        <p>© {new Date().getFullYear()} NACOS FUTO Upskill Hub. All rights reserved.</p>
       </div>
     </footer>
   );

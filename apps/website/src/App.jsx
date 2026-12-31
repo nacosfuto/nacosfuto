@@ -19,6 +19,7 @@ const AcademicCalendar = lazy(() => import("./pages/AcademicCalendar"));
 const Gallery = lazy(() => import("./pages/Gallery"));
 const NacosExecutives = lazy(() => import("./pages/NacosExecutives"));
 const Research = lazy(() => import("./pages/Research"));
+const StudentResearch = lazy(() => import("./pages/StudentResearch"));
 const Alumni = lazy(() => import("./pages/Alumni"));
 const StudentLife = lazy(() => import("./pages/StudentLife"));
 const Academics = lazy(() => import("./pages/Academics"));
@@ -127,7 +128,7 @@ function App() {
 
               {/* Research */}
               <Route path="/research" element={<Research />} />
-              <Route path="/student-research" element={<PlaceholderPage title="Student Research" />} />
+              <Route path="/student-research" element={<StudentResearch />} />
               <Route path="/collaboration" element={<PlaceholderPage title="Research Collaboration" />} />
               <Route path="/research-facilities" element={<PlaceholderPage title="Research Facilities" />} />
               <Route path="/research-grants" element={<PlaceholderPage title="Research Grants" />} />

@@ -314,9 +314,16 @@ p {
   color: #4b5563;
 }
 
-/* Links & interactive text hover */
-a:not(.btn-primary):not(.btn-nacos):not(.btn-global):hover {
-  color: #138601;
+/* Links & interactive text hover (layered in @layer base so Tailwind button/text utilities always take precedence) */
+@layer base {
+  a:not(.btn-primary):not(.btn-primary-lg):not(.btn-primary-sm):not(.btn-secondary):not(.btn-secondary-lg):not(.btn-secondary-sm):not(.btn-nacos):not(.btn-global):not([class*="bg-"]):hover {
+    color: #138601;
+  }
+
+  [data-theme="dark"] a:not(.btn-primary):not(.btn-primary-lg):not(.btn-primary-sm):not(.btn-secondary):not(.btn-secondary-lg):not(.btn-secondary-sm):not(.btn-nacos):not(.btn-global):not([class*="bg-"]):hover,
+  .dark a:not(.btn-primary):not(.btn-primary-lg):not(.btn-primary-sm):not(.btn-secondary):not(.btn-secondary-lg):not(.btn-secondary-sm):not(.btn-nacos):not(.btn-global):not([class*="bg-"]):hover {
+    color: #4bd043;
+  }
 }
 
 /* ─── Footer White Text Enforcement ─── */
@@ -329,7 +336,7 @@ footer h1, footer h2, footer h3, footer h4, footer h5, footer h6 {
 footer p, footer span, footer li, footer a {
   color: #ffffff !important;
 }
-footer a:hover {
+footer a:not(.btn-primary):not([class*="bg-"]):hover {
   color: #4bd043 !important;
 }
 
@@ -337,11 +344,6 @@ footer a:hover {
 .dark body {
   background-color: #041801;
   color: #ffffff;
-}
-
-[data-theme="dark"] a:not(.btn-primary):not(.btn-nacos):not(.btn-global):hover,
-.dark a:not(.btn-primary):not(.btn-nacos):not(.btn-global):hover {
-  color: #4bd043 !important;
 }
 
 ::selection {
