@@ -41,7 +41,6 @@ const ResourcesOverlay = ({ isOpen, closeOverlay }) => {
     ],
     RESEARCH: [
       { name: "Research Overview", link: "/research" },
-      { name: "Student Research", link: "/student-research" },
     ],
     RESOURCES: [
       { name: "Learning Resources", link: "/resources" },

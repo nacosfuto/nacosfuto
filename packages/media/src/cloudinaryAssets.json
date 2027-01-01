@@ -1,6 +1,6 @@
 {
   "cloudName": "a2mmcttn",
-  "syncedAt": "2026-10-07T03:25:59.281Z",
+  "syncedAt": "2026-12-31T14:48:12.579Z",
   "assets": {
     "header": {
       "publicId": "drilldown",
@@ -37,13 +37,13 @@
       "bytes": 120690
     },
     "hod_stanley": {
-      "publicId": "nacos/executives/hod_stanley",
-      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1788569270/nacos/executives/hod_stanley.jpg",
-      "folder": "nacos/executives",
-      "category": "executives",
-      "width": 132,
-      "height": 155,
-      "bytes": 5181
+      "publicId": "nacos/administration/dr_stanley_adiele_okolie",
+      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1798728297/nacos/administration/dr_stanley_adiele_okolie.jpg",
+      "folder": "nacos/administration",
+      "category": "administration",
+      "width": 256,
+      "height": 256,
+      "bytes": 11820
     },
     "hon_ogbu": {
       "publicId": "nacos/executives/hon_ogbu",
@@ -145,13 +145,13 @@
       "bytes": 112878
     },
     "staff_adviser_nwokorie": {
-      "publicId": "nacos/executives/staff_adviser_nwokorie",
-      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1788569280/nacos/executives/staff_adviser_nwokorie.jpg",
-      "folder": "nacos/executives",
-      "category": "executives",
-      "width": 132,
-      "height": 164,
-      "bytes": 4581
+      "publicId": "nacos/administration/dr_euphemia_chioma_nwokorie",
+      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1798728298/nacos/administration/dr_euphemia_chioma_nwokorie.jpg",
+      "folder": "nacos/administration",
+      "category": "administration",
+      "width": 255,
+      "height": 256,
+      "bytes": 22537
     },
     "state_ict_okikere": {
       "publicId": "nacos/executives/state_ict_okikere",
@@ -746,6 +746,141 @@
       "width": 1024,
       "height": 229,
       "bytes": 19339
+    },
+    "dr_stanley_adiele_okolie": {
+      "publicId": "nacos/administration/dr_stanley_adiele_okolie",
+      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1798728297/nacos/administration/dr_stanley_adiele_okolie.jpg",
+      "folder": "nacos/administration",
+      "category": "administration",
+      "width": 256,
+      "height": 256,
+      "bytes": 11820
+    },
+    "dr_euphemia_chioma_nwokorie": {
+      "publicId": "nacos/administration/dr_euphemia_chioma_nwokorie",
+      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1798728298/nacos/administration/dr_euphemia_chioma_nwokorie.jpg",
+      "folder": "nacos/administration",
+      "category": "administration",
+      "width": 255,
+      "height": 256,
+      "bytes": 22537
+    },
+    "dr_juliet_nnenna_odii": {
+      "publicId": "nacos/administration/dr_juliet_nnenna_odii",
+      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1798728301/nacos/administration/dr_juliet_nnenna_odii.png",
+      "folder": "nacos/administration",
+      "category": "administration",
+      "width": 1060,
+      "height": 1324,
+      "bytes": 419904
+    },
+    "dr_jacinta_chioma_odirichukwu": {
+      "publicId": "nacos/administration/dr_jacinta_chioma_odirichukwu",
+      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1798728302/nacos/administration/dr_jacinta_chioma_odirichukwu.jpg",
+      "folder": "nacos/administration",
+      "category": "administration",
+      "width": 188,
+      "height": 256,
+      "bytes": 14609
+    },
+    "dr_uchenna_chinyere_onyemauche": {
+      "publicId": "nacos/administration/dr_uchenna_chinyere_onyemauche",
+      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1798728303/nacos/administration/dr_uchenna_chinyere_onyemauche.jpg",
+      "folder": "nacos/administration",
+      "category": "administration",
+      "width": 205,
+      "height": 256,
+      "bytes": 7685
+    },
+    "dr_chidimma_lilan_okpalla": {
+      "publicId": "nacos/administration/dr_chidimma_lilan_okpalla",
+      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1798728305/nacos/administration/dr_chidimma_lilan_okpalla.jpg",
+      "folder": "nacos/administration",
+      "category": "administration",
+      "width": 256,
+      "height": 244,
+      "bytes": 10080
+    },
+    "dr_chinwe_gilean_onukwugha": {
+      "publicId": "nacos/administration/dr_chinwe_gilean_onukwugha",
+      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1798728308/nacos/administration/dr_chinwe_gilean_onukwugha.jpg",
+      "folder": "nacos/administration",
+      "category": "administration",
+      "width": 197,
+      "height": 256,
+      "bytes": 10123
+    },
+    "mr_douglas_allswell_kelechi": {
+      "publicId": "nacos/administration/mr_douglas_allswell_kelechi",
+      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1798728310/nacos/administration/mr_douglas_allswell_kelechi.jpg",
+      "folder": "nacos/administration",
+      "category": "administration",
+      "width": 192,
+      "height": 256,
+      "bytes": 10301
+    },
+    "dr_chidi_ukamaka_betrand": {
+      "publicId": "nacos/administration/dr_chidi_ukamaka_betrand",
+      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1798728312/nacos/administration/dr_chidi_ukamaka_betrand.jpg",
+      "folder": "nacos/administration",
+      "category": "administration",
+      "width": 168,
+      "height": 256,
+      "bytes": 10778
+    },
+    "mr_peter_kelechukwu_joseph": {
+      "publicId": "nacos/administration/mr_peter_kelechukwu_joseph",
+      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1798728323/nacos/administration/mr_peter_kelechukwu_joseph.png",
+      "folder": "nacos/administration",
+      "category": "administration",
+      "width": 400,
+      "height": 400,
+      "bytes": 134592
+    },
+    "mr_vitalis_chibuike_iwuchukwu": {
+      "publicId": "nacos/administration/mr_vitalis_chibuike_iwuchukwu",
+      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1798728325/nacos/administration/mr_vitalis_chibuike_iwuchukwu.jpg",
+      "folder": "nacos/administration",
+      "category": "administration",
+      "width": 192,
+      "height": 256,
+      "bytes": 6369
+    },
+    "mr_christopher_ifeanyi_ofoegbu": {
+      "publicId": "nacos/administration/mr_christopher_ifeanyi_ofoegbu",
+      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1798728325/nacos/administration/mr_christopher_ifeanyi_ofoegbu.jpg",
+      "folder": "nacos/administration",
+      "category": "administration",
+      "width": 144,
+      "height": 256,
+      "bytes": 8198
+    },
+    "dr_mercy_eberechi_benson_emenike": {
+      "publicId": "nacos/administration/dr_mercy_eberechi_benson_emenike",
+      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1798728326/nacos/administration/dr_mercy_eberechi_benson_emenike.jpg",
+      "folder": "nacos/administration",
+      "category": "administration",
+      "width": 256,
+      "height": 256,
+      "bytes": 18778
+    },
+    "dr_francisca_onyinyechi_nwokoma": {
+      "publicId": "nacos/administration/dr_francisca_onyinyechi_nwokoma",
+      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1798728327/nacos/administration/dr_francisca_onyinyechi_nwokoma.jpg",
+      "folder": "nacos/administration",
+      "category": "administration",
+      "width": 213,
+      "height": 256,
+      "bytes": 10595
+    },
+    "dr_donatus_onyedikachi_njoku": {
+      "publicId": "nacos/administration/dr_donatus_onyedikachi_njoku",
+      "url": "https://res.cloudinary.com/a2mmcttn/image/upload/v1798728329/nacos/administration/dr_donatus_onyedikachi_njoku.jpg",
+      "folder": "nacos/administration",
+      "category": "administration",
+      "width": 128,
+      "height": 256,
+      "bytes": 9047
     }
   }
 }

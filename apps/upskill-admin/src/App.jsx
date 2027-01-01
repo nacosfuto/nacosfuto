@@ -46,9 +46,11 @@ class ErrorBoundary extends React.Component {
 }
 
 export function App() {
+  const isUpskillAdminSubdomain = typeof window !== 'undefined' && /^upskill-admin\./i.test(window.location.hostname);
   const isNestedUnderUpskillAdmin =
     typeof window !== 'undefined' &&
-    window.location.pathname.startsWith('/upskill-admin');
+    !isUpskillAdminSubdomain &&
+    (window.location.pathname === '/upskill-admin' || window.location.pathname.startsWith('/upskill-admin/'));
 
   return (
     <ErrorBoundary>

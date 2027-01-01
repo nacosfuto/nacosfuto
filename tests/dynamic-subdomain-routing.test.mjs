@@ -149,3 +149,35 @@ test('DesktopNav uses getAppUrls() for Portal CTA instead of hardcoded /portal f
   assert.doesNotMatch(desktopNav, /:\s*["']\/portal["']/, 'DesktopNav must not hardcode "/portal"');
   assert.match(desktopNav, /urls\.portal/, 'DesktopNav must route Portal CTA through getAppUrls().portal');
 });
+
+test('Admin session-expiry routes never 404 on admin subdomains or /administration paths', () => {
+  const vercelConfig = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+
+  // Admin subdomain prefix pass-through rules must only match files with extensions,
+  // so SPA routes like /admin/login or /portal-admin/login always rewrite to app.html.
+  for (const [prefix, hostPattern, appHtml] of [
+    ['/admin', '^admin\\..+', '/admin/app.html'],
+    ['/portal-admin', '^portal-admin\\..+', '/portal-admin/app.html'],
+    ['/upskill-admin', '^upskill-admin\\..+', '/upskill-admin/app.html'],
+    ['/electra-admin', '^electra-admin\\..+', '/electra-admin/app.html']
+  ]) {
+    const greedyPassThrough = vercelConfig.rewrites.find(
+      (r) => r.source === `${prefix}/(.*)` && r.has?.some((h) => h.type === 'host' && h.value === hostPattern)
+    );
+    assert.equal(greedyPassThrough, undefined, `${hostPattern} must not greedily pass through extensionless ${prefix}/(.*) routes`);
+
+    const spaFallback = vercelConfig.rewrites.find(
+      (r) => r.source === '/((?!api/|.*\\.).*)' && r.destination === appHtml && r.has?.some((h) => h.type === 'host' && h.value === hostPattern)
+    );
+    assert.ok(spaFallback, `${hostPattern} must rewrite all non-file SPA paths to ${appHtml}`);
+  }
+
+  // Protected routes must use React Router navigate() instead of prefix-sniffing window.location.pathname.startsWith('/admin')
+  const websiteGuard = fs.readFileSync(path.join(ROOT, 'apps/website-admin/src/components/AdminProtectedRoute.jsx'), 'utf8');
+  assert.doesNotMatch(websiteGuard, /pathname\.startsWith\(['"]\/admin['"]\)/, 'AdminProtectedRoute must not match /administration via startsWith("/admin")');
+  assert.match(websiteGuard, /navigate\(['"]\/login\?reason=session_expired['"]/, 'AdminProtectedRoute must navigate to /login?reason=session_expired');
+
+  const portalGuard = fs.readFileSync(path.join(ROOT, 'apps/portal-admin/src/components/PortalAdminProtectedRoute.jsx'), 'utf8');
+  assert.doesNotMatch(portalGuard, /pathname\.startsWith\(['"]\/portal-admin['"]\)/, 'PortalAdminProtectedRoute must not use window.location.href prefix sniffing');
+  assert.match(portalGuard, /navigate\(['"]\/login\?reason=session_expired['"]/, 'PortalAdminProtectedRoute must navigate to /login?reason=session_expired');
+});

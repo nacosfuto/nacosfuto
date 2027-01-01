@@ -87,7 +87,11 @@ class ErrorBoundary extends React.Component {
 }
 
 function App() {
-  const isNestedUnderPortalAdmin = typeof window !== 'undefined' && window.location.pathname.startsWith('/portal-admin');
+  const isPortalAdminSubdomain = typeof window !== 'undefined' && /^portal-admin\./i.test(window.location.hostname);
+  const isNestedUnderPortalAdmin =
+    typeof window !== 'undefined' &&
+    !isPortalAdminSubdomain &&
+    (window.location.pathname === '/portal-admin' || window.location.pathname.startsWith('/portal-admin/'));
 
   React.useEffect(() => {
     initAcademicSessionSync();

@@ -524,7 +524,6 @@ export const WEBSITE_ALIAS_CANONICALS = {
 
 export const WEBSITE_PLACEHOLDER_PATHS = new Set([
   '/admission-portal',
-  '/student-research',
   '/collaboration',
   '/research-facilities',
   '/research-grants',

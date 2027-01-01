@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Navigate, useLocation, Link } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, Link } from 'react-router-dom';
 import { getWebsiteAdminSession, hasPermission, logoutWebsiteAdmin, verifyLiveAdminSession } from '@nacos/supabase/adminAuth';
 import { ShieldAlert, ArrowLeft, CirclePower } from 'lucide-react';
 
@@ -8,11 +8,18 @@ const VERIFY_COOLDOWN_MS = 20000; // 20-second cooldown across tab transitions
 
 export const AdminProtectedRoute = ({ children, requiredPermission = 'main_website.view' }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const admin = getWebsiteAdminSession();
 
   // Background Live Verification & Strict 1-Hour Expiration Check
   useEffect(() => {
     if (!admin) return;
+    let isMounted = true;
+
+    const redirectToExpiredLogin = () => {
+      if (!isMounted) return;
+      navigate('/login?reason=session_expired', { replace: true, state: { from: location } });
+    };
 
     // Check expiration on mount (with cooldown to prevent spam during quick tab switching)
     const checkSession = async () => {
@@ -26,7 +33,7 @@ export const AdminProtectedRoute = ({ children, requiredPermission = 'main_websi
         const res = await verifyLiveAdminSession('website');
         if (!res.valid) {
           await logoutWebsiteAdmin();
-          window.location.href = window.location.pathname.startsWith('/admin') ? '/admin/login?reason=session_expired' : '/login?reason=session_expired';
+          redirectToExpiredLogin();
         }
       } catch { /* ignore */ }
     };
@@ -38,13 +45,16 @@ export const AdminProtectedRoute = ({ children, requiredPermission = 'main_websi
       const current = getWebsiteAdminSession();
       if (!current) {
         clearInterval(interval);
-        window.location.href = window.location.pathname.startsWith('/admin') ? '/admin/login?reason=session_expired' : '/login?reason=session_expired';
+        redirectToExpiredLogin();
       }
     }, 30000);
 
-    return () => clearInterval(interval);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [navigate]);
 
   // Step 1: Authentication & Scope Check
   if (!admin) {
@@ -69,7 +79,7 @@ export const AdminProtectedRoute = ({ children, requiredPermission = 'main_websi
               type="button"
               onClick={async () => {
                 await logoutWebsiteAdmin();
-                window.location.href = window.location.pathname.startsWith('/admin') ? '/admin/login' : '/login';
+                navigate('/login', { replace: true });
               }}
               className="px-4 py-2 rounded-xl text-xs font-semibold bg-red-800 hover:bg-red-700 text-white transition-colors cursor-pointer flex items-center gap-1.5"
             >

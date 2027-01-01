@@ -1,25 +1,32 @@
 import React, { useEffect } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { getPortalAdminSession, logoutPortalAdmin, verifyLiveAdminSession, hasPermission } from '@nacos/auth';
 import { ShieldAlert, CirclePower } from 'lucide-react';
 
 export const PortalAdminProtectedRoute = ({ children, requiredPermission = 'student_portal.view' }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const admin = getPortalAdminSession();
 
   // Background Live Verification & Strict 1-Hour Expiration Check
   useEffect(() => {
     if (!admin) return;
+    let isMounted = true;
+
+    const redirectToExpiredLogin = () => {
+      if (!isMounted) return;
+      navigate('/login?reason=session_expired', { replace: true, state: { from: location } });
+    };
 
     // Check on mount
     const checkSession = async () => {
-      const res = await verifyLiveAdminSession('portal');
-      if (!res.valid) {
-        await logoutPortalAdmin();
-        window.location.href = window.location.pathname.startsWith('/portal-admin') 
-          ? '/portal-admin/login?reason=session_expired' 
-          : '/login?reason=session_expired';
-      }
+      try {
+        const res = await verifyLiveAdminSession('portal');
+        if (!res.valid) {
+          await logoutPortalAdmin();
+          redirectToExpiredLogin();
+        }
+      } catch { /* ignore */ }
     };
 
     checkSession();
@@ -29,15 +36,16 @@ export const PortalAdminProtectedRoute = ({ children, requiredPermission = 'stud
       const current = getPortalAdminSession();
       if (!current) {
         clearInterval(interval);
-        window.location.href = window.location.pathname.startsWith('/portal-admin') 
-          ? '/portal-admin/login?reason=session_expired' 
-          : '/login?reason=session_expired';
+        redirectToExpiredLogin();
       }
     }, 30000);
 
-    return () => clearInterval(interval);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.pathname]);
+  }, [location.pathname, navigate]);
 
   // Step 1: Authentication Check
   if (!admin) {
@@ -69,7 +77,7 @@ export const PortalAdminProtectedRoute = ({ children, requiredPermission = 'stud
               type="button"
               onClick={async () => {
                 await logoutPortalAdmin();
-                window.location.href = '/login';
+                navigate('/login', { replace: true });
               }}
               className="px-4 py-2 rounded-xl text-xs font-semibold bg-red-800 hover:bg-red-700 text-white transition-colors cursor-pointer flex items-center gap-2"
             >

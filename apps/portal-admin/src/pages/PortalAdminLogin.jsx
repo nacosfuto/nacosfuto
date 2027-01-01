@@ -62,7 +62,7 @@ export const PortalAdminLogin = () => {
 
   // If already logged in with fresh session, auto-continue immediately
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(location.search || window.location.search);
     if (params.get('reason') === 'inactivity' || params.get('reason') === 'session_expired') {
       setError('Your administrative session expired after 1 hour for security. Please sign in again.');
     }
@@ -85,7 +85,7 @@ export const PortalAdminLogin = () => {
         navigate('/', { replace: true });
       }
     }
-  }, [navigate]);
+  }, [navigate, location.search]);
 
   const handleLogin = async (e) => {
     e.preventDefault();

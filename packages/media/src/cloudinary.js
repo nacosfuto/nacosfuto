@@ -16,7 +16,8 @@ export const CLOUDINARY_FOLDERS = {
   CERTIFICATES: 'nacos/certificates',      // Academic & event certificates
 
   // MAIN WEBSITE FOLDERS
-  EXECUTIVES: 'nacos/executives',          // Executive council & staff portraits
+  EXECUTIVES: 'nacos/executives',          // Executive council portraits
+  ADMINISTRATION: 'nacos/administration',  // Departmental administration & academic staff portraits
   YELLOW_PAGES: 'nacos/yellow_pages',      // Yellow Pages business flyers & brand logos
   EVENTS: 'nacos/events',                  // Event flyers & banner graphics
   GALLERY: 'nacos/gallery',                // Campus life & department photo gallery
@@ -61,10 +62,17 @@ export const CANONICAL_NACOS_FOLDERS = [
   },
   {
     path: 'nacos/executives',
-    name: 'Executive Council & Staff',
+    name: 'Executive Council',
     surface: 'website',
     categoryKey: 'executives',
-    description: 'Official portraits of executive council and department staff'
+    description: 'Official portraits of NACOS executive council members'
+  },
+  {
+    path: 'nacos/administration',
+    name: 'Departmental Administration',
+    surface: 'website',
+    categoryKey: 'administration',
+    description: 'Official portraits of departmental administration, faculty, technical and admin staff'
   },
   {
     path: 'nacos/yellow_pages',

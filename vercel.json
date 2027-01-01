@@ -279,7 +279,7 @@
       "destination": "/electra/app.html"
     },
     {
-      "source": "/admin/(.*)",
+      "source": "/admin/(.*\\..*)",
       "has": [{ "type": "host", "value": "^admin\\..+" }],
       "destination": "/admin/$1"
     },
@@ -294,12 +294,12 @@
       "destination": "/admin/app.html"
     },
     {
-      "source": "/((?!admin/|api/|.*\\.).*)",
+      "source": "/((?!api/|.*\\.).*)",
       "has": [{ "type": "host", "value": "^admin\\..+" }],
       "destination": "/admin/app.html"
     },
     {
-      "source": "/portal-admin/(.*)",
+      "source": "/portal-admin/(.*\\..*)",
       "has": [{ "type": "host", "value": "^portal-admin\\..+" }],
       "destination": "/portal-admin/$1"
     },
@@ -314,12 +314,12 @@
       "destination": "/portal-admin/app.html"
     },
     {
-      "source": "/((?!portal-admin/|api/|.*\\.).*)",
+      "source": "/((?!api/|.*\\.).*)",
       "has": [{ "type": "host", "value": "^portal-admin\\..+" }],
       "destination": "/portal-admin/app.html"
     },
     {
-      "source": "/upskill-admin/(.*)",
+      "source": "/upskill-admin/(.*\\..*)",
       "has": [{ "type": "host", "value": "^upskill-admin\\..+" }],
       "destination": "/upskill-admin/$1"
     },
@@ -334,12 +334,12 @@
       "destination": "/upskill-admin/app.html"
     },
     {
-      "source": "/((?!upskill-admin/|api/|.*\\.).*)",
+      "source": "/((?!api/|.*\\.).*)",
       "has": [{ "type": "host", "value": "^upskill-admin\\..+" }],
       "destination": "/upskill-admin/app.html"
     },
     {
-      "source": "/electra-admin/(.*)",
+      "source": "/electra-admin/(.*\\..*)",
       "has": [{ "type": "host", "value": "^electra-admin\\..+" }],
       "destination": "/electra-admin/$1"
     },
@@ -354,7 +354,7 @@
       "destination": "/electra-admin/app.html"
     },
     {
-      "source": "/((?!electra-admin/|api/|.*\\.).*)",
+      "source": "/((?!api/|.*\\.).*)",
       "has": [{ "type": "host", "value": "^electra-admin\\..+" }],
       "destination": "/electra-admin/app.html"
     },
@@ -499,7 +499,7 @@
       "destination": "/seo-pages/website/verify-id.html"
     },
     {
-      "source": "/(admission-portal|student-research|collaboration|research-facilities|research-grants|student-handbook|guidance-counselling|safety-alerts)",
+      "source": "/(admission-portal|collaboration|research-facilities|research-grants|student-handbook|guidance-counselling|safety-alerts)",
       "destination": "/seo-pages/website/placeholder.html"
     },
     {

@@ -612,7 +612,7 @@ const AdminAdministration = () => {
                     Portrait Photo (Cloudinary CDN)
                   </label>
                   <MediaUpload
-                    folder={CLOUDINARY_FOLDERS.GENERAL || 'nacos/general'}
+                    folder={CLOUDINARY_FOLDERS.ADMINISTRATION || 'nacos/administration'}
                     currentImageUrl={image}
                     onUploadSuccess={(result) => {
                       if (result && result.url) {
