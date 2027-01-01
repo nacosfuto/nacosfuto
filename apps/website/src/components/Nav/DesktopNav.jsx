@@ -79,6 +79,7 @@ const MoreDropdown = ({ theme, isHeroTransparent = false }) => {
   const moreCategories = {
     RESEARCH: [
       { name: "Research Overview", link: "/research" },
+      { name: "Student Research", link: "/student-research" },
     ],
     "HEALTH & SAFETY": [
       { name: "Guidance & Counselling", link: "/guidance-counselling" },

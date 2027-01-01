@@ -45,6 +45,7 @@ const MobileNav = ({ isOpen, closeMenu, toggleDarkMode: _toggleDarkMode, darkMod
     ],
     RESEARCH: [
       { name: "Research Overview", link: "/research" },
+      { name: "Student Research", link: "/student-research" },
     ],
     "HEALTH & SAFETY": [
       { name: "Guidance & Counselling", link: "/guidance-counselling" },

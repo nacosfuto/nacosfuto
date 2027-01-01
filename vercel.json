@@ -499,7 +499,7 @@
       "destination": "/seo-pages/website/verify-id.html"
     },
     {
-      "source": "/(admission-portal|collaboration|research-facilities|research-grants|student-handbook|guidance-counselling|safety-alerts)",
+      "source": "/(admission-portal|student-research|collaboration|research-facilities|research-grants|student-handbook|guidance-counselling|safety-alerts)",
       "destination": "/seo-pages/website/placeholder.html"
     },
     {
